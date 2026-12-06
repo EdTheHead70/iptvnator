@@ -42,11 +42,11 @@ export function createFavoritesRuntimeClient(
         : [];
     let local: ElectronFavoriteLocalStore | IndexedDbFavoriteLocalStore;
     if (capabilities.isElectron) {
-        const request = window.electron?.favoritesLocalRequest;
-        if (!request) throw new Error('Favorites local bridge unavailable');
-        local = new ElectronFavoriteLocalStore(instanceId, (payload) =>
-            request(payload)
-        );
+        local = new ElectronFavoriteLocalStore(instanceId, (payload) => {
+            const request = window.electron?.favoritesLocalRequest;
+            if (!request) throw new Error('Favorites local bridge unavailable');
+            return request(payload);
+        });
     } else {
         local = new IndexedDbFavoriteLocalStore(instanceId);
     }

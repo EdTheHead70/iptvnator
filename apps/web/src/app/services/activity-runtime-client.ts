@@ -45,11 +45,11 @@ export function createActivityRuntimeClient(
     }
     let store: ElectronActivityLocalStore | IndexedDbActivityLocalStore;
     if (capabilities.isElectron) {
-        const request = window.electron?.activityLocalRequest;
-        if (!request) throw new Error('Activity local bridge unavailable');
-        store = new ElectronActivityLocalStore(instanceId, (payload) =>
-            request(payload)
-        );
+        store = new ElectronActivityLocalStore(instanceId, (payload) => {
+            const request = window.electron?.activityLocalRequest;
+            if (!request) throw new Error('Activity local bridge unavailable');
+            return request(payload);
+        });
     } else {
         store = new IndexedDbActivityLocalStore(instanceId);
     }
