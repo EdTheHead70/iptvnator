@@ -97,7 +97,10 @@ export class EpgGuideComponent implements OnDestroy {
     private readonly rowActivation = createEpgGuideRowActivation(
         this.source,
         () => this.rows(),
-        (id) => this.channelActivated.emit(id),
+        (id) => {
+            this.channelActivated.emit(id);
+            this.revealActivatedRow(id);
+        },
         () => {
             if (!this.destroyRef.destroyed) this.close.emit();
         }
@@ -426,6 +429,22 @@ export class EpgGuideComponent implements OnDestroy {
 
     private revealRow(rowIndex: number): void {
         this.focus.set({ row: rowIndex, block: null });
+        this.viewportController.revealFocus(this.focus());
+    }
+
+    /**
+     * Bring a row the viewer just picked into view. The focus is only reset
+     * when it was not already on that row: a click on a programme card has
+     * already highlighted it, and the reveal must keep that highlight. Every
+     * other activation (the dialog's "watch live", the keyboard) starts from a
+     * row that may have been scrolled out of sight since it was focused.
+     */
+    private revealActivatedRow(rowId: string): void {
+        const row = this.rows().findIndex((channel) => channel.id === rowId);
+        if (row < 0) return;
+        if (this.focus()?.row !== row) {
+            this.focus.set({ row, block: null });
+        }
         this.viewportController.revealFocus(this.focus());
     }
 

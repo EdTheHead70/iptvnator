@@ -753,6 +753,28 @@ describe('EpgGuideComponent', () => {
         expect(component.focus()).toEqual({ row: 0, block: null });
     });
 
+    it('reveals the row it activates and keeps the clicked programme highlighted', async () => {
+        await settle(fixture);
+        const viewport = component.viewport();
+        expect(viewport).toBeTruthy();
+        const scrollToIndex = jest.fn();
+        viewport.scrollToIndex = scrollToIndex;
+        // jsdom reports a zero-height lane, so any row counts as hidden.
+
+        component.focusCell(2, 0);
+        component.activateRow(component.rows()[2]);
+
+        // The clicked card stays highlighted; only the scroll moves.
+        expect(component.focus()).toEqual({ row: 2, block: 0 });
+        expect(scrollToIndex).toHaveBeenCalled();
+
+        // A row activated from elsewhere (the dialog, the keyboard) becomes
+        // the focused row on its way into view.
+        component.activateRow(component.rows()[1]);
+        expect(component.focus()).toEqual({ row: 1, block: null });
+        expect(scrollToIndex).toHaveBeenCalledTimes(2);
+    });
+
     it('moves the roving focus to a clicked programme card', async () => {
         await settle(fixture);
         const card = fixture.debugElement.query(

@@ -337,6 +337,12 @@ export class VideoPlayerComponent
     readonly guideView = computed(() => this.activeView() === 'guide');
     /** Whether the open guide came from the rail section, not from a player. */
     private readonly guideFromView = signal(false);
+    /**
+     * Whether a channel was picked inside the open guide. A guide page closes
+     * back onto that channel's group, where its row is one of a few hundred
+     * instead of lost at the top of the flat all-channels list.
+     */
+    private guidePickedChannel = false;
     readonly guideDockCollapsed = signal(restoreEpgGuideDockCollapsed());
     /** Rows the guide may show: everything that keeps the live host mounted. */
     readonly guideChannels = computed(() =>
@@ -817,6 +823,7 @@ export class VideoPlayerComponent
             const wasGuideView = untracked(this.guideFromView);
             untracked(() => {
                 if (isGuideView && !this.guideOpen()) {
+                    this.guidePickedChannel = false;
                     this.guideSource.applyInitialScope('all');
                     this.guideOpen.set(true);
                 } else if (!isGuideView && wasGuideView) {
@@ -1390,8 +1397,17 @@ export class VideoPlayerComponent
         if (!this.canOpenGuide() || this.guideOpen() || this.isGuideBlocked()) {
             return;
         }
+        this.guidePickedChannel = false;
         this.guideSource.applyInitialScope(this.activeView());
         this.guideOpen.set(true);
+    }
+
+    /**
+     * A guide row started playing. Only the rail section's close can act on
+     * it, so this records the pick for {@link closeGuide}.
+     */
+    onGuideChannelActivated(): void {
+        this.guidePickedChannel = true;
     }
 
     /**
@@ -1424,9 +1440,13 @@ export class VideoPlayerComponent
 
     closeGuide(): void {
         // The guide section is a page: closing it goes back to the channel
-        // list instead of leaving an empty workspace behind.
+        // list instead of leaving an empty workspace behind. A channel picked
+        // in the guide decides which list: its own group, whose selection
+        // follows the playing channel, rather than every channel at once.
         if (this.guideView()) {
-            void this.router.navigate(['../all'], {
+            const picked = this.guidePickedChannel;
+            this.guidePickedChannel = false;
+            void this.router.navigate([picked ? '../groups' : '../all'], {
                 relativeTo: this.activatedRoute,
             });
             return;

@@ -162,7 +162,11 @@
             }
 
             @if (guideOpen()) {
-                <app-epg-guide class="epg-guide-host" (close)="closeGuide()" />
+                <app-epg-guide
+                    class="epg-guide-host"
+                    (close)="closeGuide()"
+                    (channelActivated)="onGuideChannelActivated()"
+                />
             } @else if (supportsEpg && activeChannel.radio !== 'true') {
                 @let canCollapseEpgPanel =
                     shouldShowInlinePlayer(activeChannel);
@@ -268,6 +272,7 @@
             class="epg-guide-host"
             tabindex="-1"
             (close)="closeGuide()"
+            (channelActivated)="onGuideChannelActivated()"
         />
     } @else if (isSidebarCollapsed()) {
         <app-channel-list-hidden-state (restore)="toggleSidebar()" />

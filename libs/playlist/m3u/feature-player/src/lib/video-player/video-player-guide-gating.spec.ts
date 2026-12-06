@@ -265,6 +265,30 @@ describe('VideoPlayerComponent — guide gating', () => {
         });
     });
 
+    it('closes the guide section onto the channel picked in the guide', async () => {
+        syncStoreState(null);
+        routeParams.next({ id: playlistId(), view: 'guide' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        routerMock.navigate.mockClear();
+
+        component.onGuideChannelActivated();
+        component.closeGuide();
+
+        // The groups view selects the playing channel's group, so the row the
+        // viewer picked is there instead of lost in every channel at once.
+        expect(routerMock.navigate).toHaveBeenCalledWith(['../groups'], {
+            relativeTo: expect.anything(),
+        });
+
+        // The pick is spent: a later close goes back to the flat list.
+        routerMock.navigate.mockClear();
+        component.closeGuide();
+        expect(routerMock.navigate).toHaveBeenCalledWith(['../all'], {
+            relativeTo: expect.anything(),
+        });
+    });
+
     it('leaves the guide section with Escape while the rail link holds focus', async () => {
         syncStoreState(null);
         routeParams.next({ id: playlistId(), view: 'guide' });

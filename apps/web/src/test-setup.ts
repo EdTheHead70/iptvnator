@@ -26,6 +26,12 @@ if (!Element.prototype.animate) {
         }) as unknown as Animation;
 }
 
+// jsdom has no element scrolling, and the CDK viewport scrolls its host: a
+// test that reveals a row would throw instead of moving a scroll offset.
+if (!Element.prototype.scrollTo) {
+    Element.prototype.scrollTo = () => undefined;
+}
+
 installDuplicateVideoJsQualityLevelsWarnFilter();
 
 setupZonelessTestEnv({
