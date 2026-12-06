@@ -100,11 +100,6 @@ describe('buildPortalRailLinks', () => {
                     tooltip: 'Live TV (this playlist)',
                 },
                 {
-                    section: 'guide',
-                    icon: 'grid_view',
-                    tooltip: 'Programme guide (this playlist)',
-                },
-                {
                     section: 'series',
                     icon: 'tv',
                     tooltip: 'Series (this playlist)',
@@ -120,6 +115,16 @@ describe('buildPortalRailLinks', () => {
                 exact: true,
             })),
         ]);
-        expect(links.secondary).toEqual([]);
+        // The guide is not a channel list: it keeps its own group below the
+        // divider the rail draws between the two.
+        expect(links.secondary).toEqual([
+            {
+                icon: 'grid_view',
+                tooltip: 'Programme guide (this playlist)',
+                path: ['/workspace', 'playlists', 'm3u-1', 'guide'],
+                exact: true,
+                section: 'guide',
+            },
+        ]);
     });
 });

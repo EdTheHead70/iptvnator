@@ -758,9 +758,11 @@ channel-list-container/
   Search, group visibility, parental locks and group sorting still apply.
 - The rail also carries `/guide`, the only section that is not a channel list:
   it renders the multi-channel EPG guide for the whole playlist, so programmes
-  are readable without starting playback. It needs the playlist's channels
-  loaded like the content sections, keeps the guide's own programme search
-  (the shell's list filter stays off), and Closing it returns to `/all`.
+  are readable without starting playback. It sits in the rail's secondary
+  group, below the divider, rather than among the channel-list views. It needs
+  the playlist's channels loaded like the content sections, keeps the guide's
+  own programme search (the shell's list filter stays off), and Closing it
+  returns to `/all`.
 - Explicit movie/series entries use VOD playback controls even for extensionless
   URLs; explicit series entries never enter movie metadata recognition. Untyped
   entries retain existing playback URL heuristics for compatibility.

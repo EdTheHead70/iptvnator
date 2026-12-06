@@ -104,7 +104,14 @@ test('@epg @web the guide section opens the playlist guide without playback', as
         page.getByRole('button', { name: 'Guide Channel One' })
     ).toBeVisible();
 
-    const guideLink = page.getByRole('link', { name: 'Programme guide' });
+    // It is its own group in the rail: the channel-list links first, then the
+    // divider, then the guide.
+    const contextRegion = page.locator('.rail-context-region');
+    await expect(contextRegion.locator('.rail-divider')).toHaveCount(1);
+    const guideLink = contextRegion
+        .locator('nav.rail-links')
+        .last()
+        .getByRole('link', { name: 'Programme guide' });
     await expect(guideLink).toBeVisible();
     await guideLink.click();
     await expect(page).toHaveURL(

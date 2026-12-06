@@ -168,13 +168,6 @@ export function buildPortalRailLinks(
                 section: 'live',
             },
             {
-                icon: 'grid_view',
-                tooltip: 'Programme guide (this playlist)',
-                path: [...root, 'guide'],
-                exact: true,
-                section: 'guide',
-            },
-            {
                 icon: 'tv',
                 tooltip: 'Series (this playlist)',
                 path: [...root, 'series'],
@@ -190,9 +183,19 @@ export function buildPortalRailLinks(
             },
         ];
 
+        // The guide is not another channel list, so it sits below the divider
+        // with the rest of the section's own tools.
         return {
             primary,
-            secondary: [],
+            secondary: [
+                {
+                    icon: 'grid_view',
+                    tooltip: 'Programme guide (this playlist)',
+                    path: [...root, 'guide'],
+                    exact: true,
+                    section: 'guide',
+                },
+            ],
         };
     }
 
