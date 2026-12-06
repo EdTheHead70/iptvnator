@@ -1,6 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { SETTINGS_SEARCH_ENTRIES } from '@iptvnator/workspace/shell/util/settings-search';
+import {
+    SETTINGS_SECTION_DEFINITIONS,
+    SETTINGS_SEARCH_ENTRIES,
+} from '@iptvnator/workspace/shell/util/settings-search';
 
 /**
  * The settings search index is hand-maintained next to templates whose
@@ -10,6 +13,7 @@ import { SETTINGS_SEARCH_ENTRIES } from '@iptvnator/workspace/shell/util/setting
  */
 interface TemplateRow {
     file: string;
+    page: string;
     id: string | null;
     labelKey: string | null;
     descriptionKey: string | null;
@@ -20,6 +24,52 @@ const SETTINGS_DIR = resolve(process.cwd(), 'apps/web/src/app/settings');
 const EN = JSON.parse(
     readFileSync(join(SETTINGS_DIR, '../../assets/i18n/en.json'), 'utf8')
 );
+const TEMPLATES = new Map(
+    readdirSync(SETTINGS_DIR)
+        .filter((file) =>
+            /^settings-.+-section\.component\.html$/.test(file)
+        )
+        .map((file) => [
+            file,
+            readFileSync(join(SETTINGS_DIR, file), 'utf8'),
+        ])
+);
+const SECTION_PAGES = new Set(
+    SETTINGS_SECTION_DEFINITIONS.map((section) => section.id)
+);
+const SECTION_SUFFIX = '-section.component.html';
+
+function sectionIdOf(file: string): string {
+    return file.slice('settings-'.length, -SECTION_SUFFIX.length);
+}
+
+/**
+ * A section component can be rendered inside another page: the stream
+ * testing card is part of the playback page, so its rows belong to
+ * `playback` and not to a page of their own.
+ */
+function owningPage(file: string): string | null {
+    const id = sectionIdOf(file);
+    if (SECTION_PAGES.has(id)) {
+        return id;
+    }
+    for (const page of SECTION_PAGES) {
+        const parent = TEMPLATES.get(`settings-${page}${SECTION_SUFFIX}`);
+        if (parent?.includes(`<app-settings-${id}-section`)) {
+            return page;
+        }
+    }
+    return null;
+}
+
+/** Description a nested card renders above its rows, in place of per-row ones. */
+function cardDescriptionKey(file: string): string | null {
+    const header = TEMPLATES.get(file)?.split('settings-section__header')[1];
+    return (
+        header?.match(/<p[^>]*>\s*\{\{\s*'(SETTINGS\.[A-Z0-9_.]+)'/)?.[1] ??
+        null
+    );
+}
 
 /**
  * Reveal anchors: any element carrying `data-setting-id` (rows, but also
@@ -28,12 +78,10 @@ const EN = JSON.parse(
  */
 function readTemplateRows(): TemplateRow[] {
     const rows: TemplateRow[] = [];
-    const files = readdirSync(SETTINGS_DIR).filter((file) =>
-        /^settings-.+-section\.component\.html$/.test(file)
-    );
 
-    for (const file of files) {
-        const html = readFileSync(join(SETTINGS_DIR, file), 'utf8');
+    for (const [file, html] of TEMPLATES) {
+        const page = owningPage(file) ?? sectionIdOf(file);
+        const nested = page !== sectionIdOf(file);
         // Row containers only: `setting-item` itself, not `__meta` etc.
         const starts = [
             ...html.matchAll(
@@ -45,17 +93,19 @@ function readTemplateRows(): TemplateRow[] {
             const chunk = html.slice(match.index, end);
             const tag = chunk.slice(0, chunk.indexOf('>') + 1);
             const meta = chunk.split('setting-item__control')[0];
+            const descriptionKey =
+                meta.match(
+                    /<p[^>]*>\s*\{\{\s*'(SETTINGS\.[A-Z0-9_.]+)'/
+                )?.[1] ?? (nested ? cardDescriptionKey(file) : null);
             rows.push({
                 file,
+                page,
                 id: tag.match(/data-setting-id="([^"]+)"/)?.[1] ?? null,
                 labelKey:
                     chunk.match(
                         /<h4[^>]*>\s*\{\{\s*'(SETTINGS\.[A-Z0-9_.]+)'/
                     )?.[1] ?? null,
-                descriptionKey:
-                    meta.match(
-                        /<p[^>]*>\s*\{\{\s*'(SETTINGS\.[A-Z0-9_.]+)'/
-                    )?.[1] ?? null,
+                descriptionKey,
             });
         });
     }
@@ -115,7 +165,7 @@ describe('settings search registry', () => {
             if (entry.descriptionKey !== (row.descriptionKey ?? undefined)) {
                 problems.push(`${row.id}: description ${row.descriptionKey}`);
             }
-            if (!row.file.includes(`settings-${entry.section}-section`)) {
+            if (entry.section !== row.page) {
                 problems.push(`${row.id}: rendered in ${row.file}`);
             }
             return problems;

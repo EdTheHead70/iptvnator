@@ -32,6 +32,7 @@ function createSection(
             startupWindowMode: new FormControl(null),
             stripCountryPrefix: new FormControl(false),
             portalConnectivityGuard: new FormControl(false),
+            hideDuplicateChannels: new FormControl(true),
         })
     );
     fixture.componentRef.setInput('languageEnum', Language);

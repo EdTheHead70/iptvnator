@@ -1347,7 +1347,10 @@ per-theme tokens in `apps/web/src/_settings-theme.scss`.
   that column, including segmented controls; the page is a size container
   and rows stack under 600px of pane width. Keep `data-setting-id` on every row: settings search and the
   command palette reveal rows by it, and the registry spec checks the index
-  against the templates.
+  against the templates. A section component rendered inside another page
+  (the stream testing card on Playback) is indexed under the owning page, and
+  its rows take the card's header description because they have none of their
+  own.
 - Controls: `.settings-select` is a 220px outlined select without a floating
   label (the row title names it; pass `aria-labelledby`); boolean settings
   are `mat-slide-toggle` switches; segmented choices use `.theme-switcher`
