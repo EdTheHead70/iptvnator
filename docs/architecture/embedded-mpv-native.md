@@ -665,8 +665,17 @@ with subtitle controls append `sid=no` after the saved MPV options, before
 initialization. Picking a track clears the remembered Off; the track number
 only applies to the current stream. Loading an external subtitle file selects
 it for the current session and leaves the choice for the next channel intact.
-Closing the view discards the choice. The global caption setting and non-live
-playback are unaffected.
+Closing the view discards the choice.
+
+Captions are off by default for every stream. All in-process backends (the
+macOS addon, the Windows `wid` addon and the frame-copy helper) set
+`sub-auto=no` as a built-in session option, because mpv's default
+`sub-auto=exact` selected a track matching the audio language on every load and
+showed captions the user never asked for. A `sid` selection still shows the
+chosen track, and a user `sub-auto` line in the extra session options overrides
+the built-in value. The out-of-process Linux `mpv --wid` backend is excluded:
+it exposes no subtitle controls, so auto-selection is the only way captions can
+appear there.
 
 File chapters come from MPV's `chapter-list` property, observed as a node next to `track-list` by the macOS and Windows addons and the frame-copy helper, and cleared on every `START_FILE` so a replacement file never shows the previous one's chapters. Each snapshot carries `chapters: [{ timeSeconds, title? }]` (the helper always emits the key, because the adapter merges snapshot events field by field); `EmbeddedMpvNativeService` validates it with `normalizeEmbeddedMpvChapters` into `EmbeddedMpvSession.chapters`, and an older binary without the field yields `[]`. The Linux `mpv --wid` poller does not read chapters. The renderer maps them to timeline segments — see "Timeline segments" in the [player controls contract](player-controls-contract.md).
 

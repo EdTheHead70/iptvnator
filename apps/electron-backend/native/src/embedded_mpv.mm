@@ -1865,6 +1865,11 @@ Napi::Value CreateSession(const Napi::CallbackInfo& info)
     mpv_set_option_string(session->handle, "keep-open", "yes");
     mpv_set_option_string(session->handle, "input-default-bindings", "no");
     mpv_set_option_string(session->handle, "input-vo-keyboard", "no");
+    // Captions are opt-in. mpv's default `sub-auto=exact` selects a track
+    // matching the audio language on every load, which made subtitles appear
+    // without the user asking for them. Selection still works through `sid`,
+    // and a user `sub-auto` session option below overrides this.
+    mpv_set_option_string(session->handle, "sub-auto", "no");
     // Keep parity with the external MPV launch path and avoid yt-dlp probing
     // IPTV-style URLs before handing them to FFmpeg directly.
     mpv_set_option_string(session->handle, "ytdl", "no");

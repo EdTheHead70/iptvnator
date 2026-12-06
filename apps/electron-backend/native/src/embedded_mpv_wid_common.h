@@ -1895,6 +1895,11 @@ Napi::Value CreateSession(const Napi::CallbackInfo& info)
     mpv_set_option_string(session->handle, "keep-open", "yes");
     mpv_set_option_string(session->handle, "input-default-bindings", "no");
     mpv_set_option_string(session->handle, "input-vo-keyboard", "no");
+    // Captions are opt-in, matching the macOS addon and the frame-copy
+    // helper: mpv's default `sub-auto=exact` selects a track matching the
+    // audio language on every load. Selection still works through `sid`, and
+    // a user `sub-auto` session option overrides this.
+    mpv_set_option_string(session->handle, "sub-auto", "no");
     mpv_set_option_string(session->handle, "ytdl", "no");
     mpv_set_option_string(session->handle, "wid", wid.c_str());
 #ifdef __linux__

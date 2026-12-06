@@ -1097,6 +1097,12 @@ int main(int argc, char** argv) {
     mpv_set_option_string(g_state.mpv, "idle", "yes");
     mpv_set_option_string(g_state.mpv, "input-default-bindings", "no");
     mpv_set_option_string(g_state.mpv, "osc", "no");
+    /* Captions are opt-in, matching the native-view addons: mpv's default
+     * `sub-auto=exact` selects a track matching the audio language on every
+     * load, so subtitles appeared without the user asking. Selection still
+     * works through `sid`, and a user `sub-auto` session option below
+     * overrides this. */
+    mpv_set_option_string(g_state.mpv, "sub-auto", "no");
     /* Keep parity with the native-view addons and the external MPV launch
      * path: with mpv's youtube-dl hook enabled, a refused HTTP open falls
      * through to yt-dlp and the session error reads "youtube-dl failed"
