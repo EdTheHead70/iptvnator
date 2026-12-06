@@ -294,7 +294,9 @@ export class EpgRuntimeBridgeService {
 
     searchPrograms(
         searchTerm: string,
-        limit?: number
+        limit?: number,
+        /** Keep only programmes that have not ended at this instant. */
+        fromMs?: number
     ): Promise<ElectronBridgeEpgSearchProgram[] | null> {
         if (!this.supportsProgramSearch) {
             return Promise.resolve(null);
@@ -302,7 +304,7 @@ export class EpgRuntimeBridgeService {
 
         return this.preferences.run(
             () =>
-                this.bridge?.searchEpgPrograms?.(searchTerm, limit) ??
+                this.bridge?.searchEpgPrograms?.(searchTerm, limit, fromMs) ??
                 Promise.resolve(null),
             null
         );

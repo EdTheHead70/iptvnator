@@ -24,6 +24,19 @@ export function getProgramTimeMs(
     return epgDisplayTimeMs(baseMs, offsetMinutes);
 }
 
+/**
+ * Whether `program` had already ended at `nowMs` (both in the provider's raw
+ * clock, so the display offset cancels out). Guide search offers what the
+ * viewer can still watch or record.
+ */
+export function isProgramFinished(
+    program: EpgProgram,
+    nowMs: number
+): boolean {
+    const stopMs = getProgramTimeMs(program.stop, program.stopTimestamp, 0);
+    return Number.isFinite(stopMs) && stopMs <= nowMs;
+}
+
 export function getProgramDateKey(
     isoValue: string,
     timestampValue?: number | null,

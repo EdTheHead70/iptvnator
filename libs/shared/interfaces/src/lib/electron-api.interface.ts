@@ -990,7 +990,9 @@ export interface ElectronBridgeApi {
     ) => Promise<ElectronBridgeEpgFreshnessResult>;
     searchEpgPrograms: (
         searchTerm: string,
-        limit?: number
+        limit?: number,
+        /** Keep only programmes that have not ended at this instant. */
+        fromMs?: number
     ) => Promise<ElectronBridgeEpgSearchProgram[]>;
 
     // EPG channel mapping (manual user overrides)

@@ -704,8 +704,8 @@ export const epgPreloadCases: PreloadInvokeCase[] = [
     },
     {
         method: 'searchEpgPrograms',
-        args: ['news', 50],
+        args: ['news', 50, 1_764_000_000_000],
         channel: 'EPG_DB_SEARCH_PROGRAMS',
-        forwardedArgs: ['news', 50],
+        forwardedArgs: ['news', 50, 1_764_000_000_000],
     },
 ];

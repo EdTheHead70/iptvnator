@@ -13,6 +13,7 @@ import {
     EpgGuideSearchHit,
     EpgGuideSource,
     EpgGuideWindow,
+    isProgramFinished,
 } from '@iptvnator/ui/epg';
 import { createM3uChannelPlaybackRequest } from '../video-player/m3u-channel-playback-actions';
 import { isSameChannelEntry } from '@iptvnator/shared/m3u-utils';
@@ -283,10 +284,21 @@ export class M3uEpgGuideSourceService implements EpgGuideSource {
         }
     }
 
-    /** Hits carry the row id only when an exact `epgKey` match exists in scope. */
+    /**
+     * Hits carry the row id only when an exact `epgKey` match exists in scope.
+     * The search is about what is still coming: programmes that already ended
+     * are dropped by the store query and again here, so an older backend that
+     * ignores the lower bound cannot answer with last week's schedule.
+     */
     async searchPrograms(query: string): Promise<EpgGuideSearchHit[]> {
-        const programs =
-            (await this.epgBridge.searchPrograms(query, SEARCH_LIMIT)) ?? [];
+        const nowMs = Date.now();
+        const programs = (
+            (await this.epgBridge.searchPrograms(
+                query,
+                SEARCH_LIMIT,
+                nowMs
+            )) ?? []
+        ).filter((program) => !isProgramFinished(program, nowMs));
         const byKey = new Map<string, EpgGuideChannel>();
         for (const channel of this.channels()) {
             // Duplicate rows share an EPG key; jump to the first, like

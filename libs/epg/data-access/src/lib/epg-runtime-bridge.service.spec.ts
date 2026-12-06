@@ -167,7 +167,7 @@ describe('EpgRuntimeBridgeService', () => {
             sourceUrls: ['https://playlist.example.com/guide.xml'],
         });
         await service.checkFreshness(['https://example.com/epg.xml'], 12);
-        await service.searchPrograms('news', 20);
+        await service.searchPrograms('news', 20, 1_764_000_000_000);
 
         expect(getChannelPrograms).toHaveBeenCalledWith('channel-1');
         expect(getCurrentProgramsBatch).toHaveBeenCalledWith(['channel-1'], {
@@ -180,7 +180,11 @@ describe('EpgRuntimeBridgeService', () => {
             ['https://example.com/epg.xml'],
             12
         );
-        expect(searchEpgPrograms).toHaveBeenCalledWith('news', 20);
+        expect(searchEpgPrograms).toHaveBeenCalledWith(
+            'news',
+            20,
+            1_764_000_000_000
+        );
     });
 
     it('forwards guide reads when the runtime supports them', async () => {

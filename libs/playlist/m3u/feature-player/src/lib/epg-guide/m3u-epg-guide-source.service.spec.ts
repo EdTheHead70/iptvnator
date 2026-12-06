@@ -33,10 +33,15 @@ function makeChannel(
     } as Channel;
 }
 
-function program(channel: string): EpgProgram {
+/**
+ * A one-hour programme starting `offsetMinutes` from now, so tests can say
+ * "already finished" (negative) without pinning a wall-clock date.
+ */
+function program(channel: string, offsetMinutes = 30): EpgProgram {
+    const startMs = Date.now() + offsetMinutes * 60_000;
     return {
-        start: '2026-09-06T16:00:00.000Z',
-        stop: '2026-09-06T17:00:00.000Z',
+        start: new Date(startMs).toISOString(),
+        stop: new Date(startMs + 60 * 60_000).toISOString(),
         channel,
         title: `${channel} show`,
         desc: null,
@@ -352,6 +357,29 @@ describe('M3uEpgGuideSourceService', () => {
         expect((await service.searchPrograms('x'))[0].channelName).toBe(
             'XMLTV Name'
         );
-        expect(searchPrograms).toHaveBeenCalledWith('news', 20);
+        expect(searchPrograms).toHaveBeenCalledWith(
+            'news',
+            20,
+            expect.any(Number)
+        );
+    });
+
+    it('offers only the programmes that have not ended yet', async () => {
+        searchPrograms.mockResolvedValue([
+            program('a.tv', 30),
+            program('a.tv', -180),
+        ]);
+
+        const hits = await service.searchPrograms('news');
+
+        // The finished one is dropped even though the store returned it: an
+        // older backend may not honour the lower bound it is given.
+        expect(hits).toHaveLength(1);
+        expect(Date.parse(hits[0].program.stop)).toBeGreaterThan(Date.now());
+        expect(searchPrograms).toHaveBeenCalledWith(
+            'news',
+            20,
+            expect.any(Number)
+        );
     });
 });

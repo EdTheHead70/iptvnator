@@ -17,6 +17,7 @@ import {
 } from '@iptvnator/services';
 import { EpgProgram, foldSearchText } from '@iptvnator/shared/interfaces';
 import { applyChannelNameStrip } from '@iptvnator/shared/m3u-utils';
+import { isProgramFinished } from '@iptvnator/ui/epg';
 import type {
     EpgGuideChannel,
     EpgGuideScope,
@@ -386,6 +387,9 @@ export class XtreamEpgGuideSourceService implements EpgGuideSource {
     ): Promise<EpgGuideSearchHit[]> {
         const { read, checkCurrent } = this.schedules.reader(signal);
         const term = foldSearchText(query);
+        // Search answers what is still coming; the provider guide also holds
+        // the day's finished programmes.
+        const nowMs = Date.now();
         const catalog = new Map<string, XtreamLiveChannelItem>();
         for (const rows of [this.scopedItems(), this.items()]) {
             for (const item of rows) {
@@ -404,6 +408,7 @@ export class XtreamEpgGuideSourceService implements EpgGuideSource {
             });
             const channelId = String(channel.xtream_id);
             for (const program of programs) {
+                if (isProgramFinished(program, nowMs)) continue;
                 if (!isNewGuideSearchMatch(channelId, program, term, hits))
                     continue;
                 hits.push({

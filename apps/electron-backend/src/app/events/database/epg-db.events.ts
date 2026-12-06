@@ -54,10 +54,14 @@ const loggerLabel = '[EPG DB]';
  * Full-text search EPG programs using FTS5 with LIKE fallback
  * Handles Cyrillic and other Unicode text properly
  * Includes channel display name via JOIN
+ *
+ * `fromMs` keeps the hits to programmes the viewer can still watch or record:
+ * without it a search over a full guide is answered by months of finished
+ * programmes, because the oldest matches fill the limit.
  */
 ipcMain.handle(
     'EPG_DB_SEARCH_PROGRAMS',
-    async (_event, searchTerm: string, limit = 50) => {
+    async (_event, searchTerm: string, limit = 50, fromMs?: number) => {
         try {
             const db = await getDatabase();
             const trimmedTerm = searchTerm.trim();
@@ -70,8 +74,13 @@ ipcMain.handle(
             // This is more intuitive for users expecting exact substring matches
             const likePattern = `%${trimmedTerm}%`;
 
-            // JOIN with epg_channels to get channel display name
-            // Include all programs (past and future) for catchup/archive feature
+            // JOIN with epg_channels to get channel display name. Callers
+            // that search on behalf of a viewer pass `fromMs`, which drops the
+            // programmes that already ended; archive/catch-up lookups keep
+            // reading the past by omitting it.
+            const fromIso = Number.isFinite(fromMs)
+                ? new Date(fromMs as number).toISOString()
+                : null;
             const results = (await db.all(sql`
                 SELECT
                     p.*,
@@ -83,6 +92,11 @@ ipcMain.handle(
                     OR p.description LIKE ${likePattern}
                     OR p.category LIKE ${likePattern}
                 )
+                ${
+                    fromIso
+                        ? sql`AND datetime(p.stop) >= datetime(${fromIso})`
+                        : sql``
+                }
                 ORDER BY p.start
                 LIMIT ${limit}
             `)) as EpgSearchRow[];

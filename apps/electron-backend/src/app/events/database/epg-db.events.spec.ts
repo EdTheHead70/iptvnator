@@ -118,5 +118,40 @@ describe('epg-db.events', () => {
         const boundParams = JSON.stringify(query);
         expect(boundParams).toContain('%news%');
         expect(boundParams).toContain('25');
+        // Without a lower bound the query still reads the whole archive.
+        expect(boundParams).not.toContain('datetime(p.stop)');
+    });
+
+    it('drops finished programmes when the caller passes a lower time bound', async () => {
+        const all = jest.fn().mockResolvedValue([]);
+        getDatabase.mockResolvedValue({ all });
+        const fromMs = 1_764_000_000_000;
+
+        await getIpcMainHandler('EPG_DB_SEARCH_PROGRAMS')(
+            {},
+            'news',
+            50,
+            fromMs
+        );
+
+        const boundParams = JSON.stringify(all.mock.calls[0][0]);
+        expect(boundParams).toContain('datetime(p.stop)');
+        expect(boundParams).toContain(new Date(fromMs).toISOString());
+    });
+
+    it('ignores a non-finite lower bound instead of dropping every row', async () => {
+        const all = jest.fn().mockResolvedValue([]);
+        getDatabase.mockResolvedValue({ all });
+
+        await getIpcMainHandler('EPG_DB_SEARCH_PROGRAMS')(
+            {},
+            'news',
+            50,
+            Number.NaN
+        );
+
+        expect(JSON.stringify(all.mock.calls[0][0])).not.toContain(
+            'datetime(p.stop)'
+        );
     });
 });

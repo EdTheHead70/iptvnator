@@ -1,8 +1,10 @@
+import { EpgProgram } from '@iptvnator/shared/interfaces';
 import {
     areProgramsSame,
     deduplicateProgramsByTimeSlot,
     getProgramDateKey,
     getProgramTimeMs,
+    isProgramFinished,
 } from './epg-program.utils';
 
 const PROGRAM = {
@@ -13,6 +15,12 @@ const PROGRAM = {
     desc: null,
     category: null,
 };
+
+const STOP_MS = Date.parse(PROGRAM.stop);
+
+function epgProgram(overrides: Partial<EpgProgram> = {}): EpgProgram {
+    return { ...PROGRAM, ...overrides } as EpgProgram;
+}
 
 describe('epg-program.utils', () => {
     it('preserves raw time with the default offset', () => {
@@ -26,6 +34,31 @@ describe('epg-program.utils', () => {
         expect(getProgramTimeMs(PROGRAM.start, 1_000, -30)).toBe(
             1_000_000 - 30 * 60_000
         );
+    });
+
+    it('treats a programme as finished only once it has ended', () => {
+        const program = epgProgram();
+        expect(isProgramFinished(program, STOP_MS - 1)).toBe(false);
+        expect(isProgramFinished(program, STOP_MS)).toBe(true);
+        expect(isProgramFinished(program, STOP_MS + 1)).toBe(true);
+    });
+
+    it('prefers the stop timestamp over an ISO value with a provider offset', () => {
+        const program = epgProgram({
+            stop: '2026-06-29T02:30:00.000+02:00',
+            stopTimestamp: STOP_MS / 1000,
+        });
+        expect(isProgramFinished(program, STOP_MS)).toBe(true);
+        expect(isProgramFinished(program, STOP_MS - 1)).toBe(false);
+    });
+
+    it('treats an unparsable stop time as not finished', () => {
+        expect(
+            isProgramFinished(
+                epgProgram({ stop: 'not-a-date', stopTimestamp: null }),
+                STOP_MS
+            )
+        ).toBe(false);
     });
 
     it('shifts date keys across midnight', () => {

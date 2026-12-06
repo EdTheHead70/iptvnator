@@ -75,7 +75,16 @@ const categories = [
         hidden: true,
     },
 ];
-function program(id: number, start = 100, stop = 200): EpgItem {
+/** Guide search offers what is still coming, so fixtures start in the future. */
+const NOW_SEC = Math.floor(Date.now() / 1000);
+/** A guide window that overlaps the fixture programmes at NOW_SEC + 10..20 min. */
+const GUIDE_WINDOW = { fromMs: NOW_SEC * 1000, toMs: (NOW_SEC + 1800) * 1000 };
+/** A guide window no fixture programme overlaps. */
+const EMPTY_WINDOW = {
+    fromMs: (NOW_SEC + 3600) * 1000,
+    toMs: (NOW_SEC + 5400) * 1000,
+};
+function program(id: number, start = NOW_SEC + 600, stop = NOW_SEC + 1200): EpgItem {
     return {
         id: `sample-${id}`,
         channel_id: `sample-${id}`,
@@ -363,21 +372,14 @@ describe('XtreamEpgGuideSourceService', () => {
             await jest.advanceTimersByTimeAsync(300_000);
             expect(service.playingSchedule()?.[0].title).toBe(next.title);
             expect(
-                service.recoveredPrograms({
-                    fromMs: 100_000,
-                    toMs: 200_000,
-                })?.[0]?.title
+                service.recoveredPrograms(GUIDE_WINDOW)?.[0]?.title
             ).toBe(next.title);
-            expect(
-                service.recoveredPrograms({ fromMs: 200_000, toMs: 300_000 })
-            ).toEqual([]);
+            expect(service.recoveredPrograms(EMPTY_WINDOW)).toEqual([]);
             expect(load.mock.calls.map(([, streamId]) => streamId)).toEqual([
                 101, 101,
             ]);
             jest.setSystemTime(Date.now() + 300_000);
-            expect(
-                service.recoveredPrograms({ fromMs: 100_000, toMs: 200_000 })
-            ).toBeNull();
+            expect(service.recoveredPrograms(GUIDE_WINDOW)).toBeNull();
             expect(service.playingSchedule()?.[0].title).toBe(next.title);
 
             service.close();
@@ -457,8 +459,7 @@ describe('XtreamEpgGuideSourceService', () => {
             service.setScope(scope);
             const rows = await service.loadPrograms({
                 channels: service.channels(),
-                fromMs: 100000,
-                toMs: 200000,
+                ...GUIDE_WINDOW,
             });
             if (scope === '7')
                 expect(rows.get('101')?.[0].title).toBe(
@@ -941,7 +942,11 @@ describe('XtreamEpgGuideSourceService', () => {
             epg_channel_id: 'synthetic.copy',
         };
         const common = Array.from({ length: 12 }, (_, index) =>
-            program(101, 100 + index * 100, 200 + index * 100)
+            program(
+                101,
+                NOW_SEC + 100 + index * 100,
+                NOW_SEC + 200 + index * 100
+            )
         );
         liveStreams.set([one, copy, two]);
         service.setScope('7');
@@ -950,7 +955,7 @@ describe('XtreamEpgGuideSourceService', () => {
             id === 102
                 ? [program(102)]
                 : epgKey === copy.epg_channel_id
-                  ? [...common, program(101, 1500, 1600)]
+                  ? [...common, program(101, NOW_SEC + 1500, NOW_SEC + 1600)]
                   : common
         );
         const matches = await service.searchPrograms('programme');
@@ -960,7 +965,7 @@ describe('XtreamEpgGuideSourceService', () => {
         ).toEqual(Array(12).fill(firstCopy));
         expect(matches[12]).toMatchObject({
             channelId: '101',
-            program: { startTimestamp: 1500 },
+            program: { startTimestamp: NOW_SEC + 1500 },
         });
         expect(matches[12].channelEpgKey).not.toBe(firstCopy);
         expect(matches[13].channelId).toBe('102');
@@ -977,7 +982,7 @@ describe('XtreamEpgGuideSourceService', () => {
         });
         const report = jest.fn();
         const coverage = await service.loadCoverage(
-            { channels: service.channels(), fromMs: 100000, toMs: 200000 },
+            { channels: service.channels(), ...GUIDE_WINDOW },
             report
         );
         expect([...coverage]).toEqual(['101', '104']);
