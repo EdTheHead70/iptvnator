@@ -4,7 +4,7 @@
 
 ### macOS: "App is damaged and can't be opened"
 
-Older unsigned macOS builds may require removing the quarantine flag from the downloaded application:
+Unsigned macOS builds require removing the quarantine flag from the downloaded application:
 
 ```bash
 xattr -c /Applications/IPTVnator.app

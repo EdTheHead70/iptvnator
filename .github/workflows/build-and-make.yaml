@@ -858,8 +858,13 @@ jobs:
                     fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
                   "
 
+            # macOS packaging is unsigned by default: electron-builder.json sets
+            # mac.identity to null and disables notarization and the hardened
+            # runtime, so signing and verification run only when a signing
+            # identity is configured. Enabling them again needs this variable,
+            # the signing secrets and the electron-builder.json flags together.
             - name: Validate macOS signing configuration
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
+              if: matrix.os == 'macos' && github.event_name != 'pull_request' && vars.CSC_NAME != ''
               shell: bash
               env:
                   CSC_NAME: ${{ vars.CSC_NAME }}
@@ -906,7 +911,7 @@ jobs:
                   fi
 
             - name: Prepare macOS notarization credentials
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
+              if: matrix.os == 'macos' && github.event_name != 'pull_request' && vars.CSC_NAME != ''
               shell: bash
               env:
                   APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY }}
@@ -980,7 +985,7 @@ jobs:
               run: pnpm run make:app -- --publishPolicy=never
 
             - name: Verify signed macOS app
-              if: matrix.os == 'macos' && github.event_name != 'pull_request'
+              if: matrix.os == 'macos' && github.event_name != 'pull_request' && vars.CSC_NAME != ''
               shell: bash
               run: |
                   set -euo pipefail

@@ -284,10 +284,22 @@ until the rules catch up.
 
 ## macOS signature and ticket validation
 
-Nightly and tag builds require strict code-signature verification, Gatekeeper
-assessment and a valid stapled ticket. If `stapler validate` reports
+Packaged macOS builds are unsigned by default. `electron-builder.json` sets
+`mac.identity` to `null` and disables `forceCodeSigning`, `hardenedRuntime` and
+`notarize`, so electron-builder skips signing and notarization even when CI
+exports `CSC_LINK`. Gatekeeper therefore blocks the first launch until the user
+opens the app from Finder's context menu; see
+[troubleshooting](../troubleshooting.md).
+
+The signing steps in `build-and-make.yaml` (`Validate macOS signing
+configuration`, `Prepare macOS notarization credentials` and `Verify signed
+macOS app`) run only when the `CSC_NAME` repository variable is set. In that
+mode they still require strict code-signature verification, Gatekeeper
+assessment and a valid stapled ticket; if `stapler validate` reports
 `NSURLErrorDomain Code=-1005`, the build retries ticket validation once after
-five seconds. A failed retry or any other validation error blocks packaging.
+five seconds, and a failed retry or any other validation error blocks
+packaging. Signed releases need that variable, the signing and notarization
+secrets, and the signing flags in `electron-builder.json` restored together.
 
 ## Linux CI package installation
 
@@ -316,7 +328,7 @@ selection recognizes the existing `x86_64`, `arm64` and `armv7l` asset names.
 Other Linux package formats do not inherit these AppImage-specific fields.
 `extraMetadata.desktopName=iptvnator` preserves the existing window class and
 desktop filename. Do not reintroduce a shared `linux.desktop.entry` object:
-electron-builder 26.15.7's target merge mutates nested defaults, which would
+electron-builder's target merge mutates nested defaults, which would
 leak the AppImage URL fields into Snap in the same portable packaging pass.
 
 Electron Builder generates `X-AppImage-Version` from `appInfo.buildVersion`;
