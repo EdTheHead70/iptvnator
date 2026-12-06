@@ -161,7 +161,7 @@ purpose: Istanbul counts the statements of the emitted code, so an ES2022 spec
 build drops the downleveled helpers from the counts (for example
 `downloads.events.ts` from 126 to 111 statements) and would trip the absolute
 `minimumCovered` ratchets in `tools/coverage/coverage-policy.json` without any
-coverage being lost. Electron 43 (Node 24 and Chromium's V8) runs
+coverage being lost. Electron 45 (Node 24.22.3 and Chromium 156) runs
 ES2022 natively in the main process and in the sandboxed preload, so
 async/await, optional chaining and `??` are no longer downleveled.
 `"useDefineForClassFields": false` keeps the class-field semantics of the old

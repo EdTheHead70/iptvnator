@@ -1,12 +1,13 @@
 # Dependency Security Overrides
 
-Transitive security fixes belong in `pnpm.overrides` when a parent still resolves
+Transitive security fixes belong in the `overrides` block of
+`pnpm-workspace.yaml` when a parent still resolves
 an affected version. Prefer upgrading a direct parent when it already ships the
 fix. An override uses a pinned-source selector so it stops applying visibly when
 the parent moves to a different resolution:
 
-```json
-"fast-uri@3.1.0": "3.1.9"
+```yaml
+'fast-uri@3.1.0': '3.1.9'
 ```
 
 ## Compatibility contract
@@ -32,10 +33,11 @@ The previous `smol-toml` exception for Nx's exact 1.6.1 pin is retired: Nx
 
 ## November 2026 maintenance
 
-- Angular CLI/devkit/schematics 22.2.5 supply fixed Zod 4.6.6 without overriding
-  the CLI's exact pin. `@angular/build` 22.2.5 supplies Piscina 5.3.2 and Vite
-  8.3.5. The root Vite uses the same version. The bounded asset/worker URL prefilter patch is
-  rebased onto 8.3.5; its regression checks remain required. See
+- Angular CLI/devkit/schematics 22.2.7 supply fixed Zod 4.6.7 without overriding
+  the CLI's exact pin. `@angular/build` 22.2.7 supplies Piscina 5.3.2 and its own
+  Vite 8.3.5, while the root pins Vite 8.3.8. The bounded asset/worker URL prefilter
+  patch is rebased onto 8.3.8 and applied to the root copy; its regression checks
+  remain required. See
   [the Vite contract](nx-workspace-boundaries.md#vite-dev-server-patch).
 - Astro 7.3.3 fixes its JSX/MDX and View Transition advisories. Its compatible
   devalue and smol-toml resolutions are raised to 5.9.3 and 1.9.0.
@@ -44,10 +46,10 @@ The previous `smol-toml` exception for Nx's exact 1.6.1 pin is retired: Nx
   pairing/setup limiter tests exercise the actual API.
 - Other compatible fixes cover fast-uri 3.1.9, follow-redirects 1.16.2,
   qs 6.17.1, brace-expansion 1.1.21, source-map-js 1.2.2,
-  postcss-selector-parser 6.1.5, diff 4.0.4 and Zod 4.6.6.
+  postcss-selector-parser 6.1.5, diff 4.0.4 and Zod 4.6.7.
 - Node-gyp's undici 6.x moves to 6.29.1. A parent-scoped override updates
   `@electron/get` to undici 7.30.1 inside its `^7.24.4` range.
-- Nx and every official plugin move together to 24.0.4. Nx itself supplies
+- Nx and every official plugin move together to 24.0.6. Nx itself supplies
   undici 7.30.1, retiring the vulnerable exact 7.29.0 pin without a global
   override. The migration converts removed Jest/ESLint executors to inferred
   tasks, preserves Angular ESM test commands and revalidates the existing

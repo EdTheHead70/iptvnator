@@ -56,7 +56,7 @@ Omit `pnpm nx migrate --run-migrations` when the first command reports that no
 migrations exist. Major Nx updates always use this manual workflow and the
 resulting PR runs the full CI pipeline.
 
-Nx 24.0.4 uses inferred Jest and ESLint tasks instead of the removed
+Nx 24.0.6 uses inferred Jest and ESLint tasks instead of the removed
 `@nx/jest:jest` and `@nx/eslint:lint` executors. The Jest plugin includes only
 the projects migrated from that executor; Angular ESM command targets retain
 their existing runner, environment and workspace-root configuration. Preserve
@@ -74,14 +74,14 @@ this toolchain migration.
 
 ## Angular 22 Toolchain Compatibility
 
-Angular 22 and CLI/build 22.2.5 use Nx 24.0.4 and TypeScript
+Angular 22 runtime 22.2.6 with CLI/build 22.2.7 use Nx 24.0.6 and TypeScript
 6.0. Framework and CLI patch numbers may differ; keep framework packages aligned
 in both dependency sections and all official Nx packages on one exact version.
-Use `.nvmrc` for development/CI (Node 24.22.1); supported LTS Node ranges are
+Use `.nvmrc` for development/CI (Node 26.13.1); supported LTS Node ranges are
 `^22.23.4 || ^24.22.1 || ^26.13.0`. These security floors include the October 2026
 Brotli, TLS, DNS and HTTP fixes. All Docker build/native/runtime stages use
-the same pinned Node 24 patch. Changing local Node does not update Electron's
-bundled Node: Electron 43.8.4 supplies Node 24.22.1 to the desktop application.
+the same pinned Node 26 patch. Changing local Node does not update Electron's
+bundled Node: Electron 45.3.4 supplies Node 24.22.3 to the desktop application.
 The shared Nx inputs include `.nvmrc` and `node --version`, so changing either
 the pin or the actual supported runtime invalidates cached builds and checks
 whose inputs include `sharedGlobals`, directly or through `default`.
@@ -103,7 +103,7 @@ Third-party packages need scoped compatibility bridges in
 
 - `nx-electron@22.0.0` still declares Nx 22 peers. Its existing package-layout
   patch also changes the removed `@nx/js/src/utils/buildable-libs-utils` import
-  to `@nx/js/internal`. Scoped peer allowances select Nx 24.0.4; revalidate them
+  to `@nx/js/internal`. Scoped peer allowances select Nx 24.0.6; revalidate them
   with the executor/package tests and real Electron builds on upgrades.
   A package extension supplies its undeclared runtime
   dependency `webpack-node-externals`. The packaging suite loads every executor
@@ -142,12 +142,14 @@ runtimes.
 
 ## Vite Dev-Server Patch
 
-Angular's development builder (`@angular/build` 22.2.5) resolves Vite `8.3.5`.
-It contains upstream precise asset/worker URL matchers, but also uses them as
-raw-code prefilters. Those prefilters reject valid expressions containing
+The workspace root pins Vite `8.3.8`; Angular's development builder
+(`@angular/build` 22.2.7) resolves its own Vite `8.3.5`. `patchedDependencies`
+applies the local patch to the root copy only. Upstream contains precise
+asset/worker URL matchers, but also uses them as raw-code prefilters. Those
+prefilters reject valid expressions containing
 comments before the handlers can strip the comments and apply the precise matchers.
 
-`patches/vite@8.3.5.patch` adds bounded asset/worker prefilters and uses the asset
+`patches/vite@8.3.8.patch` adds bounded asset/worker prefilters and uses the asset
 prefilter for bundled URL rewriting too. The precise handler matchers remain
 unchanged. This preserves the earlier protection against expensive scanning of
 large false-positive chunks and retains comment-bearing expressions. Remove the
@@ -160,18 +162,20 @@ pnpm run deps:vite:test
 CI runs the same check. It resolves Vite from `@angular/build`, verifies the
 patched prefilter/matcher wiring and version pin, stress-tests the false-positive
 chunk shape, and preserves ordinary and comment-bearing asset and worker
-`new URL(..., import.meta.url)` matches.
+`new URL(..., import.meta.url)` matches. While the root and builder copies
+resolve different versions, only the root copy carries the patch.
 
 ## Electron Builder signing patch
 
-`app-builder-lib` 26.15.7 is patched in
-`patches/app-builder-lib@26.15.7.patch` with the upstream backport
+`app-builder-lib` 26.18.0 is patched in
+`patches/app-builder-lib@26.18.0.patch` with the upstream backport
 electron-userland/electron-builder#10172. For macOS signing,
 `security set-key-partition-list -k` must receive the temporary keychain's own
 password rather than the `.p12` import password. macOS runner images since
 `macos-26-arm64` 20260831 verify that password; the old argument caused
 `SecKeychainUnlock: The user name or passphrase you entered is not correct`.
-Keep the patch until electron-builder resolves a fixed app-builder-lib (26.16.1+).
+Keep the patch until electron-builder resolves an app-builder-lib that contains
+that backport; `26.18.0` still does not, so the patch stays applied.
 Run `pnpm run deps:electron-builder:test` after related dependency updates; it
 also rejects a mismatch between the patched and installed version.
 

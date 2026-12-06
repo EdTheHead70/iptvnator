@@ -1,6 +1,6 @@
 # IPTVnator TV prototype
 
-The TV client is a separate Preact 10 application (`apps/tv`), with feature,
+The TV client is a separate Preact 11 application (`apps/tv`), with feature,
 UI, data-access and pure contracts under `libs/tv`. It does not load the Angular
 renderer, Electron bridge, Node runtime or another player engine.
 The approved target is LG OLED55BX9LB, firmware 04.64.00, webOS 5.x / Chromium 68.

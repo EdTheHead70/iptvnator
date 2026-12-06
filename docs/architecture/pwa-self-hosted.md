@@ -16,7 +16,7 @@ change intentionally restores or imports missing backend capabilities.
 
 ## Runtime Security Updates
 
-Development and CI use Node 24.22.1 from `.nvmrc`; the three main Docker
+Development and CI use Node 26.13.1 from `.nvmrc`; the three main Docker
 stages pin the same patch through `NODE_VERSION`. This version includes the
 October 2026 Brotli, TLS, DNS and HTTP fixes. Keep `body-parser` at 2.4.0 or
 newer for its separate compressed-request crash fix: updating Node alone does
@@ -143,8 +143,8 @@ Docker serves `/ngsw.json` and `/ngsw-worker.js` without HTTP caching or the
 SPA fallback. A missing manifest returns 503 so a temporary deployment
 problem preserves Angular's existing worker and cache.
 
-Angular service worker 22.2.2 is pinned with
-`patches/@angular__service-worker@22.2.2.patch`. A failed candidate download
+Angular service worker 22.2.6 is pinned with
+`patches/@angular__service-worker@22.2.6.patch`. A failed candidate download
 previously moved the driver to `EXISTING_CLIENTS_ONLY`, making a subsequent
 offline navigation return an empty 504 even though the installed version was
 healthy. The patch retains the previous driver state after a failed candidate;
@@ -997,7 +997,7 @@ The Docker image has two stages:
    pnpm is installed globally at the exact `packageManager` version rather than
    through Corepack, which Node 25 unbundled, so the base-image major stays
    free to move.
-2. Runtime stage uses `node:24-alpine` with nginx installed. nginx serves
+2. Runtime stage uses `node:26.13.1-alpine` with nginx installed. nginx serves
    `dist/apps/web` and proxies `/api/*` to the local Express backend.
    The entrypoint renders the nginx config from a `${PORT}` template, starts the
    backend, waits for `/health`, and then starts nginx. If either process exits

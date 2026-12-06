@@ -1101,7 +1101,7 @@ Window decorations on Linux (shadows, corners):
 
 1. Hiding the title bar removes the window manager's decorations, so the
    shadow/rounded corners must come from client-side decorations (CSD).
-   Electron 43 enables rounded corners by default when the Linux desktop
+   Electron 45 enables rounded corners by default when the Linux desktop
    environment supports CSD. GTK drop shadows and extended resize boundaries
    remain environment-dependent; Electron selects native Wayland automatically
    on Wayland sessions.
@@ -1109,7 +1109,7 @@ Window decorations on Linux (shadows, corners):
    undecorated window. Windows 11 keeps its DWM rounded corners and shadow
    because the standard frame is retained.
 
-Toolchain notes for the Electron 43 baseline:
+Toolchain notes for the Electron 45 baseline:
 
 1. `better-sqlite3` remains pinned exactly so native dependency updates happen
    deliberately with database-worker, packaging, and Electron E2E validation.
@@ -1122,11 +1122,11 @@ Toolchain notes for the Electron 43 baseline:
    `engines` as `^22.23.4 || ^24.22.1 || ^26.13.0`. Use `.nvmrc` (currently 26.13.1) for
    development and CI. These floors include the October 2026 Node security
    fixes. Angular 22 supports both LTS lines and requires
-   TypeScript `>=6.0 <6.1`. `electron-builder` 26.15.7 also pulls `@electron/rebuild` 4,
+   TypeScript `>=6.0 <6.1`. `electron-builder` 26.18.0 also pulls `@electron/rebuild` 4,
    which requires Node 22.12 or newer, and the root `postinstall` runs
-   `install-app-deps` on every `pnpm install`. The 26.15.7 minimum also
-   carries the v26 backport that fully extracts the Snap template's `.tar.7z`
-   payload; 26.15.0–26.15.6 can
+   `install-app-deps` on every `pnpm install`. The 26.15.7 floor carried
+   the v26 backport that fully extracts the Snap template's `.tar.7z`
+   payload; 26.15.0–26.15.6 could
    produce a Snap that is missing `desktop-init.sh`.
 3. Dependabot keeps Electron, native database, packaging, EPG parser, and
    version-locked Shaka/mpegts updates out of the shared npm minor/patch group.

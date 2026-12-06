@@ -17,7 +17,7 @@ already installed supported Node 24 version instead of switching with nvm.
     ```
     $ nvm install
     $ nvm use
-    $ corepack enable
+    $ npm install -g pnpm@12.21.0
     $ pnpm install --frozen-lockfile
     ```
 
