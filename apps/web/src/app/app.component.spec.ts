@@ -338,14 +338,21 @@ describe('AppComponent', () => {
             freshUrls: string[];
             staleUrls: string[];
         }) => void;
+        // Startup reaches the freshness check after the settings load, so
+        // bind the wait to the call itself instead of guessing a tick count.
+        let freshnessStarted!: () => void;
+        const reachedFreshness = new Promise<void>((resolve) => {
+            freshnessStarted = resolve;
+        });
         epgBridge.checkFreshness = jest.fn(
             () =>
                 new Promise((resolve) => {
                     finishFreshness = resolve;
+                    freshnessStarted();
                 })
         );
         component.initSettings();
-        await Promise.resolve();
+        await reachedFreshness;
         expect(epgBridge.checkFreshness).toHaveBeenCalledWith(urls, 12);
         const sources = TestBed.inject(EpgSourceSettingsService);
         sources.revision.update((value) => value + 1);

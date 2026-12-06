@@ -27,6 +27,14 @@ import {
 } from './test-stubs/settings-test-harness.stub';
 
 /**
+ * Lets the page's promise chains finish. Hydration and Save both run outside
+ * change detection, so `whenStable` returns while they are still pending.
+ */
+function settleAsyncWork(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve));
+}
+
+/**
  * Everything the rendered settings form does: hydration from the store, the
  * section outputs that write straight through, and the submit path.
  */
@@ -954,12 +962,16 @@ describe('SettingsComponent form', () => {
                 settingsStore._setSettings(settings);
                 return Promise.resolve(undefined);
             });
+            // Hydration records the launch value and Save is fire-and-forget
+            // (`void persistSettings()`), so neither is observable in a
+            // microtask: let the promise chains run out.
+            await settleAsyncWork();
             component.settingsForm
                 .get('startupWindowMode')
                 ?.setValue('maximized');
             component.settingsForm.markAsDirty();
             component.onSubmit();
-            await fixture.whenStable();
+            await settleAsyncWork();
             expect(component.form.restartPendingControls()).toEqual([
                 'startupWindowMode',
             ]);
@@ -971,7 +983,7 @@ describe('SettingsComponent form', () => {
             component = fixture.componentInstance;
             stubSettingsSideEffects(component);
             fixture.detectChanges();
-            await fixture.whenStable();
+            await settleAsyncWork();
             expect(component.form.restartPendingControls()).toEqual([
                 'startupWindowMode',
             ]);
@@ -980,7 +992,7 @@ describe('SettingsComponent form', () => {
             component.settingsForm.get('startupWindowMode')?.setValue('normal');
             component.settingsForm.markAsDirty();
             component.onSubmit();
-            await fixture.whenStable();
+            await settleAsyncWork();
             expect(component.form.restartPendingControls()).toEqual([]);
         });
 
