@@ -236,6 +236,10 @@ describe('database schema statements', () => {
         expect(schemaSql).toContain(
             'CREATE TABLE IF NOT EXISTS playback_positions'
         );
+        expect(schemaSql).toContain(
+            'CREATE TABLE IF NOT EXISTS stream_subtitles'
+        );
+        expect(schemaSql).toContain('UNIQUE(playlist_id, stream_key)');
         expect(schemaSql).toContain('CREATE TABLE IF NOT EXISTS downloads');
         expect(downloadsSchemaSql).not.toContain(
             'FOREIGN KEY (playlist_id) REFERENCES playlists'

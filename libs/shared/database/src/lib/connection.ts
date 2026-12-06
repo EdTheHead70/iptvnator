@@ -339,6 +339,18 @@ const CREATE_TABLE_STATEMENTS = [
     `CREATE INDEX IF NOT EXISTS playback_positions_series_idx ON playback_positions(series_xtream_id)`,
     `CREATE INDEX IF NOT EXISTS playback_positions_updated_idx ON playback_positions(updated_at)`,
     `CREATE INDEX IF NOT EXISTS playback_positions_playlist_updated_idx ON playback_positions(playlist_id, updated_at DESC)`,
+    // Per-stream subtitle preferences. Captions belong to a stream, so an
+    // untouched stream simply has no row and starts with subtitles off.
+    `CREATE TABLE IF NOT EXISTS stream_subtitles (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      playlist_id TEXT NOT NULL,
+      stream_key TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 0,
+      language TEXT,
+      updated_at TEXT DEFAULT (datetime('now')),
+      UNIQUE(playlist_id, stream_key),
+      FOREIGN KEY (playlist_id) REFERENCES playlists (id) ON DELETE CASCADE
+  )`,
     // Downloads table
     DOWNLOADS_TABLE_SQL,
     ...DOWNLOADS_INDEX_STATEMENTS,

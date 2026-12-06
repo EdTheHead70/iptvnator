@@ -22,6 +22,7 @@ export * from './lib/sort.service';
 export * from './lib/tmdb';
 export * from './lib/xtream-pending-restore.service';
 export * from './lib/stream-probe.service';
+export * from './lib/stream-subtitles/stream-subtitle-key';
 export * from './lib/vod-source-pin.service';
 
 export * from './lib/epg-source-settings.service';

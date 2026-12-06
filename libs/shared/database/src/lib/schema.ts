@@ -332,6 +332,26 @@ export const playbackPositions = sqliteTable(
     })
 );
 
+// Per-stream subtitle preferences. Captions belong to a stream, not to the
+// app: an untouched stream has no row and starts with subtitles off. The
+// portal-independent `stream_key` is built by `streamSubtitleKey`, and only a
+// language is stored — engine track ids renumber per source.
+//
+// UNIQUE(playlist_id, stream_key) is declared inline in connection.ts, so it is
+// the enforced conflict target of the upsert in
+// stream-subtitles.operations.ts.
+export const streamSubtitles = sqliteTable('stream_subtitles', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    playlistId: text('playlist_id')
+        .notNull()
+        .references(() => playlists.id, { onDelete: 'cascade' }),
+    streamKey: text('stream_key').notNull(),
+    enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
+    /** BCP-47-ish track language; null = engine default. */
+    language: text('language'),
+    updatedAt: text('updated_at').default(sql`CURRENT_TIMESTAMP`),
+});
+
 // Type exports for TypeScript
 export type Playlist = typeof playlists.$inferSelect;
 export type NewPlaylist = typeof playlists.$inferInsert;
@@ -358,6 +378,9 @@ export type NewEpgProgramDb = typeof epgPrograms.$inferInsert;
 
 export type PlaybackPosition = typeof playbackPositions.$inferSelect;
 export type NewPlaybackPosition = typeof playbackPositions.$inferInsert;
+
+export type StreamSubtitleRow = typeof streamSubtitles.$inferSelect;
+export type NewStreamSubtitleRow = typeof streamSubtitles.$inferInsert;
 
 export * from './download-tables';
 
