@@ -131,7 +131,7 @@ Current limitation:
 - Linux native Wayland is not supported in this implementation; the Electron process must have `DISPLAY` through X11/Xwayland and a real X11 window handle
 - the OpenGL render path avoids the old per-frame `CGImage` copy path, but it still needs broader interaction, resize, and packaging coverage
 - startup deadlocks seen during early macOS playback bring-up are mitigated, but the engine remains experimental and support-gated until broader interaction and packaging coverage is proven
-- because of that, the setting is auto-sanitized back to the default inline player unless support detection reports that the experimental runtime is available
+- because of that, the saved selection is never replaced by an availability answer: a missing runtime, an absent bridge or a failed check keeps the preference, and the engine surfaces its status and retry UI instead
 - the engine is user-facing when support detection succeeds; continue to treat it as experimental until playback, resize, focus, and packaging are stable
 
 ## Android TV Native Playback Pilot

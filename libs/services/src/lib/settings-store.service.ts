@@ -112,7 +112,7 @@ export const SettingsStore = signalStore(
                                     storedSettings.parentalLockRelockMinutes
                                 ),
                         });
-                        void this.sanitizeEmbeddedMpvSelection().catch(
+                        void this.verifySavedEmbeddedMpvSelection().catch(
                             (error) => {
                                 console.warn(
                                     'Failed to verify embedded MPV support while loading settings.',
@@ -295,19 +295,14 @@ export const SettingsStore = signalStore(
                 );
             },
 
-            async sanitizeEmbeddedMpvSelection() {
+            async verifySavedEmbeddedMpvSelection() {
                 const isSaved = () =>
                     store.player() === VideoPlayer.EmbeddedMpv;
-                if (isSaved()) {
-                    const { verifySavedEmbeddedMpvPlayer } =
-                        await import('./settings-store.embedded-mpv');
-                    if (!isSaved()) return;
-                    await verifySavedEmbeddedMpvPlayer(isSaved, () =>
-                        this.updateSettings({
-                            player: DEFAULT_SETTINGS.player,
-                        })
-                    );
-                }
+                if (!isSaved()) return;
+                const { verifySavedEmbeddedMpvPlayer } =
+                    await import('./settings-store.embedded-mpv');
+                if (!isSaved()) return;
+                await verifySavedEmbeddedMpvPlayer(isSaved);
             },
         };
     }),
