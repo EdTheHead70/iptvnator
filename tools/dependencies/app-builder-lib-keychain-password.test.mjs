@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { parse as parseYaml } from 'yaml';
 
 const require = createRequire(import.meta.url);
 
@@ -51,16 +52,17 @@ describe('app-builder-lib keychain password patch', () => {
         const { version } = JSON.parse(
             readFileSync(appBuilderLibPackage, 'utf8')
         );
-        const rootPackage = JSON.parse(
-            readFileSync(new URL('../../package.json', import.meta.url), 'utf8')
+        const workspace = parseYaml(
+            readFileSync(
+                new URL('../../pnpm-workspace.yaml', import.meta.url),
+                'utf8'
+            )
         );
-        const patched = Object.keys(
-            rootPackage.pnpm?.patchedDependencies ?? {}
-        );
+        const patched = Object.keys(workspace.patchedDependencies ?? {});
 
         assert.ok(
             patched.includes(`app-builder-lib@${version}`),
-            `installed app-builder-lib ${version} has no entry in pnpm.patchedDependencies (${patched.join(', ')}) — bump or retire the patch`
+            `installed app-builder-lib ${version} has no entry in patchedDependencies (${patched.join(', ')}) — bump or retire the patch`
         );
     });
 
