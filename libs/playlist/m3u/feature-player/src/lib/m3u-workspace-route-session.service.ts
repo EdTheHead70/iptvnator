@@ -23,7 +23,13 @@ import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { PlaylistsService } from '@iptvnator/services';
 import { PlaylistMeta } from '@iptvnator/shared/interfaces';
 
-type M3uLoadedSection = 'all' | 'groups' | 'live' | 'series' | 'vod';
+type M3uLoadedSection =
+    | 'all'
+    | 'groups'
+    | 'guide'
+    | 'live'
+    | 'series'
+    | 'vod';
 
 @Injectable()
 export class M3uWorkspaceRouteSession {
@@ -211,6 +217,8 @@ export class M3uWorkspaceRouteSession {
         return (
             section === 'all' ||
             section === 'groups' ||
+            // The guide is a page of its own and needs the playlist's channels.
+            section === 'guide' ||
             section === 'live' ||
             section === 'series' ||
             section === 'vod'

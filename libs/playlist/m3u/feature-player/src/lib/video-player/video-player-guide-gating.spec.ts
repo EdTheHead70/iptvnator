@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { StorageMap } from '@ngx-pwa/local-storage';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { EpgService } from '@iptvnator/epg/data-access';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { PORTAL_EXTERNAL_PLAYBACK } from '@iptvnator/portal/shared/util';
@@ -55,6 +55,8 @@ describe('VideoPlayerComponent — guide gating', () => {
     let VideoPlayerComponent: typeof import('./video-player.component').VideoPlayerComponent;
     let fixture: ComponentFixture<VideoPlayerComponentInstance>;
     let component: VideoPlayerComponentInstance;
+    /** The rail section is part of the route, so the view has to be drivable. */
+    let routeParams: BehaviorSubject<{ id: string; view: string }>;
 
     function setFullscreenElement(element: Element | null): void {
         Object.defineProperty(document, 'fullscreenElement', {
@@ -89,6 +91,10 @@ describe('VideoPlayerComponent — guide gating', () => {
         stripCountryPrefix.set(false);
         externalSession.set(null);
         storeMock.dispatch.mockClear();
+        routeParams = new BehaviorSubject<{ id: string; view: string }>({
+            id: playlistId(),
+            view: 'all',
+        });
 
         await TestBed.configureTestingModule({
             imports: [VideoPlayerComponent],
@@ -97,7 +103,7 @@ describe('VideoPlayerComponent — guide gating', () => {
                 {
                     provide: ActivatedRoute,
                     useValue: {
-                        params: of({ id: playlistId(), view: 'all' }),
+                        params: routeParams,
                         queryParams: of({}),
                         snapshot: {
                             queryParams: {},
@@ -231,6 +237,71 @@ describe('VideoPlayerComponent — guide gating', () => {
         expect(component.guideOpen()).toBe(true);
         overlayContainer.remove();
     });
+    it('opens the guide from its rail section without a playing channel', async () => {
+        // Nothing is playing: the guide is a page of its own, so it cannot
+        // depend on a channel to host it.
+        syncStoreState(null);
+        routeParams.next({ id: playlistId(), view: 'guide' });
+
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(component.guideView()).toBe(true);
+        expect(component.guideOpen()).toBe(true);
+    });
+
+    it('closes the guide section back to the channel list', async () => {
+        syncStoreState(null);
+        routeParams.next({ id: playlistId(), view: 'guide' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        routerMock.navigate.mockClear();
+
+        component.closeGuide();
+
+        // A closed page must leave a channel list behind, not an empty view.
+        expect(routerMock.navigate).toHaveBeenCalledWith(['../all'], {
+            relativeTo: expect.anything(),
+        });
+    });
+
+    it('leaves the guide section with Escape while the rail link holds focus', async () => {
+        syncStoreState(null);
+        routeParams.next({ id: playlistId(), view: 'guide' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        routerMock.navigate.mockClear();
+        const railLink = document.createElement('a');
+        document.body.appendChild(railLink);
+        railLink.focus();
+
+        railLink.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'Escape',
+                bubbles: true,
+            })
+        );
+
+        expect(routerMock.navigate).toHaveBeenCalledWith(['../all'], {
+            relativeTo: expect.anything(),
+        });
+        railLink.remove();
+    });
+
+    it('closes an open guide when the route leaves the guide section', async () => {
+        syncStoreState(null);
+        routeParams.next({ id: playlistId(), view: 'guide' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+        expect(component.guideOpen()).toBe(true);
+
+        routeParams.next({ id: playlistId(), view: 'all' });
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        expect(component.guideOpen()).toBe(false);
+    });
+
     it('copies the archive URL without dispatching playback or opening the guide', async () => {
         const copy = jest
             .spyOn(TestBed.inject(Clipboard), 'copy')

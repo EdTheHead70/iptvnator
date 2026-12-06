@@ -262,6 +262,13 @@
                 </div>
             </div>
         }
+    } @else if (guideOpen()) {
+        <!-- The rail's guide section opens the grid without a playing channel. -->
+        <app-epg-guide
+            class="epg-guide-host"
+            tabindex="-1"
+            (close)="closeGuide()"
+        />
     } @else if (isSidebarCollapsed()) {
         <app-channel-list-hidden-state (restore)="toggleSidebar()" />
     } @else {

@@ -756,6 +756,11 @@ channel-list-container/
 - The M3U rail adds `/live`, `/series` and `/vod` sections using the grouped
   sidebar filtered by type. All Channels and Groups retain the entire playlist.
   Search, group visibility, parental locks and group sorting still apply.
+- The rail also carries `/guide`, the only section that is not a channel list:
+  it renders the multi-channel EPG guide for the whole playlist, so programmes
+  are readable without starting playback. It needs the playlist's channels
+  loaded like the content sections, keeps the guide's own programme search
+  (the shell's list filter stays off), and Closing it returns to `/all`.
 - Explicit movie/series entries use VOD playback controls even for extensionless
   URLs; explicit series entries never enter movie metadata recognition. Untyped
   entries retain existing playback URL heuristics for compatibility.
@@ -2046,6 +2051,7 @@ Routes live in `libs/playlist/m3u/feature-player/src/lib/m3u-workspace.routes.ts
 /workspace/playlists/:id            # M3U player (redirects to .../all)
 /workspace/playlists/:id/favorites  # Favorites collection view
 /workspace/playlists/:id/recent     # Recently viewed collection view
+/workspace/playlists/:id/guide      # Programme guide, no channel needed
 /workspace/playlists/:id/:view      # Video player with channel list view
 ```
 

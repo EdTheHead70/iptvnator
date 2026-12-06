@@ -39,6 +39,8 @@ export const RAIL_TOOLTIP_KEYS: Readonly<
 > = {
     vod: 'WORKSPACE.SHELL.RAIL_MOVIES',
     live: 'WORKSPACE.SHELL.RAIL_LIVE',
+    // The guide's own label, already translated in every locale.
+    guide: 'TOP_MENU.OPEN_EPG_GUIDE',
     itv: 'WORKSPACE.SHELL.RAIL_LIVE',
     radio: 'WORKSPACE.SHELL.RAIL_RADIO',
     series: 'WORKSPACE.SHELL.RAIL_SERIES',

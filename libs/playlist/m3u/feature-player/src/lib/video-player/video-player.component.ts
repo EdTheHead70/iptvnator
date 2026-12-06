@@ -1,6 +1,7 @@
 import { AsyncPipe, CommonModule } from '@angular/common';
 import {
     Component,
+    DestroyRef,
     ElementRef,
     HostListener,
     OnDestroy,
@@ -329,6 +330,13 @@ export class VideoPlayerComponent
     private readonly guideSource = inject(M3uEpgGuideSourceService);
     /** Guide mode: sidebar and timeline give way to the multi-channel grid. */
     readonly guideOpen = signal(false);
+    /**
+     * The guide is also a rail section of its own, so it can open for the
+     * playlist instead of for a playing channel.
+     */
+    readonly guideView = computed(() => this.activeView() === 'guide');
+    /** Whether the open guide came from the rail section, not from a player. */
+    private readonly guideFromView = signal(false);
     readonly guideDockCollapsed = signal(restoreEpgGuideDockCollapsed());
     /** Rows the guide may show: everything that keeps the live host mounted. */
     readonly guideChannels = computed(() =>
@@ -796,10 +804,47 @@ export class VideoPlayerComponent
                         M3U_EPG_GUIDE_HEADER_ACTION_ID
                     );
             });
-            if (!this.canOpenGuide()) {
+            if (!this.canOpenGuide() && !this.guideView()) {
                 untracked(() => this.closeGuide());
             }
         });
+
+        // The rail's guide section is the same surface as the overlay: mirror
+        // the route into `guideOpen` so the layout, the hidden sidebar and the
+        // close handling stay in one place. Leaving the section closes it.
+        effect(() => {
+            const isGuideView = this.guideView();
+            const wasGuideView = untracked(this.guideFromView);
+            untracked(() => {
+                if (isGuideView && !this.guideOpen()) {
+                    this.guideSource.applyInitialScope('all');
+                    this.guideOpen.set(true);
+                } else if (!isGuideView && wasGuideView) {
+                    this.guideOpen.set(false);
+                }
+                this.guideFromView.set(isGuideView);
+            });
+        });
+
+        // Escape leaves the guide page from anywhere on it. A capture listener
+        // because the rail link that opened the section keeps the focus: the
+        // guide ignores keys aimed at foreign controls, and a bubbled Escape
+        // reaches this component already consumed.
+        const onEscape = (event: KeyboardEvent) => {
+            if (
+                event.key !== 'Escape' ||
+                !this.guideView() ||
+                this.isInsideOverlaySurface(event)
+            ) {
+                return;
+            }
+            event.preventDefault();
+            untracked(() => this.closeGuide());
+        };
+        document.addEventListener('keydown', onEscape, true);
+        inject(DestroyRef).onDestroy(() =>
+            document.removeEventListener('keydown', onEscape, true)
+        );
 
         // Switching to another playlist keeps this component mounted, so an
         // open guide would survive and show the new playlist's channels under
@@ -1378,6 +1423,14 @@ export class VideoPlayerComponent
     }
 
     closeGuide(): void {
+        // The guide section is a page: closing it goes back to the channel
+        // list instead of leaving an empty workspace behind.
+        if (this.guideView()) {
+            void this.router.navigate(['../all'], {
+                relativeTo: this.activatedRoute,
+            });
+            return;
+        }
         this.guideOpen.set(false);
     }
 
@@ -1429,6 +1482,7 @@ export class VideoPlayerComponent
             if (isGuideKey && !this.isInsideOverlaySurface(event)) {
                 event.preventDefault();
                 this.closeGuide();
+                return;
             }
             return;
         }
@@ -1803,7 +1857,8 @@ export class VideoPlayerComponent
             active: () => this.guideOpen(),
             // Nothing to dock (no channel, radio, a recognised movie): the
             // header button and the palette command would both open nothing.
-            disabled: () => !this.canOpenGuide(),
+            // The guide section itself is the exception — it is open already.
+            disabled: () => !this.canOpenGuide() && !this.guideView(),
             palette: {
                 labelKey: 'TOP_MENU.OPEN_EPG_GUIDE',
                 descriptionKey:

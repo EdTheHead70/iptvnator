@@ -401,6 +401,26 @@ describe('workspace-shell-route.utils', () => {
         );
     });
 
+    it('parses the M3U guide section as a full-page portal route', () => {
+        expect(
+            parseWorkspaceShellRoute('/workspace/playlists/pl-3/guide')
+        ).toEqual(
+            expect.objectContaining({
+                kind: 'portal',
+                context: {
+                    provider: 'playlists',
+                    playlistId: 'pl-3',
+                },
+                section: 'guide',
+                // The guide carries its own programme search and needs the
+                // whole width, so the shell leaves both to the page.
+                contextPanel: 'none',
+                searchMode: 'none',
+                usesQuerySearch: false,
+            })
+        );
+    });
+
     it('returns unknown for non-workspace URLs', () => {
         expect(parseWorkspaceShellRoute('/xtreams/pl-1/search')).toEqual(
             expect.objectContaining({

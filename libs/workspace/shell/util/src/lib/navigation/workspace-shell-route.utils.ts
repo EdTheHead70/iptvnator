@@ -46,6 +46,7 @@ const PORTAL_SECTIONS: readonly PortalRailSection[] = [
     'downloads',
     'favorites',
     'groups',
+    'guide',
     'itv',
     'library',
     'live',

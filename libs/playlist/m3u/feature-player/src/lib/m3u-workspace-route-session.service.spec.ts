@@ -154,7 +154,7 @@ describe('M3uWorkspaceRouteSession', () => {
         delete (window as unknown as { electron?: unknown }).electron;
     });
 
-    it.each(['live', 'series', 'vod'])(
+    it.each(['live', 'series', 'vod', 'guide'])(
         'loads playlist channels on a direct %s route',
         async (section) => {
             router.url = `/workspace/playlists/${PLAYLIST_ID}/${section}`;

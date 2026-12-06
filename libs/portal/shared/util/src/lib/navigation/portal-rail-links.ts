@@ -4,6 +4,7 @@ export type PortalRailSection =
     | 'downloads'
     | 'favorites'
     | 'groups'
+    | 'guide'
     | 'itv'
     | 'library'
     | 'live'
@@ -165,6 +166,13 @@ export function buildPortalRailLinks(
                 path: [...root, 'live'],
                 exact: true,
                 section: 'live',
+            },
+            {
+                icon: 'grid_view',
+                tooltip: 'Programme guide (this playlist)',
+                path: [...root, 'guide'],
+                exact: true,
+                section: 'guide',
             },
             {
                 icon: 'tv',

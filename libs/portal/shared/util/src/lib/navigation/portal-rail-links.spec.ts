@@ -100,6 +100,11 @@ describe('buildPortalRailLinks', () => {
                     tooltip: 'Live TV (this playlist)',
                 },
                 {
+                    section: 'guide',
+                    icon: 'grid_view',
+                    tooltip: 'Programme guide (this playlist)',
+                },
+                {
                     section: 'series',
                     icon: 'tv',
                     tooltip: 'Series (this playlist)',
