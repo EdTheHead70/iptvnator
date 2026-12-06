@@ -107,7 +107,17 @@ test('@epg @web the guide section opens the playlist guide without playback', as
     // It is its own group in the rail: the channel-list links first, then the
     // divider, then the guide.
     const contextRegion = page.locator('.rail-context-region');
-    await expect(contextRegion.locator('.rail-divider')).toHaveCount(1);
+    const divider = contextRegion.locator('.rail-divider');
+    await expect(divider).toHaveCount(1);
+    // A line nobody sees is not a separator: 1px at the region's former 0.25
+    // opacity of the outline variant left both groups reading as one column.
+    const alpha = await divider.evaluate((element) => {
+        const value = getComputedStyle(element).backgroundColor;
+        const alphaOf = value.match(/\/\s*([\d.]+)\s*\)/);
+        return alphaOf ? Number(alphaOf[1]) : 1;
+    });
+    expect(alpha).toBeGreaterThanOrEqual(0.3);
+    await expect(divider).toBeVisible();
     const guideLink = contextRegion
         .locator('nav.rail-links')
         .last()

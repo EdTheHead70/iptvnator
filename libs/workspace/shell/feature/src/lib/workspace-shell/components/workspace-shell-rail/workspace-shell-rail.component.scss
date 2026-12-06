@@ -118,9 +118,13 @@
     }
 
     .rail-divider {
-        width: 24px;
-        margin: 3px 0;
-        opacity: 0.25;
+        width: 26px;
+        margin: 5px 0;
+        /* A separator between link groups, not a hairline: at the region's
+           former 0.25 opacity of the outline variant the two groups still
+           read as one column of icons. */
+        background: color-mix(in srgb, var(--app-on-surface) 40%, transparent);
+        opacity: 1;
     }
 }
 
