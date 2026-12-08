@@ -39,13 +39,6 @@ test('stream testing settings survive restart and control group probe requests',
         ).toBeDisabled();
         await panel.locator('[data-test-id="probe-concurrency"]').fill('1');
         await panel.locator('[data-test-id="probe-timeoutSeconds"]').fill('4');
-        await panel.locator('[data-test-id="probe-cacheSeconds"]').fill('0');
-        await panel.locator('[data-test-id="probe-method"]').click();
-        await page.getByRole('option', { name: 'GET', exact: true }).click();
-        await panel.locator('[data-test-id="probe-rangeBytes"]').click();
-        await page.getByRole('option', { name: '16 KiB', exact: true }).click();
-        await panel.getByRole('switch').click();
-        await expect(panel.getByRole('switch')).not.toBeChecked();
         await page.getByRole('button', { name: 'Save changes' }).click();
         await expect(
             page.getByRole('button', { name: 'Save changes' })
@@ -76,20 +69,14 @@ test('stream testing settings survive restart and control group probe requests',
         await expect(
             page.locator('[data-test-id="probe-timeoutSeconds"]')
         ).toHaveValue('4');
+        // The method, fallback, sample-size and cache controls were removed
+        // from the section: they are probe internals that run on safe
+        // defaults, so only the two user-meaningful knobs remain.
         await expect(
-            page.locator('[data-test-id="probe-cacheSeconds"]')
-        ).toHaveValue('0');
-        await expect(
-            page.locator('[data-test-id="probe-method"]')
-        ).toContainText('GET');
-        await expect(
-            page.locator('[data-test-id="probe-rangeBytes"]')
-        ).toContainText('16 KiB');
-        await expect(
-            page
-                .locator('[data-test-id="stream-testing-settings"]')
-                .getByRole('switch')
-        ).not.toBeChecked();
+            page.locator(
+                '[data-test-id="stream-testing-settings"] [data-test-id="probe-method"], [data-test-id="stream-testing-settings"] [data-test-id="probe-cacheSeconds"]'
+            )
+        ).toHaveCount(0);
         await app.electronApp.evaluate(({ ipcMain }) => {
             const scope = globalThis as typeof globalThis & {
                 testCalls: unknown[];
@@ -127,11 +114,13 @@ test('stream testing settings survive restart and control group probe requests',
                         .testCalls
             );
         await expect.poll(calls).toHaveLength(1);
+        // The visible knobs reach the probe, and the removed ones still ride
+        // along from the settings model's defaults.
         expect((await calls())[0]).toEqual(
             expect.objectContaining({
-                method: 'GET',
+                method: 'HEAD',
                 timeoutMs: 4000,
-                rangeBytes: 16384,
+                rangeBytes: 4096,
             })
         );
         await page

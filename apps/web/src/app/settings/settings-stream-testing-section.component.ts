@@ -48,16 +48,6 @@ import { markSectionForCheckOnFormEvents } from './settings-section-form-render'
 export class SettingsStreamTestingSectionComponent {
     readonly probeAvailable = inject(StreamProbeService).isAvailable;
     readonly form = input.required<FormGroup>();
-    get rangeSizes(): number[] {
-        const current = this.form().get('streamTesting.rangeBytes')?.value;
-        const stored =
-            typeof current === 'number' && current >= 1024 && current <= 1048576
-                ? [current]
-                : [];
-        return [
-            ...new Set([1024, 4096, 16384, 65536, 262144, 1048576, ...stored]),
-        ].sort((a, b) => a - b);
-    }
     constructor() {
         markSectionForCheckOnFormEvents(this.form);
     }
