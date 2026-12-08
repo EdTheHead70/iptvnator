@@ -173,13 +173,15 @@ describe('StreamProbeService', () => {
         );
     });
 
-    it.each([400, 403, 405, 501])(
+    it.each([400, 403, 405, 501, 500, 502, 503, 504])(
         'retries with a ranged GET when the server refuses HEAD with %i',
         async (status) => {
             // Plenty of stream servers reject HEAD yet serve the media over
             // GET; reporting those as unavailable would be a confident lie.
             // 400 and 403 are what a WAF returns for an unexpected HEAD, and
             // treating those as dead ranks a working source below worse ones.
+            // 500-504 are what a gateway answers when HEAD never reached the
+            // streaming upstream; the ranged GET is what playback does.
             const probe = jest
                 .fn()
                 .mockResolvedValueOnce({ status, url: 'u' })
@@ -204,6 +206,21 @@ describe('StreamProbeService', () => {
             expect(result.status).toBe('ok');
         }
     );
+
+    it('reports a real failure when the GET retry fails the same way', async () => {
+        // The fallback is honesty, not generosity: a gateway that 502s the
+        // ranged GET too really is unreachable right now.
+        const probe = jest
+            .fn()
+            .mockResolvedValueOnce({ status: 502, url: 'u' })
+            .mockResolvedValueOnce({ status: 502, url: 'u' });
+        const service = withBridge(probe as ProbeFn);
+
+        await expect(service.probe('http://x/y.mkv')).resolves.toEqual(
+            expect.objectContaining({ status: 'fail', httpStatus: 502 })
+        );
+        expect(probe).toHaveBeenCalledTimes(2);
+    });
 
     it('does not retry a status that names the resource, not the method', async () => {
         // 404 is about this URL; retrying it with another verb proves nothing.

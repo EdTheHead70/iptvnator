@@ -202,17 +202,21 @@ export class StreamProbeService {
  *
  * 405/501 say so outright. 403 and 400 are the ones a WAF or a stream server
  * returns for a HEAD it does not expect while serving the same URL over GET
- * perfectly well — and calling that source unavailable is a confident lie that
- * also ranks it below worse ones. The retry is bounded (one ranged GET), so
- * being generous here costs a request, while being strict costs a working
- * source.
+ * perfectly well. 500-504 are what a gateway fronting a streaming upstream
+ * answers when HEAD never reached it or the upstream cannot serve the verb —
+ * panels that proxy their media answer every HEAD with 502 while the ranged
+ * GET (what playback does) works. Calling any of these unavailable is a
+ * confident lie that also ranks the source below worse ones. The retry is
+ * bounded (one ranged GET), so being generous here costs a request, while
+ * being strict costs a working source.
  */
 function refusesHeadRequests(httpStatus: number): boolean {
     return (
         httpStatus === 400 ||
         httpStatus === 403 ||
         httpStatus === 405 ||
-        httpStatus === 501
+        httpStatus === 501 ||
+        (httpStatus >= 500 && httpStatus <= 504)
     );
 }
 
