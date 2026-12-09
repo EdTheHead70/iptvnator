@@ -39,14 +39,20 @@ interface FrameReaderAddon {
 }
 
 /* Webpack replaces `__non_webpack_require__` with Node's require at build
- * time; outside webpack (jest runs unbundled) createRequire provides the same
- * loader, and webpack never sees a bare `require` to warn about. */
-import { createRequire } from 'node:module';
+ * time; outside webpack (jest runs unbundled) createRequire provides the
+ * same loader. Resolution must stay lazy: in the sandboxed preload Electron's
+ * require polyfill rejects `node:module`, so a top-level lookup would throw
+ * during preload evaluation and take the whole bridge down with it. */
 declare const __non_webpack_require__: NodeRequire | undefined;
-const nodeRequire: NodeRequire =
-    typeof __non_webpack_require__ === 'function'
-        ? __non_webpack_require__
-        : createRequire(__filename);
+
+function resolveNodeRequire(): NodeRequire {
+    if (typeof __non_webpack_require__ === 'function') {
+        return __non_webpack_require__;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { createRequire } = require('node:module') as typeof import('node:module');
+    return createRequire(__filename);
+}
 
 const CANVAS_SELECTOR = 'canvas[data-embedded-mpv-frame]';
 const ATTACH_TIMEOUT_MS = 5000;
@@ -290,7 +296,7 @@ export async function attachEmbeddedMpvFrameView(
     let reader: FrameReaderAddon;
     try {
         reader = (
-            nodeRequire(source.readerPath) as {
+            resolveNodeRequire()(source.readerPath) as {
                 createReader(): FrameReaderAddon;
             }
         ).createReader();
