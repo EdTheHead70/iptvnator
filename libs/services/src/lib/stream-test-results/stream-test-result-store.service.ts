@@ -48,8 +48,11 @@ export class StreamTestResultStoreService {
 
     /** Loads both stores once; later calls reuse the in-memory copy. */
     async ensureLoaded(): Promise<void> {
-        if (!this.loading) {
-            this.loading = (async () => {
+        if (this.loading) {
+            await this.loading;
+            return;
+        }
+        this.loading = (async () => {
                 const [results, hidden] = await Promise.all([
                     this.read(STREAM_TEST_RESULTS_STORE_KEY),
                     this.read(HIDDEN_CHANNELS_STORE_KEY),
@@ -71,8 +74,12 @@ export class StreamTestResultStoreService {
                     this.hiddenLoadedState.set(true);
                 }
             })();
-        }
         await this.loading;
+        // A failed read must not stick: clear the memo so the next call
+        // retries instead of permanently treating storage as unreadable.
+        if (!this.resultsLoadedState() || !this.hiddenLoadedState()) {
+            this.loading = null;
+        }
     }
 
     /**

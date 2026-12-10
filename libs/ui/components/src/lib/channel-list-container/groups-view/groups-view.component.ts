@@ -16,6 +16,7 @@ import {
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -67,6 +68,10 @@ import {
 } from './group-management-dialog/group-management-dialog.component';
 import { dialogSize } from '../../dialog-shell/dialog-size';
 import { GroupStreamTestDialogComponent } from './group-stream-test-dialog.component';
+import {
+    HiddenChannelsDialogComponent,
+    HiddenChannelsDialogEntry,
+} from './hidden-channels-dialog/hidden-channels-dialog.component';
 import { createGroupsRailReveal } from './groups-rail-reveal';
 
 const GROUP_SORT_STORAGE_KEY = 'm3u-groups-sort-mode';
@@ -98,6 +103,7 @@ interface FilteredGroupView {
         ChannelScrollFocusDirective,
         ChannelListItemComponent,
         MatButtonModule,
+        MatDividerModule,
         MatIconModule,
         MatMenuModule,
         MatTooltipModule,
@@ -212,6 +218,19 @@ export class GroupsViewComponent {
     readonly hiddenUrlSet = computed(
         () => this.streamTestStore.hiddenFor(this.playlistId() ?? '')()
     );
+
+    /** Channel URLs whose last group test failed. */
+    readonly failedUrlSet = computed(() => {
+        const failed = new Set<string>();
+        for (const [url, result] of Object.entries(
+            this.testResultMap()
+        )) {
+            if (result.status === 'fail') {
+                failed.add(url);
+            }
+        }
+        return failed;
+    });
     readonly lockedGroupTitles = input<string[] | null>(null);
     readonly managementGroups = input<GroupManagementDialogGroup[] | null>(
         null
@@ -294,6 +313,12 @@ export class GroupsViewComponent {
     private sidebarWidthAtResizeStart: number | null = null;
 
     constructor() {
+        effect(() => {
+            if (this.playlistId() !== null) {
+                void this.streamTestStore.ensureLoaded();
+            }
+        });
+
         effect(() => {
             const filteredGroups = this.filteredGroups();
             const visibleGroupKeys = new Set(
@@ -456,11 +481,23 @@ export class GroupsViewComponent {
             return [];
         }
 
-        return sortPlaylistChannelItems(
+        const channels = sortPlaylistChannelItems(
             group.channels,
             sortMode,
             (channel) => channel?.name
         );
+        const showHidden = this.showHiddenChannels();
+        const hideFailed = this.hideFailedChannels();
+        if (!showHidden && !hideFailed) {
+            return channels;
+        }
+        const hiddenUrls = this.hiddenUrlSet();
+        const failedUrls = this.failedUrlSet();
+        return channels.filter((channel) => {
+            if (hiddenUrls.has(channel?.url) && !showHidden) return false;
+            if (hideFailed && failedUrls.has(channel?.url)) return false;
+            return true;
+        });
     });
 
     /**
@@ -583,6 +620,14 @@ export class GroupsViewComponent {
         this.groupLockMenu()?.open(event, locked?.includes(groupKey) ?? false);
     }
 
+    toggleFailedChannelsVisibility(): void {
+        this.hideFailedChannels.update((value) => !value);
+    }
+
+    toggleHiddenChannelsVisibility(): void {
+        this.showHiddenChannels.update((value) => !value);
+    }
+
     testGroupChannels(): void {
         if (
             !this.streamProbe.isAvailable ||
@@ -596,6 +641,7 @@ export class GroupsViewComponent {
             ...dialogSize('lg'),
             data: {
                 groupName: key,
+                playlistId: this.playlistId(),
                 channels,
                 settings: this.settingsStore.streamTesting?.(),
                 playlistHeaders: this.probePlaylistHeaders(),
@@ -741,6 +787,59 @@ export class GroupsViewComponent {
     onChannelContextMenu(channel: Channel, event: MouseEvent): void {
         this.contextMenuChannel.set(channel);
         this.channelContextMenu().open(event);
+    }
+
+    onHideChannelFromMenu(): void {
+        const channel = this.contextMenuChannel();
+        this.channelContextMenu().close();
+        if (channel?.url && this.playlistId()) {
+            void this.streamTestStore.hideChannels(this.playlistId()!, [channel.url]);
+        }
+    }
+
+    onUnhideChannelFromMenu(): void {
+        const channel = this.contextMenuChannel();
+        this.channelContextMenu().close();
+        if (channel?.url && this.playlistId()) {
+            void this.streamTestStore.unhideChannels(this.playlistId()!, [channel.url]);
+        }
+    }
+
+    openHiddenChannelsManager(): void {
+        const playlistId = this.playlistId();
+        if (!playlistId) {
+            return;
+        }
+        const entries: HiddenChannelsDialogEntry[] = [];
+        const seen = new Set<string>();
+        for (const channels of Object.values(this.groupedChannels())) {
+            for (const channel of channels) {
+                if (
+                    channel?.url &&
+                    this.hiddenUrlSet().has(channel.url) &&
+                    !seen.has(channel.url)
+                ) {
+                    seen.add(channel.url);
+                    entries.push({
+                        url: channel.url,
+                        name: channel.name || channel.url,
+                    });
+                }
+            }
+        }
+        this.dialog.open(HiddenChannelsDialogComponent, {
+            data: { playlistId, channels: entries },
+            ...dialogSize('md'),
+        });
+    }
+
+    /** Whether the channel the context menu was opened for is hidden. */
+    protected contextMenuTargetHidden(): boolean {
+        const channel = this.contextMenuChannel();
+        if (!channel?.url) {
+            return false;
+        }
+        return this.hiddenUrlSet().has(channel.url);
     }
 
     openEpgMapping(): void {

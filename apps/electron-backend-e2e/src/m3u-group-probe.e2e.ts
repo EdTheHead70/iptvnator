@@ -125,6 +125,11 @@ for (const theme of ['light', 'dark']) {
             await expect(dialog.locator('[data-status="unknown"]')).toHaveCount(
                 1
             );
+            // The failed channel gets a highlight dot on its row.
+            await expect(
+                page.locator('[data-test-id="stream-test-failed-dot"]')
+            ).toHaveCount(1);
+
             const calls = await app.electronApp.evaluate(
                 () =>
                     (
@@ -154,6 +159,9 @@ for (const theme of ['light', 'dark']) {
                 page.locator('.group-nav-item[aria-current="true"]')
             ).toHaveAttribute('data-group-key', selected ?? '');
             await expect(page.locator('app-web-player-view')).toHaveCount(0);
+            await expect(
+                page.locator('[data-test-id="stream-test-failed-dot"]')
+            ).toHaveCount(1);
         } finally {
             await closeElectronApp(app);
         }

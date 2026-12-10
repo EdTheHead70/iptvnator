@@ -1,0 +1,40 @@
+<app-dialog-shell
+    icon="visibility_off"
+    [heading]="'CHANNELS.HIDDEN_TITLE' | translate"
+    bodyLayout="column"
+>
+    @if (data.channels.length === 0) {
+        <p class="hidden-channels__empty">
+            {{ 'CHANNELS.HIDDEN_EMPTY' | translate }}
+        </p>
+    } @else {
+        <mat-action-list class="hidden-channels__list">
+            @for (channel of data.channels; track channel.url) {
+                <mat-list-item data-test-id="hidden-channel-row">
+                    <span class="hidden-channels__name">{{
+                        channel.name
+                    }}</span>
+                    <button
+                        mat-icon-button
+                        type="button"
+                        [attr.aria-label]="'CHANNELS.HIDDEN_RESTORE' | translate"
+                        [matTooltip]="'CHANNELS.HIDDEN_RESTORE' | translate"
+                        (click)="restore(channel.url)"
+                    >
+                        <mat-icon>visibility</mat-icon>
+                    </button>
+                </mat-list-item>
+            }
+        </mat-action-list>
+    }
+    <div appDialogFooter>
+        <button mat-button (click)="close()">
+            {{ 'CLOSE' | translate }}
+        </button>
+        @if (data.channels.length > 0) {
+            <button mat-flat-button (click)="restoreAll()">
+                {{ 'CHANNELS.HIDDEN_RESTORE_ALL' | translate }}
+            </button>
+        }
+    </div>
+</app-dialog-shell>

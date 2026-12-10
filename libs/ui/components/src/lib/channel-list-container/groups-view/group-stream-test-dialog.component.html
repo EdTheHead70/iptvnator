@@ -76,5 +76,10 @@
         >
             {{ 'CHANNELS.GROUP_TEST_STOP' | translate }}
         </button>
+        @if (counts().fail > 0) {
+            <button mat-flat-button (click)="hideFailedAndClose()">
+                {{ 'CHANNELS.GROUP_TEST_HIDE_FAILED' | translate }}
+            </button>
+        }
     </div>
 </app-dialog-shell>

@@ -279,6 +279,18 @@
                         </button>
                         <button
                             mat-icon-button
+                            [matMenuTriggerFor]="channelFilterMenu"
+                            [matTooltip]="
+                                'CHANNELS.FILTER_MENU_LABEL' | translate
+                            "
+                            [attr.aria-label]="
+                                'CHANNELS.FILTER_MENU_LABEL' | translate
+                            "
+                        >
+                            <mat-icon>filter_list</mat-icon>
+                        </button>
+                        <button
+                            mat-icon-button
                             type="button"
                             class="groups-sidebar-toggle"
                             [attr.aria-label]="
@@ -291,6 +303,39 @@
                         >
                             <mat-icon>chevron_left</mat-icon>
                         </button>
+                        <mat-menu #channelFilterMenu="matMenu">
+                            <button mat-menu-item type="button" (click)="toggleFailedChannelsVisibility()">
+                                <mat-icon>
+                                    {{
+                                        hideFailedChannels()
+                                            ? 'check_box'
+                                            : 'check_box_outline_blank'
+                                    }}
+                                </mat-icon>
+                                <span>{{
+                                    'CHANNELS.HIDE_FAILED_CHANNELS' | translate
+                                }}</span>
+                            </button>
+                            <button mat-menu-item type="button" (click)="toggleHiddenChannelsVisibility()">
+                                <mat-icon>
+                                    {{
+                                        showHiddenChannels()
+                                            ? 'check_box'
+                                            : 'check_box_outline_blank'
+                                    }}
+                                </mat-icon>
+                                <span>{{
+                                    'CHANNELS.SHOW_HIDDEN_CHANNELS' | translate
+                                }}</span>
+                            </button>
+                            <mat-divider />
+                            <button mat-menu-item type="button" (click)="openHiddenChannelsManager()">
+                                <mat-icon>settings</mat-icon>
+                                <span>{{
+                                    'CHANNELS.MANAGE_HIDDEN_CHANNELS' | translate
+                                }}</span>
+                            </button>
+                        </mat-menu>
                         <mat-menu #channelSortMenu="matMenu">
                             <button
                                 mat-menu-item
@@ -376,6 +421,16 @@
                                 ? favoriteIds().has(channel.url)
                                 : false
                         "
+                        [streamTestFailed]="
+                            channel?.url
+                                ? failedUrlSet().has(channel.url)
+                                : false
+                        "
+                        [channelHidden]="
+                            channel?.url
+                                ? hiddenUrlSet().has(channel.url)
+                                : false
+                        "
                         (clicked)="onChannelClick(channel)"
                         (activated)="onChannelActivate(channel)"
                         (keyboardActivated)="
@@ -427,8 +482,12 @@
 <app-channel-context-menu
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
+    [showHideChannel]="contextMenuTargetHidden() === false"
+    [showUnhideChannel]="contextMenuTargetHidden() === true"
     (mapEpg)="openEpgMapping()"
     (details)="openChannelDetails()"
+    (hideChannel)="onHideChannelFromMenu()"
+    (unhideChannel)="onUnhideChannelFromMenu()"
 />
 
 <app-category-lock-menu

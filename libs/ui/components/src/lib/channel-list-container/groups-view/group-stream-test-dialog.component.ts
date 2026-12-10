@@ -16,7 +16,7 @@ import {
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
-import { StreamProbeService } from '@iptvnator/services';
+import { StreamProbeService, StreamTestResultStoreService } from '@iptvnator/services';
 import {
     Channel,
     VodSourceProbeResult,
@@ -32,6 +32,7 @@ import { DialogFooterDirective } from '../../dialog-shell/dialog-shell.directive
 
 export interface GroupStreamTestData {
     groupName: string;
+    playlistId: string | null;
     channels: Channel[];
     settings?: Partial<StreamTestingSettings>;
     playlistHeaders?: ExternalPlayerHeaderFallback | null;
@@ -56,6 +57,7 @@ export interface GroupStreamTestData {
 export class GroupStreamTestDialogComponent {
     readonly data = inject<GroupStreamTestData>(MAT_DIALOG_DATA);
     private readonly probe = inject(StreamProbeService);
+    private readonly testStore = inject(StreamTestResultStoreService);
     private readonly ref = inject(MatDialogRef<GroupStreamTestDialogComponent>);
     readonly settings = normalizeStreamTestingSettings(this.data.settings);
     private disposed = false;
@@ -105,6 +107,18 @@ export class GroupStreamTestDialogComponent {
     stop(): void {
         this.stopped.set(true);
     }
+
+    /** Hides every failed channel of this run and closes the dialog. */
+    async hideFailedAndClose(): Promise<void> {
+        const urls = this.rows
+            .filter((row) => row.result().status === 'fail')
+            .map((row) => row.channel.url)
+            .filter((url) => !!url);
+        if (urls.length && this.data.playlistId) {
+            await this.testStore.hideChannels(this.data.playlistId, urls);
+        }
+        this.ref.close();
+    }
     close(): void {
         this.stop();
         this.ref.close();
@@ -143,6 +157,14 @@ export class GroupStreamTestDialogComponent {
             }
             if (this.disposed) return;
             row.result.set(result);
+            if (result.status !== 'unknown' && this.data.playlistId) {
+                void this.testStore.recordResults(this.data.playlistId, [
+                    {
+                        url: row.channel.url,
+                        status: result.status === 'ok' ? 'ok' : 'fail',
+                    },
+                ]);
+            }
             const status =
                 result.status === 'ok' || result.status === 'fail'
                     ? result.status

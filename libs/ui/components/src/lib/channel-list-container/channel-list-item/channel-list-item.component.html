@@ -1,6 +1,8 @@
 <div
     class="channel-list-item"
     [class.compact]="!showEpg()"
+    [class.stream-test-failed]="streamTestFailed()"
+    [class.channel-hidden]="channelHidden()"
     cdkDrag
     [cdkDragDisabled]="!isDraggable()"
     cdkDragPreviewContainer="parent"
@@ -33,6 +35,12 @@
         </div>
         <div class="channel-details">
             <div class="channel-name-row">
+                @if (streamTestFailed()) {
+                    <span
+                        class="stream-test-failed-dot"
+                        data-test-id="stream-test-failed-dot"
+                    ></span>
+                }
                 <div
                     class="channel-name"
                     [matTooltip]="displayName()"

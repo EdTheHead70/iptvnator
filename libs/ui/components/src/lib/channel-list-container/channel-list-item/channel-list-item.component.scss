@@ -417,3 +417,18 @@
     visibility: hidden;
     pointer-events: none;
 }
+
+/// Set while the channel failed its last reachability test.
+.stream-test-failed-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--app-danger-color, #f44336);
+}
+
+/// Revealed hidden channel: dimmed until restored.
+.channel-list-item.channel-hidden {
+    opacity: 0.45;
+}

@@ -62,6 +62,10 @@ export class ChannelListItemComponent {
             this.settingsStore.stripCountryPrefix?.()
         )
     );
+    /** Set while the channel failed its last group reachability test. */
+    readonly streamTestFailed = input(false);
+    /** Set while the channel is hidden from the lists (revealed view). */
+    readonly channelHidden = input(false);
     readonly showFavoriteButton = input(false);
     readonly showAuxActionButton = input(false);
     readonly showProgramInfoButton = input(true);

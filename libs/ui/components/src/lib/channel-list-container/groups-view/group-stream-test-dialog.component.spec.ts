@@ -31,6 +31,7 @@ describe('GroupStreamTestDialogComponent', () => {
         probe = jest.fn();
         data = {
             groupName: 'Group',
+            playlistId: 'playlist-1',
             channels,
             playlistHeaders: {
                 userAgent: 'Playlist Agent',

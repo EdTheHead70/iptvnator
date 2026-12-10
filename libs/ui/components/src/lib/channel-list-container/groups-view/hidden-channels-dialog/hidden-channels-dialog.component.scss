@@ -1,0 +1,17 @@
+.hidden-channels__empty {
+    margin: 0;
+    color: var(--app-muted-color);
+}
+
+.hidden-channels__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hidden-channels__list {
+    max-height: 50vh;
+    overflow-y: auto;
+}
