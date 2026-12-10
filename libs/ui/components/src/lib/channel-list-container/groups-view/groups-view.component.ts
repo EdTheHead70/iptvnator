@@ -30,6 +30,7 @@ import {
     ParentalLockService,
     SettingsStore,
     StreamProbeService,
+    StreamTestResultStoreService,
 } from '@iptvnator/services';
 import {
     foldSearchText,
@@ -197,7 +198,20 @@ export class GroupsViewComponent {
         null
     );
     readonly streamProbe = inject(StreamProbeService);
+    private readonly streamTestStore = inject(StreamTestResultStoreService);
     private groupContextPlaylistId: string | null = null;
+
+    /** View filters for test outcomes and hidden channels (per session). */
+    readonly hideFailedChannels = signal(false);
+    readonly showHiddenChannels = signal(false);
+
+    /** Last group-test outcome per channel URL; empty until loaded. */
+    readonly testResultMap = computed(
+        () => this.streamTestStore.resultsFor(this.playlistId() ?? '')()
+    );
+    readonly hiddenUrlSet = computed(
+        () => this.streamTestStore.hiddenFor(this.playlistId() ?? '')()
+    );
     readonly lockedGroupTitles = input<string[] | null>(null);
     readonly managementGroups = input<GroupManagementDialogGroup[] | null>(
         null

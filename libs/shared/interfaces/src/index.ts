@@ -140,3 +140,4 @@ export type {
 } from './lib/content-certification';
 
 export * from './lib/stream-testing-settings';
+export * from './lib/stream-test-results.interface';

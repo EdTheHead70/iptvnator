@@ -40,18 +40,25 @@ export class ChannelContextMenuComponent {
      */
     readonly openInPlaylistName = input<string | null>(null);
     readonly showRemoveFromHistory = input(false);
+    /** Exactly one of the two rows shows, or neither. */
+    readonly showHideChannel = input(false);
+    readonly showUnhideChannel = input(false);
 
     readonly mapEpg = output<void>();
     readonly details = output<void>();
     readonly openInPlaylist = output<void>();
     readonly removeFromHistory = output<void>();
+    readonly hideChannel = output<void>();
+    readonly unhideChannel = output<void>();
 
     protected readonly position = signal({ x: '0px', y: '0px' });
     protected readonly hasLeadingRows = computed(
         () =>
             this.showMapEpg() ||
             this.showDetails() ||
-            this.openInPlaylistName() !== null
+            this.openInPlaylistName() !== null ||
+            this.showHideChannel() ||
+            this.showUnhideChannel()
     );
 
     private readonly trigger = viewChild.required(MatMenuTrigger);

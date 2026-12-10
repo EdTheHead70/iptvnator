@@ -33,6 +33,26 @@
             }}</span>
         </button>
     }
+    @if (showHideChannel() || showUnhideChannel()) {
+        <button
+            mat-menu-item
+            type="button"
+            data-test-id="channel-toggle-hidden"
+            (click)="
+                showUnhideChannel() ? unhideChannel.emit() : hideChannel.emit()
+            "
+        >
+            <mat-icon>{{
+                showUnhideChannel() ? 'visibility' : 'visibility_off'
+            }}</mat-icon>
+            <span>{{
+                (showUnhideChannel()
+                    ? 'CHANNELS.UNHIDE_CHANNEL'
+                    : 'CHANNELS.HIDE_CHANNEL'
+                ) | translate
+            }}</span>
+        </button>
+    }
     @if (showRemoveFromHistory()) {
         @if (hasLeadingRows()) {
             <mat-divider />
