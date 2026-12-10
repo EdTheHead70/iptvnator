@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Проверяет доступность, а не воспроизведение. Остановка запрещает новые проверки.",
         "GROUP_TEST_PROGRESS": "Проверено {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "Остановить проверку",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Показать недоступные",
         "GROUP_TEST_PENDING": "Не проверено",
         "GROUP_TEST_UNKNOWN": "Не удалось проверить",
         "GROUP_TEST_DESKTOP": "Только в настольном приложении",

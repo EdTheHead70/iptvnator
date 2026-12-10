@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Ελέγχει την προσβασιμότητα, όχι την αναπαραγωγή. Η διακοπή αποτρέπει νέους ελέγχους.",
         "GROUP_TEST_PROGRESS": "Ελέγχθηκαν {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "Διακοπή ελέγχων",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Εμφάνιση μη διαθέσιμων",
         "GROUP_TEST_PENDING": "Δεν ελέγχθηκε",
         "GROUP_TEST_UNKNOWN": "Δεν ήταν δυνατή η επαλήθευση",
         "GROUP_TEST_DESKTOP": "Μόνο στην εφαρμογή υπολογιστή",

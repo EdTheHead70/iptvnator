@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Verifica a acessibilidade, não a reprodução. Parar impede novas verificações.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}} verificados",
         "GROUP_TEST_STOP": "Parar verificações",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Mostrar indisponíveis",
         "GROUP_TEST_PENDING": "Não verificado",
         "GROUP_TEST_UNKNOWN": "Não foi possível verificar",
         "GROUP_TEST_DESKTOP": "Somente no aplicativo para computador",

@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Az elérhetőséget ellenőrzi, nem a lejátszást. A leállítás megakadályozza az új ellenőrzéseket.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}} ellenőrizve",
         "GROUP_TEST_STOP": "Ellenőrzések leállítása",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Elérhetetlenek megjelenítése",
         "GROUP_TEST_PENDING": "Nincs ellenőrizve",
         "GROUP_TEST_UNKNOWN": "Nem ellenőrizhető",
         "GROUP_TEST_DESKTOP": "Csak az asztali alkalmazásban",

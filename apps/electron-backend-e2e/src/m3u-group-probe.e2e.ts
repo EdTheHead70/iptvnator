@@ -106,7 +106,22 @@ for (const theme of ['light', 'dark']) {
             const dialog = page.getByRole('dialog');
             await expect(dialog.getByText('3 / 3 checked')).toBeVisible();
             await expect(dialog.locator('[data-status="ok"]')).toHaveCount(1);
-            await expect(dialog.locator('[data-status="fail"]')).toHaveCount(1);
+            // Failed channels are hidden by default; the summary still
+            // counts them and the toggle reveals them.
+            await expect(dialog.locator('[data-status="fail"]')).toHaveCount(
+                0
+            );
+            await expect(dialog.locator('[data-status="unknown"]')).toHaveCount(
+                1
+            );
+            const toggle = dialog.locator('.group-test__toggle');
+            await expect(toggle).toContainText('(1)');
+            await toggle.click();
+            await expect(toggle).not.toContainText('(1)');
+            await expect(dialog.locator('[data-status="ok"]')).toHaveCount(1);
+            await expect(dialog.locator('[data-status="fail"]')).toHaveCount(
+                1
+            );
             await expect(dialog.locator('[data-status="unknown"]')).toHaveCount(
                 1
             );

@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Sprawdza dostępność, nie odtwarzanie. Zatrzymanie blokuje nowe sprawdzenia.",
         "GROUP_TEST_PROGRESS": "Sprawdzono {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "Zatrzymaj sprawdzanie",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Pokaż niedostępne",
         "GROUP_TEST_PENDING": "Nie sprawdzono",
         "GROUP_TEST_UNKNOWN": "Nie można zweryfikować",
         "GROUP_TEST_DESKTOP": "Tylko w aplikacji komputerowej",

@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Verifica la raggiungibilità, non la riproduzione. Interrompere impedisce nuove verifiche.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}} verificati",
         "GROUP_TEST_STOP": "Interrompi verifiche",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Mostra non disponibili",
         "GROUP_TEST_PENDING": "Non verificato",
         "GROUP_TEST_UNKNOWN": "Impossibile verificare",
         "GROUP_TEST_DESKTOP": "Solo nell’app desktop",

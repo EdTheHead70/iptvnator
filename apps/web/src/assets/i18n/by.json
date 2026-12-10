@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Правярае даступнасць, а не прайграванне. Спыненне забараняе новыя праверкі.",
         "GROUP_TEST_PROGRESS": "Праверана {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "Спыніць праверку",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Паказаць недаступныя",
         "GROUP_TEST_PENDING": "Не праверана",
         "GROUP_TEST_UNKNOWN": "Не ўдалося праверыць",
         "GROUP_TEST_DESKTOP": "Толькі ў настольнай праграме",

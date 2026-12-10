@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "재생이 아닌 연결 가능 여부를 확인합니다. 중지하면 새 확인을 시작하지 않습니다.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}}개 확인됨",
         "GROUP_TEST_STOP": "확인 중지",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "사용 불가 항목 표시",
         "GROUP_TEST_PENDING": "확인하지 않음",
         "GROUP_TEST_UNKNOWN": "확인할 수 없음",
         "GROUP_TEST_DESKTOP": "데스크톱 앱에서만 사용 가능",

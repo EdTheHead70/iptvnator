@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "檢查連線可用性，不測試播放。停止後不再開始新的檢查。",
         "GROUP_TEST_PROGRESS": "已檢查 {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "停止檢查",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "顯示不可用項目",
         "GROUP_TEST_PENDING": "未檢查",
         "GROUP_TEST_UNKNOWN": "無法驗證",
         "GROUP_TEST_DESKTOP": "僅限桌面應用程式",

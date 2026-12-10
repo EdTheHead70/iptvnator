@@ -19,6 +19,23 @@
     gap: 8px 16px;
     font-size: 0.8125rem;
 }
+.group-test__toggle {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    margin-left: auto;
+}
+
+.group-test__toggle .mat-mdc-slide-toggle {
+    --mdc-switch-track-width: 32px;
+}
+
+.group-test__toggle .mdc-label {
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
 .group-test__list {
     height: min(50vh, 416px);
     min-height: 104px;

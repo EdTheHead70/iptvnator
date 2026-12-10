@@ -149,4 +149,33 @@ describe('GroupStreamTestDialogComponent', () => {
         expect(component.checked()).toBe(0);
         expect(probe).toHaveBeenCalledTimes(2);
     });
+
+    it('hides failed channels until the unavailable toggle is switched on', async () => {
+        probe
+            .mockResolvedValueOnce({ status: 'ok', httpStatus: 200 })
+            .mockResolvedValueOnce({ status: 'fail', httpStatus: 404 })
+            .mockResolvedValueOnce({ status: 'unknown' })
+            .mockResolvedValueOnce({ status: 'ok', httpStatus: 200 });
+        fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
+        await flush();
+        const component = fixture.componentInstance;
+
+        // Default: failed rows are hidden, everything else stays listed.
+        expect(component.visibleRows().map((row) => row.channel.id)).toEqual([
+            '0',
+            '2',
+            '3',
+        ]);
+        expect(component.hiddenFailCount()).toBe(1);
+
+        // Toggle on: every row is listed again.
+        component.showUnavailable.set(true);
+        expect(component.visibleRows().map((row) => row.channel.id)).toEqual([
+            '0',
+            '1',
+            '2',
+            '3',
+        ]);
+        expect(component.hiddenFailCount()).toBe(0);
+    });
 });

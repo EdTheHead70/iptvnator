@@ -13,6 +13,7 @@ import {
     MatDialogModule,
     MatDialogRef,
 } from '@angular/material/dialog';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StreamProbeService } from '@iptvnator/services';
@@ -45,6 +46,7 @@ export interface GroupStreamTestData {
         DialogFooterDirective,
         MatDialogModule,
         MatButtonModule,
+        MatSlideToggleModule,
         MatTooltipModule,
         ScrollingModule,
         TranslatePipe,
@@ -69,6 +71,18 @@ export class GroupStreamTestDialogComponent {
         channel,
         result: signal<VodSourceProbeResult>({ status: 'idle' }),
     }));
+    /** Failed channels stay hidden by default; the toggle reveals them. */
+    readonly showUnavailable = signal(false);
+    readonly visibleRows = computed(() =>
+        this.showUnavailable()
+            ? this.rows
+            : this.rows.filter((row) => row.result().status !== 'fail')
+    );
+    readonly hiddenFailCount = computed(() =>
+        this.showUnavailable()
+            ? 0
+            : this.rows.filter((row) => row.result().status === 'fail').length
+    );
 
     constructor() {
         inject(DestroyRef).onDestroy(() => {

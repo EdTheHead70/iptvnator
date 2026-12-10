@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Comprueba la accesibilidad, no la reproducción. Detener evita nuevas comprobaciones.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}} comprobados",
         "GROUP_TEST_STOP": "Detener comprobaciones",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Mostrar no disponibles",
         "GROUP_TEST_PENDING": "Sin comprobar",
         "GROUP_TEST_UNKNOWN": "No se pudo verificar",
         "GROUP_TEST_DESKTOP": "Solo en la aplicación de escritorio",

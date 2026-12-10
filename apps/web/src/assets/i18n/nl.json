@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Controleert bereikbaarheid, niet het afspelen. Stoppen voorkomt nieuwe controles.",
         "GROUP_TEST_PROGRESS": "{{checked}} / {{total}} gecontroleerd",
         "GROUP_TEST_STOP": "Controles stoppen",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Niet-beschikbare tonen",
         "GROUP_TEST_PENDING": "Niet gecontroleerd",
         "GROUP_TEST_UNKNOWN": "Kon niet worden gecontroleerd",
         "GROUP_TEST_DESKTOP": "Alleen in de desktopapp",

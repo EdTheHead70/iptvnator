@@ -25,6 +25,18 @@
                 >{{ 'CHANNELS.GROUP_TEST_UNKNOWN' | translate }}:
                 {{ counts().unknown }}</span
             >
+            <span class="group-test__toggle">
+                <mat-slide-toggle
+                    [checked]="showUnavailable()"
+                    (change)="showUnavailable.set($event.checked)"
+                >
+                    {{
+                        'CHANNELS.GROUP_TEST_SHOW_UNAVAILABLE' | translate
+                    }}@if (hiddenFailCount() > 0) {
+                        ({{ hiddenFailCount() }})
+                    }
+                </mat-slide-toggle>
+            </span>
         </div>
         <cdk-virtual-scroll-viewport
             [itemSize]="52"
@@ -33,7 +45,7 @@
             [attr.aria-label]="data.groupName"
         >
             <div
-                *cdkVirtualFor="let row of rows"
+                *cdkVirtualFor="let row of visibleRows()"
                 class="group-test__row"
                 role="listitem"
                 data-test-id="group-test-result"

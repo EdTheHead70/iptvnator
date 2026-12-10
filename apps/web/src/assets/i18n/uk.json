@@ -1137,6 +1137,7 @@
         "GROUP_TEST_DESCRIPTION": "Перевіряє доступність, а не відтворення. Зупинка запобігає новим перевіркам.",
         "GROUP_TEST_PROGRESS": "Перевірено {{checked}} / {{total}}",
         "GROUP_TEST_STOP": "Зупинити перевірку",
+        "GROUP_TEST_SHOW_UNAVAILABLE": "Показати недоступні",
         "GROUP_TEST_PENDING": "Не перевірено",
         "GROUP_TEST_UNKNOWN": "Не вдалося перевірити",
         "GROUP_TEST_DESKTOP": "Лише в настільному застосунку",
