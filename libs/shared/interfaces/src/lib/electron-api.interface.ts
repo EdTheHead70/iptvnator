@@ -1,6 +1,7 @@
 import type { HostedServerCommand, HostedServerStatus } from './hosted-server.interface';
 import type { StreamProbeRequestOptions } from './stream-testing-settings';
 import type {
+    OverlayTitleScanChannel,
     OverlayTitleScanPayload,
     OverlayTitleScanProgress,
 } from './overlay-title-scan.model';
@@ -1070,6 +1071,15 @@ export interface ElectronBridgeApi {
     onOverlayTitleScanProgress: (
         callback: (progress: OverlayTitleScanProgress) => void
     ) => () => void;
+    /** Crop-configurator support: one preview frame, no scan state. */
+    previewOverlayTitleFrame: (payload: {
+        channel: OverlayTitleScanChannel;
+        profile?: unknown;
+    }) => Promise<{ image: string; width: number; height: number }>;
+    testReadOverlayTitle: (payload: {
+        channel: OverlayTitleScanChannel;
+        profile?: unknown;
+    }) => Promise<{ title: string | null; image: string }>;
     refreshPlaylist: (
         payload: PlaylistRefreshPayload
     ) => Promise<Playlist | PlaylistRefreshCancelledResult>;
