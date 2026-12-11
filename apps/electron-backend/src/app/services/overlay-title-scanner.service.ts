@@ -39,7 +39,12 @@ const SCAN_PROGRESS_CHANNEL = 'OVERLAY_TITLE_SCAN_PROGRESS';
  */
 export class OverlayTitleScanner {
     private running = false;
-    private cancelled = false;
+    /**
+     * Cancellation is a generation counter, not a flag: each queued start
+     * captures its generation, so a cancel invalidates both the running
+     * scan and every queued one (a flag would be reset by the next start).
+     */
+    private cancelGeneration = 0;
     private operationId = '';
     private window: BrowserWindow | undefined;
     /** Captures are exclusive: the hidden page serves one stream at a time. */
@@ -60,7 +65,7 @@ export class OverlayTitleScanner {
     }
 
     cancel(): void {
-        this.cancelled = true;
+        this.cancelGeneration++;
     }
 
     async start(
@@ -111,7 +116,7 @@ export class OverlayTitleScanner {
             return { started: false, reason: 'no-channels' };
         }
         this.running = true;
-        this.cancelled = false;
+        const generation = this.cancelGeneration;
         this.operationId = `overlay-scan-${Date.now()}`;
         try {
             await this.run(
@@ -119,6 +124,7 @@ export class OverlayTitleScanner {
                 payload,
                 sender,
                 resolveProfile(payload.profile, this.profile),
+                generation,
             );
         } finally {
             this.running = false;
@@ -217,7 +223,10 @@ export class OverlayTitleScanner {
         payload: OverlayTitleScanPayload,
         sender: Electron.WebContents,
         profile: OverlayTitleProfile,
+        generation: number,
     ): Promise<void> {
+        /** True when this run's generation was cancelled (or superseded). */
+        const cancelled = () => this.cancelGeneration !== generation;
         const progress = {
             scanned: 0,
             detected: 0,
@@ -227,6 +236,15 @@ export class OverlayTitleScanner {
         const total = channels.length;
         const queue = new OverlayTitleScanQueue(channels, MAX_SCAN_ATTEMPTS);
         let writer: SyntheticEpgWriter | undefined;
+        // The hidden window keeps `window-all-closed` from firing, so the
+        // app would outlive its visible windows mid-scan: stop the scan and
+        // drop the capture window when the owner goes away.
+        const onOwnerGone = (): void => {
+            this.cancel();
+            this.window?.destroy();
+            this.window = undefined;
+        };
+        sender.once('destroyed', onOwnerGone);
         try {
             this.window = await openCaptureWindow();
             writer = new SyntheticEpgWriter(await this.openDatabase());
@@ -241,7 +259,7 @@ export class OverlayTitleScanner {
 
             for (
                 let channel = queue.next();
-                channel !== undefined && !this.cancelled;
+                channel !== undefined && !cancelled();
                 channel = queue.next()
             ) {
                 const full = byKey.get(channel.channelKey);
@@ -281,7 +299,7 @@ export class OverlayTitleScanner {
             sendProgress(sender, this.operationId, total, {
                 ...progress,
                 done: true,
-                cancelled: this.cancelled,
+                cancelled: cancelled(),
             });
         } catch (error) {
             console.warn(
@@ -293,6 +311,7 @@ export class OverlayTitleScanner {
                 done: true,
             });
         } finally {
+            sender.removeListener('destroyed', onOwnerGone);
             this.running = false;
             this.window?.destroy();
             this.window = undefined;

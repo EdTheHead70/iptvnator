@@ -74,14 +74,19 @@ interface CropBox {
             </div>
 
             <div class="actions">
-                <button mat-stroked-button type="button" (click)="grab.emit()">
+                <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="!channel()"
+                    (click)="grab.emit()"
+                >
                     <mat-icon>image</mat-icon>
                     {{ 'SETTINGS.OVERLAY_TITLE.GRAB' | translate }}
                 </button>
                 <button
                     mat-stroked-button
                     type="button"
-                    [disabled]="reading()"
+                    [disabled]="reading() || !channel()"
                     (click)="testRead.emit(currentProfile())"
                 >
                     <mat-icon>visibility</mat-icon>

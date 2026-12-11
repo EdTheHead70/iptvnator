@@ -3,6 +3,9 @@ import * as schema from '@iptvnator/shared/database/schema';
 import type { AppDatabase } from '../database/database.types';
 import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 
+/** A window expiring within this margin is treated as already due. */
+const REFRESH_MARGIN_MS = 60 * 60 * 1000;
+
 /**
  * Writes scanned on-screen titles into the dedicated synthetic EPG source.
  *
@@ -176,6 +179,12 @@ export class SyntheticEpgWriter {
             const chunk = channels.slice(offset, offset + CHUNK);
             const keys = chunk.map((c) => c.channelKey);
 
+            // Refresh margin: a window that expires before the next daily
+            // tick must not count as covered, or late channels in the pass
+            // would go guideless for a day.
+            const refreshCutoffIso = new Date(
+                Date.parse(nowIso) + REFRESH_MARGIN_MS,
+            ).toISOString();
             const synthetic = await this.db
                 .selectDistinct({ id: schema.epgPrograms.channelId })
                 .from(schema.epgPrograms)
@@ -185,7 +194,7 @@ export class SyntheticEpgWriter {
                             schema.epgPrograms.sourceUrl,
                             SYNTHETIC_EPG_SOURCE_URL,
                         ),
-                        gt(schema.epgPrograms.stop, nowIso),
+                        gt(schema.epgPrograms.stop, refreshCutoffIso),
                         inArray(schema.epgPrograms.channelId, keys),
                     ),
                 );
@@ -220,9 +229,15 @@ export class SyntheticEpgWriter {
                     })
                     .from(schema.epgChannels)
                     .where(
-                        inArray(
-                            sql`lower(${schema.epgChannels.displayName})`,
-                            [...names],
+                        and(
+                            ne(
+                                schema.epgChannels.sourceUrl,
+                                SYNTHETIC_EPG_SOURCE_URL,
+                            ),
+                            inArray(
+                                sql`lower(${schema.epgChannels.displayName})`,
+                                [...names],
+                            ),
                         ),
                     );
                 for (const candidate of chunk) {
