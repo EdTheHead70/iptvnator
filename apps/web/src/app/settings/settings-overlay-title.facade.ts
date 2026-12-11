@@ -128,6 +128,9 @@ export class SettingsOverlayTitleFacade {
         await this.settingsStore.updateSettings({
             overlayTitleProfile: JSON.parse(JSON.stringify(profile)),
         });
+        // Reopening the configurator during this visit must start from the
+        // crop just saved, not the value captured at init.
+        this.savedProfile.set(profile);
     }
 
     async grabPreview(channel: OverlayTitleScanChannel): Promise<void> {

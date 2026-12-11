@@ -67,7 +67,16 @@
         "desktopName": "iptvnator",
         "main": "electron-backend/main.js"
     },
-    "extraResources": ["dist/apps/electron-backend/workers"],
+    "extraResources": [
+        {
+            "from": "dist/apps/electron-backend/workers",
+            "to": "workers"
+        },
+        {
+            "from": "dist/apps/electron-backend/tessdata",
+            "to": "tessdata"
+        }
+    ],
     "mac": {
         "target": [
             {

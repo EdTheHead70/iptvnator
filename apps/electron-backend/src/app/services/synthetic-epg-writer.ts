@@ -3,9 +3,6 @@ import * as schema from '@iptvnator/shared/database/schema';
 import type { AppDatabase } from '../database/database.types';
 import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 
-/** A window expiring within this margin is treated as already due. */
-const REFRESH_MARGIN_MS = 60 * 60 * 1000;
-
 /**
  * Writes scanned on-screen titles into the dedicated synthetic EPG source.
  *
@@ -158,17 +155,17 @@ export class SyntheticEpgWriter {
     }
 
     /**
-     * Channels that already have guide coverage and skip the scan:
-     * a synthetic window still airing, a program from a real guide, or a
-     * guide channel matching the display name (the lookup ladder would
-     * resolve it there, so a synthetic self-mapping must not shadow it).
-     * The candidate's own synthetic metadata never counts — after the
-     * 24-hour window expires the channel must be re-readable. Queries run
-     * in bounded chunks; large guides never materialize into memory.
+     * Channels that already have real guide coverage and skip the scan:
+     * a program from an XMLTV source, or a guide channel matching the
+     * display name (the lookup ladder would resolve it there, so a
+     * synthetic self-mapping must not shadow it). Synthetic rows never
+     * count — the daily pass re-reads every scanned channel so a changed
+     * title is picked up the next day. Queries run in bounded chunks;
+     * large guides never materialize into memory.
      */
     async coveredChannelKeys(
         channels: readonly { channelKey: string; displayName: string }[],
-        nowIso: string,
+        _nowIso: string,
     ): Promise<Set<string>> {
         if (channels.length === 0) {
             return new Set();
@@ -178,27 +175,6 @@ export class SyntheticEpgWriter {
         for (let offset = 0; offset < channels.length; offset += CHUNK) {
             const chunk = channels.slice(offset, offset + CHUNK);
             const keys = chunk.map((c) => c.channelKey);
-
-            // Refresh margin: a window that expires before the next daily
-            // tick must not count as covered, or late channels in the pass
-            // would go guideless for a day.
-            const refreshCutoffIso = new Date(
-                Date.parse(nowIso) + REFRESH_MARGIN_MS,
-            ).toISOString();
-            const synthetic = await this.db
-                .selectDistinct({ id: schema.epgPrograms.channelId })
-                .from(schema.epgPrograms)
-                .where(
-                    and(
-                        eq(
-                            schema.epgPrograms.sourceUrl,
-                            SYNTHETIC_EPG_SOURCE_URL,
-                        ),
-                        gt(schema.epgPrograms.stop, refreshCutoffIso),
-                        inArray(schema.epgPrograms.channelId, keys),
-                    ),
-                );
-            synthetic.forEach((row) => covered.add(row.id));
 
             const guided = await this.db
                 .selectDistinct({ id: schema.epgPrograms.channelId })
