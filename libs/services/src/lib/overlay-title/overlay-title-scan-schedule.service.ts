@@ -7,8 +7,7 @@ import {
 import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
-    SCAN_ENABLED_CHECK,
-    SCAN_PROFILE_PROVIDER,
+    SCAN_SETTINGS_PROVIDER,
 } from './overlay-title-tokens';
 
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -41,8 +40,8 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     private readonly capabilities = inject(RuntimeCapabilitiesService);
     private readonly playlistsProvider = inject(PLAYLISTS_PROVIDER);
     private readonly channelsProvider = inject(CHANNELS_PROVIDER);
-    private readonly isEnabled = inject(SCAN_ENABLED_CHECK);
-    private readonly profileProvider = inject(SCAN_PROFILE_PROVIDER);
+    /** Scan settings read fresh on every use (opt-in, profile, groups). */
+    private readonly scanSettings = inject(SCAN_SETTINGS_PROVIDER);
 
     ngOnDestroy(): void {
         this.stop();
@@ -96,7 +95,7 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     private async scanDuePlaylists(force = false): Promise<void> {
         if (
             !this.capabilities.isElectron ||
-            (!force && !this.isEnabled())
+            (!force && this.scanSettings().enabled !== true)
         ) {
             return;
         }
@@ -118,8 +117,12 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     }
 
     private async scanPlaylist(playlistId: string): Promise<void> {
+        const settings = this.scanSettings();
+        const groups = settings.groups[playlistId];
         const channels = collectScanCandidateChannels(
-            await this.channelsProvider(playlistId)
+            await this.channelsProvider(playlistId),
+            new Set(),
+            groups && groups.length > 0 ? new Set(groups) : undefined,
         );
         if (channels.length === 0) {
             return;
@@ -134,7 +137,7 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
                 origin: channel.http?.origin ?? null,
             })),
             playlistId,
-            profile: this.profileProvider(),
+            profile: settings.profile,
         });
     }
 }

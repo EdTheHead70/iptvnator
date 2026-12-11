@@ -2,8 +2,7 @@ import { HISTORY_PLAYLIST_BRIDGE } from '@iptvnator/services/history-events';
 import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
-    SCAN_ENABLED_CHECK,
-    SCAN_PROFILE_PROVIDER,
+    SCAN_SETTINGS_PROVIDER,
 } from '@iptvnator/services/overlay-title-tokens';
 import { PlaylistsService } from '@iptvnator/services';
 import { SettingsStore } from './services/settings-store.service';
@@ -171,22 +170,21 @@ export const appConfig: ApplicationConfig = {
             },
         },
         {
-            provide: SCAN_ENABLED_CHECK,
+            provide: SCAN_SETTINGS_PROVIDER,
             useFactory: () => {
                 const settingsStore = inject(SettingsStore);
-                return () =>
-                    // Scanning writes guide data: an opted-out global EPG
-                    // preference suspends it just like ordinary EPG activity.
-                    settingsStore.getSettings().overlayTitleScanEnabled ===
-                        true &&
-                    settingsStore.getSettings().epgEnabled !== false;
-            },
-        },
-        {
-            provide: SCAN_PROFILE_PROVIDER,
-            useFactory: () => {
-                const settingsStore = inject(SettingsStore);
-                return () => settingsStore.getSettings().overlayTitleProfile;
+                // Scanning writes guide data: an opted-out global EPG
+                // preference suspends it just like ordinary EPG activity.
+                return () => {
+                    const settings = settingsStore.getSettings();
+                    return {
+                        enabled:
+                            settings.overlayTitleScanEnabled === true &&
+                            settings.epgEnabled !== false,
+                        profile: settings.overlayTitleProfile,
+                        groups: settings.overlayTitleScanGroups ?? {},
+                    };
+                };
             },
         },
         {

@@ -4,7 +4,7 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
 import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
 import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
 import type { Channel } from '@iptvnator/shared/interfaces';
-import { selectChannels } from '@iptvnator/m3u-state';
+import { selectChannels, selectPlaylistId } from '@iptvnator/m3u-state';
 import { SettingsStore } from '../services/settings-store.service';
 import { OverlayTitleScanScheduleService } from '@iptvnator/services/overlay-title';
 import {
@@ -42,6 +42,7 @@ export class SettingsOverlayTitleFacade {
         this.enabled.set(
             this.settingsStore.getSettings().overlayTitleScanEnabled === true
         );
+        this.refreshGroups();
         this.savedProfile.set(
             (this.settingsStore.getSettings().overlayTitleProfile as
                 | OverlayTitleProfile
@@ -60,16 +61,86 @@ export class SettingsOverlayTitleFacade {
     /**
      * Chooses the channel the crop configurator previews. Computed on
      * demand (not at init): the playlist store may not be hydrated when
-     * settings open.
+     * settings open. Also refreshes the group picker for the playlist.
      */
     refreshSampleChannel(): void {
+        this.refreshGroups();
         this.sampleChannel.set(this.pickSampleChannel());
+    }
+
+    /** Group titles of the active playlist's scan-eligible channels. */
+    readonly groups = signal<string[]>([]);
+    /** Groups the scan restricts itself to for the active playlist. */
+    readonly selectedGroups = signal<ReadonlySet<string>>(new Set());
+
+    private activePlaylistId(): string | null {
+        try {
+            return this.store.selectSignal(selectPlaylistId)() ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    private refreshGroups(): void {
+        try {
+            const playlistId = this.activePlaylistId();
+            const channels = this.store.selectSignal(selectChannels)() as
+                | Channel[]
+                | undefined;
+            if (!playlistId || !channels) {
+                this.groups.set([]);
+                this.selectedGroups.set(new Set());
+                return;
+            }
+            const titles = new Set<string>();
+            for (const channel of collectScanCandidateChannels(channels)) {
+                const title = channel.group?.title?.trim();
+                if (title) titles.add(title);
+            }
+            this.groups.set([...titles].sort());
+            const saved =
+                this.settingsStore.getSettings().overlayTitleScanGroups?.[
+                    playlistId
+                ] ?? [];
+            this.selectedGroups.set(new Set(saved));
+        } catch {
+            this.groups.set([]);
+        }
+    }
+
+    /** Adds or removes a group from the active playlist's scan scope. */
+    async toggleGroup(group: string): Promise<void> {
+        const playlistId = this.activePlaylistId();
+        if (!playlistId) {
+            return;
+        }
+        const next = new Set(this.selectedGroups());
+        if (next.has(group)) {
+            next.delete(group);
+        } else {
+            next.add(group);
+        }
+        this.selectedGroups.set(next);
+        const all = {
+            ...this.settingsStore.getSettings().overlayTitleScanGroups,
+        };
+        if (next.size === 0) {
+            delete all[playlistId];
+        } else {
+            all[playlistId] = [...next];
+        }
+        await this.settingsStore.updateSettings({
+            overlayTitleScanGroups: all,
+        });
     }
 
     private pickSampleChannel(): OverlayTitleScanChannel | null {
         try {
+            const selected = this.selectedGroups();
             const channels = collectScanCandidateChannels(
-                this.store.selectSignal(selectChannels)() as Channel[]
+                this.store.selectSignal(selectChannels)() as Channel[],
+                new Set(),
+                selected.size > 0 ? selected : undefined
             );
             const channel = channels[0];
             if (!channel) {

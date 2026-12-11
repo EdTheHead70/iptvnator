@@ -59,4 +59,25 @@ describe('collectScanCandidateChannels', () => {
     it('derives the scan key from the same lookup chain', () => {
         expect(overlayTitleChannelKey(channel('a'))).toBe('tvg-a');
     });
+
+    it('restricts candidates to the selected groups when any are chosen', () => {
+        const channels = [
+            channel('a', { group: { title: 'News' } }),
+            channel('b', { group: { title: 'Movies' } }),
+            channel('c', { group: { title: '  ' } }),
+        ];
+        expect(
+            collectScanCandidateChannels(
+                channels,
+                new Set(),
+                new Set(['Movies'])
+            ).map((c) => c.id)
+        ).toEqual(['b']);
+        // An empty selection scans every group.
+        expect(
+            collectScanCandidateChannels(channels, new Set(), new Set()).map(
+                (c) => c.id
+            )
+        ).toEqual(['a', 'b', 'c']);
+    });
 });

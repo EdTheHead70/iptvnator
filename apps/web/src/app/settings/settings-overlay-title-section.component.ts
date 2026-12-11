@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -26,6 +27,7 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
     imports: [
         FormsModule,
         MatButtonModule,
+        MatCheckboxModule,
         MatIconModule,
         MatProgressSpinnerModule,
         MatSlideToggleModule,
@@ -95,6 +97,27 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
                 </div>
             }
 
+            @if (groups().length > 0) {
+                <div class="groups" data-testid="overlay-title-groups">
+                    <p class="groups-title">
+                        {{ 'SETTINGS.OVERLAY_TITLE.GROUPS_TITLE' | translate }}
+                    </p>
+                    <p class="hint">
+                        {{ 'SETTINGS.OVERLAY_TITLE.GROUPS_HINT' | translate }}
+                    </p>
+                    <div class="groups-list">
+                        @for (group of groups(); track group) {
+                            <mat-checkbox
+                                [checked]="selectedGroups().has(group)"
+                                (change)="toggleGroup.emit(group)"
+                            >
+                                {{ group }}
+                            </mat-checkbox>
+                        }
+                    </div>
+                </div>
+            }
+
             <button
                 mat-button
                 type="button"
@@ -138,6 +161,21 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
             app-settings-overlay-title-section .configurator-toggle {
                 align-self: flex-start;
             }
+            app-settings-overlay-title-section .groups {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+            app-settings-overlay-title-section .groups-title {
+                margin: 0;
+                font-weight: 600;
+            }
+            app-settings-overlay-title-section .groups-list {
+                display: flex;
+                flex-direction: column;
+                max-height: 200px;
+                overflow-y: auto;
+            }
         `,
     ],
     encapsulation: ViewEncapsulation.None,
@@ -148,9 +186,12 @@ export class SettingsOverlayTitleSectionComponent {
     readonly scanning = input(false);
     readonly progress = input<OverlayTitleScanProgress | null>(null);
     readonly configuratorOpen = input(false);
+    readonly groups = input<string[]>([]);
+    readonly selectedGroups = input<ReadonlySet<string>>(new Set());
 
     readonly toggleScan = output<boolean>();
     readonly scanNow = output<void>();
     readonly cancel = output<void>();
     readonly configuratorOpenChange = output<boolean>();
+    readonly toggleGroup = output<string>();
 }
