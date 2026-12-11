@@ -76,7 +76,8 @@ async function createOcrWorker() {
     return createWorker('eng', 1, { langPath: trainedDataDir() });
 }
 
-function toPng(frame: GrayFrame): Buffer {
+/** Encodes a grayscale band as PNG (for OCR and configurator previews). */
+export function grayFrameToPng(frame: GrayFrame): Buffer {
     const png = new PNG({ width: frame.width, height: frame.height });
     for (let i = 0; i < frame.width * frame.height; i++) {
         const v = frame.data[i];
@@ -86,4 +87,8 @@ function toPng(frame: GrayFrame): Buffer {
         png.data[i * 4 + 3] = 255;
     }
     return PNG.sync.write(png);
+}
+
+function toPng(frame: GrayFrame): Buffer {
+    return grayFrameToPng(frame);
 }
