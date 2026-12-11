@@ -3,6 +3,7 @@ import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
     SCAN_ENABLED_CHECK,
+    SCAN_PROFILE_PROVIDER,
 } from '@iptvnator/services/overlay-title-tokens';
 import { PlaylistsService } from '@iptvnator/services';
 import { SettingsStore } from './services/settings-store.service';
@@ -158,7 +159,15 @@ export const appConfig: ApplicationConfig = {
             provide: PLAYLISTS_PROVIDER,
             useFactory: () => {
                 const playlists = inject(PlaylistsService);
-                return () => firstValueFrom(playlists.getAllPlaylists());
+                // Persisted playlists identify by `_id`; the scheduler
+                // contract uses a plain `id`, so map at this boundary.
+                return () =>
+                    firstValueFrom(playlists.getAllPlaylists()).then((list) =>
+                        list.map((playlist) => ({
+                            id: playlist._id,
+                            serverUrl: playlist.serverUrl,
+                        }))
+                    );
             },
         },
         {
@@ -171,14 +180,28 @@ export const appConfig: ApplicationConfig = {
             },
         },
         {
+            provide: SCAN_PROFILE_PROVIDER,
+            useFactory: () => {
+                const settingsStore = inject(SettingsStore);
+                return () => settingsStore.getSettings().overlayTitleProfile;
+            },
+        },
+        {
             provide: CHANNELS_PROVIDER,
             useFactory: () => {
                 const playlists = inject(PlaylistsService);
+                // Persisted M3U channels live in `playlist.playlist.items`
+                // (see the playlist reducer), not a top-level property.
                 return (playlistId: string) =>
                     firstValueFrom(playlists.getPlaylist(playlistId)).then(
-                        (playlist) =>
-                            (playlist as { channels?: Channel[] }).channels ??
-                            []
+                        (playlist) => {
+                            const items = (
+                                playlist as {
+                                    playlist?: { items?: Channel[] };
+                                }
+                            ).playlist?.items;
+                            return Array.isArray(items) ? items : [];
+                        }
                     );
             },
         },

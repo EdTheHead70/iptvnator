@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, eq, gt, lt, ne, or, sql } from 'drizzle-orm';
 import * as schema from '@iptvnator/shared/database/schema';
 import type { AppDatabase } from '../database/database.types';
 import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
@@ -98,6 +98,8 @@ export class SyntheticEpgWriter {
         channelKey: string;
         playlistId?: string;
     }): Promise<void> {
+        // Insert-only: a channel the user already mapped to a real guide
+        // keeps that mapping; the synthetic self-mapping fills only gaps.
         await this.db
             .insert(schema.epgChannelMappings)
             .values({
@@ -105,9 +107,8 @@ export class SyntheticEpgWriter {
                 epgChannelId: input.channelKey,
                 playlistId: input.playlistId ?? null,
             })
-            .onConflictDoUpdate({
+            .onConflictDoNothing({
                 target: schema.epgChannelMappings.channelKey,
-                set: { epgChannelId: input.channelKey },
             });
     }
 
@@ -154,9 +155,9 @@ export class SyntheticEpgWriter {
     }
 
     /**
-     * Channel keys that already have a synthetic program running at `nowIso`.
-     * The scan skips these: a stored window still holds for the day, so
-     * re-reading the stream would only burn bandwidth.
+     * Channel keys that already have a synthetic program running at `nowIso`,
+     * or any guide coverage at all: an XMLTV-imported channel does not need
+     * a synthetic duplicate, so both cases skip the scan.
      */
     async coveredChannelKeys(
         channelKeys: readonly string[],
@@ -169,12 +170,18 @@ export class SyntheticEpgWriter {
             .select({ channelId: schema.epgPrograms.channelId })
             .from(schema.epgPrograms)
             .where(
-                and(
-                    eq(
+                or(
+                    and(
+                        eq(
+                            schema.epgPrograms.sourceUrl,
+                            SYNTHETIC_EPG_SOURCE_URL,
+                        ),
+                        gt(schema.epgPrograms.stop, nowIso),
+                    ),
+                    ne(
                         schema.epgPrograms.sourceUrl,
                         SYNTHETIC_EPG_SOURCE_URL,
                     ),
-                    gt(schema.epgPrograms.stop, nowIso),
                 ),
             );
         const wanted = new Set(channelKeys);

@@ -168,7 +168,11 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
             this.epgPreferences.enabled() &&
             this.runtime.supportsEpg &&
             (this.globalEpgUrls().length > 0 ||
-                this.playlistEpgUrls().length > 0)
+                this.playlistEpgUrls().length > 0 ||
+                // The on-screen title scan writes guide data for channels
+                // with no XMLTV source at all; an opted-in playlist can
+                // still have synthetic programs to show.
+                this.settingsStore.overlayTitleScanEnabled?.() === true)
     );
     private readonly epgSourceRefreshKey = computed(() => {
         if (!this.epgPreferences.enabled() || !this.runtime.supportsEpg) {

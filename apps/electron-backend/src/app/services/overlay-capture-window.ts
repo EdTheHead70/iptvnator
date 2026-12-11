@@ -18,6 +18,7 @@ export function requestFrames(
     contents: Electron.WebContents,
     channel: OverlayTitleScanChannel,
     profile: OverlayTitleProfile,
+    mode: 'band' | 'full' = 'band',
 ): Promise<readonly CapturedFrame[] | 'open-failed'> {
     return new Promise((resolve) => {
         const timer = setTimeout(() => {
@@ -47,6 +48,7 @@ export function requestFrames(
             referer: channel.referer ?? null,
             origin: channel.origin ?? null,
             profile,
+            mode,
         });
     });
 }

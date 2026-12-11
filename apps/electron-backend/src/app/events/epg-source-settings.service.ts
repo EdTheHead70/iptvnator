@@ -14,6 +14,7 @@ import {
     requestedEpgSources,
     retireEpgSource,
 } from './epg-source-generation';
+import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 
 let reconciliation = Promise.resolve();
 
@@ -42,6 +43,10 @@ export function reconcileEpgSources(globalUrls: string[]): Promise<void> {
             const active = new Set(
                 globalUrls.map((url) => url.trim()).filter(Boolean)
             );
+            // The synthetic on-screen-title source has no settings entry:
+            // it is owned by the scan feature and must survive reconciliation
+            // (its cleanup goes through SyntheticEpgWriter.clearAll instead).
+            active.add(SYNTHETIC_EPG_SOURCE_URL);
             const savedPlaylists = await db
                 .select({ type: playlists.type, urls: playlists.epgUrls })
                 .from(playlists);
