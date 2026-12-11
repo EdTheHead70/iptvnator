@@ -233,7 +233,11 @@
                     {
                         "from": "electron-backend",
                         "to": "electron-backend",
-                        "filter": ["main.app.js", "deferred-events.js"]
+                        "filter": [
+                            "main.app.js",
+                            "deferred-events.js",
+                            "overlay-capture/**/*"
+                        ]
                     }
                 ],
                 "sourcePath": "dist/apps",
@@ -256,7 +260,11 @@
                     {
                         "from": "electron-backend",
                         "to": "electron-backend",
-                        "filter": ["main.app.js", "deferred-events.js"]
+                        "filter": [
+                            "main.app.js",
+                            "deferred-events.js",
+                            "overlay-capture/**/*"
+                        ]
                     }
                 ],
                 "sourcePath": "dist/apps",
