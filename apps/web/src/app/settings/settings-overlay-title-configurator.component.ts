@@ -26,9 +26,6 @@ interface CropBox {
     hFrac: number;
 }
 
-const MOVE = 'move';
-const RESIZE = 'resize';
-
 /**
  * Shows a captured frame with the crop rectangle drawn over it. Dragging
  * moves the rectangle, dragging the bottom-right handle resizes it. "Test
@@ -160,17 +157,20 @@ const RESIZE = 'resize';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OverlayTitleConfiguratorComponent {
+    /** Drag modes; instance fields so the template can name them. */
+    readonly MOVE = 'move' as const;
+    readonly RESIZE = 'resize' as const;
+
     readonly channel = input<OverlayTitleScanChannel | null>(null);
     readonly previewUrl = input<string | null>(null);
     readonly loadingPreview = input(false);
     readonly reading = input(false);
     readonly profile = input<OverlayTitleProfile | null>(null);
+    readonly readResult = input<string | null>(null);
 
     readonly grab = output<void>();
     readonly testRead = output<OverlayTitleProfile>();
     readonly save = output<OverlayTitleProfile>();
-
-    readonly readResult = signal<string | null>(null);
 
     readonly box = signal<CropBox>({
         xFrac: 0,
@@ -191,12 +191,12 @@ export class OverlayTitleConfiguratorComponent {
 
     private readonly frameWrap =
         viewChild.required<ElementRef<HTMLDivElement>>('frameWrap');
-    private dragMode: typeof MOVE | typeof RESIZE | null = null;
+    private dragMode: 'move' | 'resize' | null = null;
     private dragStart = { x: 0, y: 0, box: null as CropBox | null };
 
     onBoxPointerDown(
         event: PointerEvent,
-        mode: typeof MOVE | typeof RESIZE
+        mode: 'move' | 'resize'
     ): void {
         event.preventDefault();
         event.stopPropagation();
@@ -221,7 +221,7 @@ export class OverlayTitleConfiguratorComponent {
         const dy = (event.clientY - this.dragStart.y) / rect.height;
         const start = this.dragStart.box;
 
-        if (this.dragMode === MOVE) {
+        if (this.dragMode === this.MOVE) {
             this.box.set({
                 ...start,
                 xFrac: clamp(start.xFrac + dx, 0, 1 - start.wFrac),

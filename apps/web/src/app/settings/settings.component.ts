@@ -120,6 +120,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsEpgSectionComponent,
         SettingsGeneralSectionComponent,
         SettingsAppearanceSectionComponent,
+        OverlayTitleConfiguratorComponent,
         SettingsOverlayTitleSectionComponent,
         SettingsParentalLockSectionComponent,
         SettingsPlaybackSectionComponent,
