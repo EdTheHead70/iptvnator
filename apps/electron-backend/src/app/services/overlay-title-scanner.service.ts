@@ -72,9 +72,11 @@ export class OverlayTitleScanner {
         // would silently skip it for the day. Awaiting the queued turn also
         // means the IPC reply lands after the scan, so the renderer's
         // per-playlist loop serializes instead of racing ahead.
-        return this.queued
+        const turn = this.queued
             .catch(() => undefined)
             .then(() => this.startNow(payload, sender));
+        this.queued = turn.then(() => undefined, () => undefined);
+        return turn;
     }
 
     private async startNow(
@@ -95,7 +97,10 @@ export class OverlayTitleScanner {
         try {
             const writer = new SyntheticEpgWriter(await this.openDatabase());
             const covered = await writer.coveredChannelKeys(
-                candidates.map((c) => c.channelKey),
+                candidates.map((c) => ({
+                    channelKey: c.channelKey,
+                    displayName: c.displayName,
+                })),
                 new Date().toISOString(),
             );
             channels = candidates.filter((c) => !covered.has(c.channelKey));

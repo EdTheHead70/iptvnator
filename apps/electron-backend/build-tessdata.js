@@ -14,7 +14,7 @@ const { join, resolve } = require('path');
 const OUT_DIR = resolve('dist/apps/electron-backend/tessdata');
 const CANDIDATE_ROOTS = [
     process.env.IPTVNATOR_TESSDATA_SRC,
-    resolve(__dirname, '..', '.tessdata'),
+    resolve(__dirname, '..', '..', '.tessdata'),
 ].filter(Boolean);
 
 function findTraineddata() {
@@ -33,6 +33,14 @@ function findTraineddata() {
 
 const source = findTraineddata();
 if (!source) {
+    if (process.env.IPTVNATOR_REQUIRE_TESSDATA === '1') {
+        console.error(
+            '[tessdata] eng.traineddata required but not found; set ' +
+                'IPTVNATOR_TESSDATA_SRC. A release build cannot ship the ' +
+                'on-screen title scan without it.',
+        );
+        process.exit(1);
+    }
     console.warn(
         '[tessdata] eng.traineddata not found; set IPTVNATOR_TESSDATA_SRC. ' +
             'The packaged app will not be able to run on-screen title scans.',

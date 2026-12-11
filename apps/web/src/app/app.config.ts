@@ -175,8 +175,11 @@ export const appConfig: ApplicationConfig = {
             useFactory: () => {
                 const settingsStore = inject(SettingsStore);
                 return () =>
+                    // Scanning writes guide data: an opted-out global EPG
+                    // preference suspends it just like ordinary EPG activity.
                     settingsStore.getSettings().overlayTitleScanEnabled ===
-                    true;
+                        true &&
+                    settingsStore.getSettings().epgEnabled !== false;
             },
         },
         {
@@ -217,8 +220,11 @@ export const appConfig: ApplicationConfig = {
         // Starts the daily on-screen title scan after bootstrap. The
         // dynamic import keeps the scheduler (and everything only it
         // needs) out of the initial chunk; the ratchet counts those bytes.
-        provideAppInitializer(() => {
+        // Settings hydrate first: the immediate startup tick would other-
+        // wise read the pre-hydration default and skip an opted-in user.
+        provideAppInitializer(async () => {
             const injector = inject(EnvironmentInjector);
+            await inject(SettingsStore).loadSettings().catch(() => undefined);
             return import('@iptvnator/services/overlay-title').then((m) =>
                 injector.get(m.OverlayTitleScanScheduleService).start(),
             );

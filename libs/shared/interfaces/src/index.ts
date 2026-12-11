@@ -4,6 +4,7 @@ export * from './lib/xtream-history-recovery';
 export type { XtreamCategoryVisibility } from './lib/xtream-category-visibility';
 export * from './lib/channel-drm.interface';
 export * from './lib/channel.interface';
+export * from './lib/channel-epg-lookup-key.util';
 export * from './lib/channel.model';
 export * from './lib/content-metadata.interface';
 export * from './lib/dev-logger.util';

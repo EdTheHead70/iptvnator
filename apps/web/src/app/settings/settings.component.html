@@ -135,6 +135,7 @@
                         @if (overlayTitleConfiguratorOpen()) {
                             <app-overlay-title-configurator
                                 [channel]="overlayTitle.sampleChannel()"
+                                [profile]="overlayTitle.savedProfile()"
                                 [previewUrl]="overlayTitle.previewUrl()"
                                 [loadingPreview]="
                                     overlayTitle.loadingPreview()

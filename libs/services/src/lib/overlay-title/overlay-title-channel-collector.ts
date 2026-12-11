@@ -1,14 +1,17 @@
-import type { Channel } from '@iptvnator/shared/interfaces';
-import { resolveChannelEpgLookupKey } from '@iptvnator/m3u-state';
+import {
+    Channel,
+    resolveChannelEpgLookupKey,
+} from '@iptvnator/shared/interfaces';
+import { getM3uContentType } from '@iptvnator/shared/m3u-utils';
 
 /**
  * Channels that are candidates for an on-screen title scan, computed from
  * the renderer's channel list.
  *
- * Eligible are live (non-radio) channels whose EPG lookup key is non-empty
- * and whose id is not in `excludeKeys`. Whether a channel actually still
- * needs a scan (no synthetic program yet) is decided by the main process,
- * which owns the synthetic EPG data.
+ * Eligible are live (non-radio, non-VOD) channels whose EPG lookup key is
+ * non-empty and whose id is not in `excludeKeys`. Whether a channel actually
+ * still needs a scan (no synthetic program yet) is decided by the main
+ * process, which owns the synthetic EPG data.
  */
 export function collectScanCandidateChannels(
     channels: readonly Channel[],
@@ -16,6 +19,11 @@ export function collectScanCandidateChannels(
 ): Channel[] {
     return channels.filter((channel) => {
         if (`${channel.radio}` === 'true') {
+            return false;
+        }
+        // Movies and series entries have no on-screen title band; scanning
+        // them would open thousands of VOD streams for nothing.
+        if (getM3uContentType(channel) !== 'live') {
             return false;
         }
         const key = resolveChannelEpgLookupKey(channel);

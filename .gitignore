@@ -99,3 +99,6 @@ vendor/embedded-mpv/*/runtime-manifest.json
 # MemPalace per-project files (issue #185)
 mempalace.yaml
 entities.json
+
+# OCR language data (downloaded by CI / user-provided, never committed)
+.tessdata/

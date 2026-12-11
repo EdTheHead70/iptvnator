@@ -33,12 +33,19 @@ export class SettingsOverlayTitleFacade {
     readonly loadingPreview = signal(false);
     readonly reading = signal(false);
     readonly readResult = signal<string | null>(null);
+    /** The crop profile persisted by a previous configurator session. */
+    readonly savedProfile = signal<OverlayTitleProfile | null>(null);
 
     private progressUnsubscribe: (() => void) | null = null;
 
     async init(): Promise<void> {
         this.enabled.set(
             this.settingsStore.getSettings().overlayTitleScanEnabled === true
+        );
+        this.savedProfile.set(
+            (this.settingsStore.getSettings().overlayTitleProfile as
+                | OverlayTitleProfile
+                | undefined) ?? null
         );
         const subscribe = window.electron?.onOverlayTitleScanProgress;
         this.progressUnsubscribe ??=
@@ -93,6 +100,8 @@ export class SettingsOverlayTitleFacade {
     }
 
     async cancel(): Promise<void> {
+        // Stop the multi-playlist pass too, not only the current channel.
+        this.scheduler.stopScanPass();
         const cancel = window.electron?.cancelOverlayTitleScan;
         if (typeof cancel === 'function') {
             await cancel.call(window.electron);
