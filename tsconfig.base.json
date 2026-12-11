@@ -183,6 +183,12 @@
             "@iptvnator/services/clipboard-copy": [
                 "libs/services/src/lib/clipboard-copy.util.ts"
             ],
+            "@iptvnator/services/overlay-title": [
+                "libs/services/src/lib/overlay-title/index.ts"
+            ],
+            "@iptvnator/services/overlay-title-tokens": [
+                "libs/services/src/lib/overlay-title/overlay-title-tokens.ts"
+            ],
             "@iptvnator/services/tmdb-match": [
                 "libs/services/src/lib/tmdb/tmdb-match.service.ts"
             ],

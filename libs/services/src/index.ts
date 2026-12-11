@@ -40,5 +40,3 @@ export * from './lib/server-storage-status.service';
 export * from './lib/server-access-token';
 export * from './lib/server-slow-start';
 export { StreamTestResultStoreService } from './lib/stream-test-results/stream-test-result-store.service';
-
-export * from './lib/overlay-title';

@@ -2,9 +2,10 @@ import { HISTORY_PLAYLIST_BRIDGE } from '@iptvnator/services/history-events';
 import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
-    OverlayTitleScanScheduleService,
-} from '@iptvnator/services';
+    SCAN_ENABLED_CHECK,
+} from '@iptvnator/services/overlay-title-tokens';
 import { PlaylistsService } from '@iptvnator/services';
+import { SettingsStore } from './services/settings-store.service';
 import { historyPlaylistBridgeFactory } from './services/history-sync.providers';
 import { FAVORITES_PLAYLIST_BRIDGE } from '@iptvnator/services/favorites-events';
 import { favoritesPlaylistBridgeFactory } from './services/favorites-sync.providers';
@@ -22,8 +23,10 @@ import {
 } from '@angular/cdk/overlay';
 import {
     ApplicationConfig,
+    EnvironmentInjector,
     inject,
     importProvidersFrom,
+    provideAppInitializer,
     provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
@@ -159,6 +162,15 @@ export const appConfig: ApplicationConfig = {
             },
         },
         {
+            provide: SCAN_ENABLED_CHECK,
+            useFactory: () => {
+                const settingsStore = inject(SettingsStore);
+                return () =>
+                    settingsStore.getSettings().overlayTitleScanEnabled ===
+                    true;
+            },
+        },
+        {
             provide: CHANNELS_PROVIDER,
             useFactory: () => {
                 const playlists = inject(PlaylistsService);
@@ -179,6 +191,15 @@ export const appConfig: ApplicationConfig = {
             useExisting: ExternalPlaybackService,
         },
         ...providePortalPlaybackPositions(),
+        // Starts the daily on-screen title scan after bootstrap. The
+        // dynamic import keeps the scheduler (and everything only it
+        // needs) out of the initial chunk; the ratchet counts those bytes.
+        provideAppInitializer(() => {
+            const injector = inject(EnvironmentInjector);
+            return import('@iptvnator/services/overlay-title').then((m) =>
+                injector.get(m.OverlayTitleScanScheduleService).start(),
+            );
+        }),
         provideAndroidPlaybackCheckpoint(),
         {
             provide: STALKER_PLAYLIST_CONNECTION_EDITOR,

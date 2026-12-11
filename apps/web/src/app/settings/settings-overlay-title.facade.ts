@@ -6,11 +6,11 @@ import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
 import type { Channel } from '@iptvnator/shared/interfaces';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { SettingsStore } from '../services/settings-store.service';
+import { OverlayTitleScanScheduleService } from '@iptvnator/services/overlay-title';
 import {
-    OverlayTitleScanScheduleService,
     collectScanCandidateChannels,
     overlayTitleChannelKey,
-} from '@iptvnator/services';
+} from '@iptvnator/services/overlay-title';
 
 /**
  * Renderer-side state for the on-screen title scan settings section.

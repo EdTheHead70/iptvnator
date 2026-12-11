@@ -30,3 +30,17 @@ export const CHANNELS_PROVIDER = new InjectionToken<ChannelsProvider>(
         factory: () => () => Promise.resolve([]),
     },
 );
+
+/**
+ * Whether the scan is opted in. A function, not a setting snapshot: the
+ * scheduler re-checks on every tick. The shell binds it to the settings
+ * store, which is already on the initial path, so the scheduler module
+ * itself imports no settings code and stays splittable.
+ */
+export const SCAN_ENABLED_CHECK = new InjectionToken<() => boolean>(
+    'OVERLAY_TITLE_SCAN_ENABLED_CHECK',
+    {
+        providedIn: 'root',
+        factory: () => () => false,
+    },
+);
