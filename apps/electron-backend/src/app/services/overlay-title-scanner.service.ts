@@ -1,6 +1,6 @@
-import path from 'node:path';
-import { BrowserWindow, ipcMain } from 'electron';
+import { BrowserWindow } from 'electron';
 import type {
+    GrayFrame,
     OverlayTitleProfile,
 } from '@iptvnator/playback/overlay-title';
 import {
@@ -15,19 +15,21 @@ import type {
     OverlayTitleScanProgress,
 } from '@iptvnator/shared/interfaces';
 import { SYNTHETIC_PROGRAM_WINDOW_HOURS } from '@iptvnator/shared/interfaces';
-import { OverlayOcrRunner } from './overlay-ocr-runner';
+import { OverlayOcrRunner, grayFrameToPng } from './overlay-ocr-runner';
 import {
     OverlayTitleScanQueue,
     assembleTitle,
 } from './overlay-title-scan-queue';
+import {
+    openCaptureWindow,
+    requestFrames,
+} from './overlay-capture-window';
 import { SyntheticEpgWriter } from './synthetic-epg-writer';
 import type { AppDatabase } from '../database/database.types';
 
-const CHANNEL_TIMEOUT_MS = 90_000;
+
 const MAX_SCAN_ATTEMPTS = 3;
 const SCAN_PROGRESS_CHANNEL = 'OVERLAY_TITLE_SCAN_PROGRESS';
-const CAPTURE_REQUEST_CHANNEL = 'OVERLAY_CAPTURE_REQUEST';
-const CAPTURE_RESPONSE_CHANNEL = 'OVERLAY_CAPTURE_FRAMES';
 
 /**
  * Daily background scan that reads burned-in on-screen titles from channels
@@ -77,6 +79,79 @@ export class OverlayTitleScanner {
         return { started: true };
     }
 
+    /**
+     * Capture one frame for the crop configurator: returns the band under
+     * the given profile as a base64 PNG, without touching scan state. The
+     * hidden window is reused so repeated previews stay quick.
+     */
+    async previewFrame(
+        channel: OverlayTitleScanChannel,
+        profile: OverlayTitleProfile,
+    ): Promise<{ image: string; width: number; height: number }> {
+        const wasRunning = this.running;
+        const window = wasRunning ? this.window : await openCaptureWindow();
+        try {
+            const frames = await requestFrames(
+                window.webContents,
+                channel,
+                profile,
+            );
+            if (frames === 'open-failed') {
+                throw new Error('stream could not be opened');
+            }
+            const frame = frames[0];
+            const gray = toGrayFrame(frame.data, frame.width, frame.height);
+            const binarized = binarizeFrame(gray, profile.binarize);
+            return {
+                image: toBase64Png(binarized),
+                width: binarized.width,
+                height: binarized.height,
+            };
+        } finally {
+            if (!wasRunning) {
+                window.destroy();
+            }
+        }
+    }
+
+    /**
+     * Full test read for the configurator: fresh frames under the given
+     * profile, OCR and the stability vote applied, no writes.
+     */
+    async testRead(
+        channel: OverlayTitleScanChannel,
+        profile: OverlayTitleProfile,
+    ): Promise<{ title: string | null; image: string }> {
+        const wasRunning = this.running;
+        const window = wasRunning ? this.window : await openCaptureWindow();
+        try {
+            const frames = await requestFrames(window.webContents, channel, profile);
+            if (frames === 'open-failed') {
+                throw new Error('stream could not be opened');
+            }
+            const reads: string[] = [];
+            let image = '';
+            for (const frame of frames) {
+                const gray = toGrayFrame(frame.data, frame.width, frame.height);
+                const binarized = binarizeFrame(gray, profile.binarize);
+                if (!image) {
+                    image = toBase64Png(binarized);
+                }
+                const words = await this.ocr.recognize(binarized);
+                const title = assembleTitle(words, profile.filters);
+                if (title) reads.push(title);
+            }
+            return {
+                title: agreeOnTitle(reads, profile.stability.minAgree),
+                image,
+            };
+        } finally {
+            if (!wasRunning) {
+                window.destroy();
+            }
+        }
+    }
+
     private async run(
         channels: readonly OverlayTitleScanChannel[],
         payload: OverlayTitleScanPayload,
@@ -92,7 +167,7 @@ export class OverlayTitleScanner {
         const queue = new OverlayTitleScanQueue(channels, MAX_SCAN_ATTEMPTS);
         let writer: SyntheticEpgWriter | undefined;
         try {
-            this.window = await openCaptureWindow(this.profile);
+            this.window = await openCaptureWindow();
             writer = new SyntheticEpgWriter(await this.openDatabase());
             const byKey = new Map(
                 channels.map((c) => [c.channelKey, c] as const),
@@ -183,66 +258,6 @@ export class OverlayTitleScanner {
     }
 }
 
-interface CapturedFrame {
-    readonly data: Uint8ClampedArray;
-    readonly width: number;
-    readonly height: number;
-}
-
-/** Sends one capture request and collects the profile's frame band. */
-function requestFrames(
-    contents: Electron.WebContents,
-    channel: OverlayTitleScanChannel,
-    profile: OverlayTitleProfile,
-): Promise<readonly CapturedFrame[] | 'open-failed'> {
-    return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-            cleanup();
-            resolve('open-failed');
-        }, CHANNEL_TIMEOUT_MS);
-        const onFrames = (
-            _event: Electron.IpcMainEvent,
-            reply: { frames?: CapturedFrame[]; error?: string },
-        ) => {
-            cleanup();
-            if (reply.error || !reply.frames?.length) resolve('open-failed');
-            else resolve(reply.frames);
-        };
-        const cleanup = () => {
-            clearTimeout(timer);
-            ipcMain.removeListener(
-                CAPTURE_RESPONSE_CHANNEL,
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                onFrames as any,
-            );
-        };
-        ipcMain.on(CAPTURE_RESPONSE_CHANNEL, onFrames);
-        contents.send(CAPTURE_REQUEST_CHANNEL, {
-            streamUrl: channel.streamUrl,
-            userAgent: channel.userAgent ?? null,
-            referer: channel.referer ?? null,
-            origin: channel.origin ?? null,
-            profile,
-        });
-    });
-}
-
-async function openCaptureWindow(
-    profile: OverlayTitleProfile,
-): Promise<BrowserWindow> {
-    const win = new BrowserWindow({
-        show: false,
-        webPreferences: {
-            backgroundThrottling: false,
-            contextIsolation: true,
-            nodeIntegration: false,
-            sandbox: true,
-            preload: path.join(__dirname, 'overlay-capture/preload.js'),
-        },
-    });
-    await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'));
-    return win;
-}
 
 function sendProgress(
     sender: Electron.WebContents,
@@ -271,3 +286,6 @@ export function localIso(date: Date): string {
         )}`
     );
 }
+
+const toBase64Png = (frame: GrayFrame): string =>
+    `data:image/png;base64,${grayFrameToPng(frame).toString('base64')}`;
