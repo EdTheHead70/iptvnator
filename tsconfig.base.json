@@ -72,6 +72,9 @@
                 "libs/playback/data-access/src/index.ts"
             ],
             "@iptvnator/playback/util": ["libs/playback/util/src/index.ts"],
+            "@iptvnator/playback/overlay-title": [
+                "libs/playback/overlay-title/src/index.ts"
+            ],
             "@iptvnator/playlist/shared/ui": [
                 "libs/playlist/shared/ui/src/index.ts"
             ],

@@ -1,0 +1,87 @@
+import {
+    cleanTitleText,
+    isTitleWord,
+    selectTitleWords,
+} from './overlay-word-filter';
+
+const word = (text: string, confidence: number, y0: number, y1: number) => ({
+    text,
+    confidence,
+    y0,
+    y1,
+});
+
+describe('isTitleWord', () => {
+    it.each([
+        ['HEART', true],
+        ['THE', true],
+        ['40-YEAR-OLD', true],
+        ['2012', true],
+        ["O'BRIEN", true],
+        ['G00)', false],
+        ['029)', false],
+        ['——', false],
+        ['', false],
+    ])('classifies %s as %s', (text, expected) => {
+        expect(isTitleWord(text)).toBe(expected);
+    });
+});
+
+describe('selectTitleWords', () => {
+    const options = { minHeightRatio: 0.5, minConfidence: 60 };
+
+    it('keeps tall confident title words and drops the subscript year tag', () => {
+        // Broadcast year tag: shorter box and lower confidence.
+        const words = [
+            word('HEART', 96, 100, 148),
+            word('OF', 96, 100, 148),
+            word('G00)', 39, 118, 152),
+            word('THE', 96, 160, 208),
+            word('BEAST', 96, 160, 209),
+        ];
+        expect(selectTitleWords(words, options)).toEqual([
+            'HEART',
+            'OF',
+            'THE',
+            'BEAST',
+        ]);
+    });
+
+    it('keeps digit-bearing title words at full height', () => {
+        const words = [
+            word('2012', 95, 100, 148),
+            word('EXTENDED', 95, 100, 148),
+        ];
+        expect(selectTitleWords(words, options)).toEqual(['2012', 'EXTENDED']);
+    });
+
+    it('drops confident words that are too short to be title text', () => {
+        const words = [
+            word('TITLE', 95, 100, 148),
+            word('ee', 90, 130, 150),
+        ];
+        expect(selectTitleWords(words, options)).toEqual(['TITLE']);
+    });
+
+    it('returns nothing for an empty word list', () => {
+        expect(selectTitleWords([], options)).toEqual([]);
+    });
+});
+
+describe('cleanTitleText', () => {
+    it('collapses noisy OCR text into title-like tokens', () => {
+        expect(cleanTitleText('HEART OF 029) ’ | THE BEAST')).toBe(
+            'HEART OF THE BEAST',
+        );
+    });
+
+    it('keeps numeric and hyphenated words', () => {
+        expect(cleanTitleText('THE 40-YEAR-OLD VERSION 2012')).toBe(
+            'THE 40-YEAR-OLD VERSION 2012',
+        );
+    });
+
+    it('returns empty for pure debris', () => {
+        expect(cleanTitleText('—— ” ( )')).toBe('');
+    });
+});
