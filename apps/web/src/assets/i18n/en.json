@@ -431,6 +431,8 @@
             "ENABLED": "Daily scan for channels without EPG",
             "ENABLED_LABEL": "Synthesize programme data from on-screen titles",
             "DESCRIPTION": "Reads the burned-in title from channels that publish no guide data and stores a programme window in the dedicated synthetic EPG source. The scan runs in the background once per channel per day while the app is open.",
+            "GROUPS_TITLE": "Scan groups",
+            "GROUPS_HINT": "Only channels in the selected groups are scanned; leave all unchecked to scan every group.",
             "SCAN_NOW": "Scan now",
             "SCAN_NOW_TOOLTIP": "Scan every eligible channel now, regardless of the daily schedule",
             "CANCEL": "Cancel scan",

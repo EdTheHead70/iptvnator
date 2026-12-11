@@ -202,6 +202,12 @@ export interface Settings {
     overlayTitleScanEnabled?: boolean;
     /** Custom crop/pipeline profile written by the crop configurator. */
     overlayTitleProfile?: unknown;
+    /**
+     * Group scoping per playlist (playlist id → group titles). A missing
+     * entry or empty list scans every group; listed groups restrict the
+     * scan to those channel groups.
+     */
+    overlayTitleScanGroups?: Record<string, string[]>;
     epgUrl: string[];
     streamFormat: StreamFormat;
     openStreamOnDoubleClick: boolean;

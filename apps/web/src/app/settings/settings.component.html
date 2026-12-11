@@ -123,10 +123,13 @@
                             [enabled]="overlayTitle.enabled()"
                             [scanning]="overlayTitle.scanning()"
                             [progress]="overlayTitle.progress()"
+                            [groups]="overlayTitle.groups()"
+                            [selectedGroups]="overlayTitle.selectedGroups()"
                             [configuratorOpen]="overlayTitleConfiguratorOpen()"
                             (toggleScan)="overlayTitle.toggle($event)"
                             (scanNow)="overlayTitle.scanNow()"
                             (cancel)="overlayTitle.cancel()"
+                            (toggleGroup)="overlayTitle.toggleGroup($event)"
                             (configuratorOpenChange)="
                                 overlayTitleConfiguratorOpen.set($event);
                                 $event && overlayTitle.refreshSampleChannel()

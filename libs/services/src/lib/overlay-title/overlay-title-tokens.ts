@@ -32,28 +32,22 @@ export const CHANNELS_PROVIDER = new InjectionToken<ChannelsProvider>(
 );
 
 /**
- * The persisted crop/pipeline profile for scans, or null for the default.
- * The shell binds it to the settings store so the scheduler module imports
- * no settings code; the main process validates the value before use.
+ * The scan's persisted settings, read fresh on every tick: whether the scan
+ * is opted in, the validated-at-use crop profile, and the per-playlist group
+ * scoping (playlist id → group titles; an empty record or missing entry
+ * means "every group"). One token instead of three keeps the static footprint
+ * in the shell small; the shell binds it to the settings store so the
+ * scheduler module imports no settings code.
  */
-export const SCAN_PROFILE_PROVIDER = new InjectionToken<() => unknown>(
-    'OVERLAY_TITLE_SCAN_PROFILE_PROVIDER',
-    {
-        providedIn: 'root',
-        factory: () => () => null,
-    },
-);
+export interface OverlayTitleScanSettings {
+    readonly enabled: boolean;
+    readonly profile: unknown;
+    readonly groups: Record<string, string[]>;
+}
 
-/**
- * Whether the scan is opted in. A function, not a setting snapshot: the
- * scheduler re-checks on every tick. The shell binds it to the settings
- * store, which is already on the initial path, so the scheduler module
- * itself imports no settings code and stays splittable.
- */
-export const SCAN_ENABLED_CHECK = new InjectionToken<() => boolean>(
-    'OVERLAY_TITLE_SCAN_ENABLED_CHECK',
-    {
-        providedIn: 'root',
-        factory: () => () => false,
-    },
-);
+export const SCAN_SETTINGS_PROVIDER = new InjectionToken<
+    () => OverlayTitleScanSettings
+>('OVERLAY_TITLE_SCAN_SETTINGS_PROVIDER', {
+    providedIn: 'root',
+    factory: () => () => ({ enabled: false, profile: null, groups: {} }),
+});

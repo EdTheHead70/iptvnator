@@ -62,6 +62,7 @@ export const DEFAULT_SETTINGS = {
     epgEnabled: true,
     overlayTitleScanEnabled: false,
     overlayTitleProfile: null,
+    overlayTitleScanGroups: {},
     epgUrl: [],
     downloadFolder: '',
     recordingFolder: '',

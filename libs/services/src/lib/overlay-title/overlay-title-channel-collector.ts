@@ -9,13 +9,15 @@ import { getM3uContentType } from '@iptvnator/shared/m3u-utils';
  * the renderer's channel list.
  *
  * Eligible are live (non-radio, non-VOD) channels whose EPG lookup key is
- * non-empty and whose id is not in `excludeKeys`. Whether a channel actually
- * still needs a scan (no synthetic program yet) is decided by the main
- * process, which owns the synthetic EPG data.
+ * non-empty and whose id is not in `excludeKeys`. When `allowedGroups` is a
+ * non-empty set, only channels in one of those groups qualify. Whether a
+ * channel actually still needs a scan (no synthetic program yet) is decided
+ * by the main process, which owns the synthetic EPG data.
  */
 export function collectScanCandidateChannels(
     channels: readonly Channel[],
-    excludeKeys: ReadonlySet<string> = new Set()
+    excludeKeys: ReadonlySet<string> = new Set(),
+    allowedGroups?: ReadonlySet<string>
 ): Channel[] {
     return channels.filter((channel) => {
         if (`${channel.radio}` === 'true') {
@@ -24,6 +26,13 @@ export function collectScanCandidateChannels(
         // Movies and series entries have no on-screen title band; scanning
         // them would open thousands of VOD streams for nothing.
         if (getM3uContentType(channel) !== 'live') {
+            return false;
+        }
+        if (
+            allowedGroups &&
+            allowedGroups.size > 0 &&
+            !allowedGroups.has(channel.group?.title ?? '')
+        ) {
             return false;
         }
         const key = resolveChannelEpgLookupKey(channel);
