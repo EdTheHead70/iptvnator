@@ -66,6 +66,10 @@ export class SettingsSearchService {
                 epgSources ||
                 runtime.supportsEpg ||
                 runtime.supportsProviderEpg,
+            // The scanner needs the Electron bridge; browser/PWA runtimes
+            // have none of its IPC surface.
+            'overlay-title-scan':
+                typeof window.electron?.scanOverlayTitles === 'function',
             'remote-control': runtime.supportsRemoteControl,
             'android-settings': !!getAndroidSettingsControls(),
             'startup-window-mode': runtime.supportsStartupWindowMode,

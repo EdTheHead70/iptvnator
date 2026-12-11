@@ -52,7 +52,17 @@ export class OverlayOcrRunner {
 
     private async acquire() {
         if (!this.worker) {
-            this.worker = await createOcrWorker();
+            // A worker error (missing/corrupt traineddata is a supported
+            // outcome of the optional asset build) must not escape as an
+            // uncaught main-process exception: log it, drop the worker so
+            // the next call starts fresh, and let this scan fail.
+            this.worker = await createOcrWorker((error) => {
+                console.warn(
+                    'On-screen title OCR worker error:',
+                    error instanceof Error ? error.message : error,
+                );
+                void this.dispose();
+            });
         }
         // Tear down after quiet spells so idle memory drops back.
         clearTimeout(this.idleTimer);
@@ -71,13 +81,14 @@ function trainedDataDir(): string {
     return path.join(process.resourcesPath ?? app.getAppPath(), 'tessdata');
 }
 
-async function createOcrWorker() {
+async function createOcrWorker(onError: (error: unknown) => void) {
     const { createWorker } = await import('tesseract.js');
     // gzip: false — the packaged asset is the plain eng.traineddata; the
     // default looks for eng.traineddata.gz and fails on a clean install.
     return createWorker('eng', 1, {
         langPath: trainedDataDir(),
         gzip: false,
+        errorHandler: onError,
     });
 }
 

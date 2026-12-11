@@ -271,6 +271,8 @@ export class SettingsComponent
     readonly sectionNavItems = computed<SettingsSection[]>(() =>
         buildSettingsSectionNavItems({
             supportsEpg: this.form.supportsEpgDisplay,
+            supportsOverlayTitleScan:
+                typeof window.electron?.scanOverlayTitles === 'function',
             supportsRemoteControl: this.supportsRemoteControl,
             supportsServerStorage: this.supportsServerStorage,
             supportsAndroidSettings: !!this.androidSettingsControls,
@@ -407,6 +409,7 @@ export class SettingsComponent
 
     ngOnDestroy(): void {
         this.appUpdate.dispose();
+        this.overlayTitle.dispose();
         this.settingsCtx.reset();
     }
 
