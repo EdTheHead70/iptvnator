@@ -84,7 +84,6 @@ Thumbs.db
 !.claude/skills/release-notes
 !.claude/skills/stalker-portal
 !.claude/skills/xtream-electron
-!.claude/skills/issue-triage
 .codex/
 .plans
 
@@ -100,4 +99,6 @@ vendor/embedded-mpv/*/runtime-manifest.json
 # MemPalace per-project files (issue #185)
 mempalace.yaml
 entities.json
-.claude/settings.local.json
+
+# OCR language data (downloaded by CI / user-provided, never committed)
+.tessdata/

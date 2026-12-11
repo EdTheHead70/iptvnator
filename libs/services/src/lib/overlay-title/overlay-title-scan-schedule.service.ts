@@ -1,10 +1,4 @@
-import {
-    Inject,
-    Injectable,
-    NgZone,
-    OnDestroy,
-} from '@angular/core';
-import { Channel } from '@iptvnator/shared/interfaces';
+import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
 import { RuntimeCapabilitiesService } from '../runtime-capabilities.service';
 import {
     collectScanCandidateChannels,
@@ -41,23 +35,14 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     private readonly lastScanDay = new Map<string, string>();
     private intervalId: ReturnType<typeof setInterval> | null = null;
     private readonly onVisible = () => this.tick();
+    private stopped = false;
 
-    constructor(
-        private readonly zone: NgZone,
-        private readonly capabilities: RuntimeCapabilitiesService,
-        @Inject(PLAYLISTS_PROVIDER)
-        private readonly playlistsProvider: () => Promise<
-            readonly { id: string; serverUrl?: string }[]
-        >,
-        @Inject(CHANNELS_PROVIDER)
-        private readonly channelsProvider: (
-            playlistId: string
-        ) => Promise<readonly Channel[]>,
-        @Inject(SCAN_ENABLED_CHECK)
-        private readonly isEnabled: () => boolean,
-        @Inject(SCAN_PROFILE_PROVIDER)
-        private readonly profileProvider: () => unknown
-    ) {}
+    private readonly zone = inject(NgZone);
+    private readonly capabilities = inject(RuntimeCapabilitiesService);
+    private readonly playlistsProvider = inject(PLAYLISTS_PROVIDER);
+    private readonly channelsProvider = inject(CHANNELS_PROVIDER);
+    private readonly isEnabled = inject(SCAN_ENABLED_CHECK);
+    private readonly profileProvider = inject(SCAN_PROFILE_PROVIDER);
 
     ngOnDestroy(): void {
         this.stop();
@@ -68,6 +53,7 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
         if (!this.capabilities.isElectron) {
             return;
         }
+        this.stopped = false;
         this.lastScanDay.clear();
         await this.scanDuePlaylists(true);
     }
@@ -95,7 +81,16 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     }
 
     private tick(): void {
+        this.stopped = false;
         void this.scanDuePlaylists();
+    }
+
+    /**
+     * Stops the current multi-playlist pass after its in-flight channel:
+     * the user cancelled scanning, so remaining playlists must not start.
+     */
+    stopScanPass(): void {
+        this.stopped = true;
     }
 
     private async scanDuePlaylists(force = false): Promise<void> {
@@ -114,6 +109,11 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
             }
             this.lastScanDay.set(playlist.id, today);
             await this.scanPlaylist(playlist.id);
+            // The user cancelled mid-pass: leave the remaining playlists
+            // unscanned (they reschedule on the next tick instead).
+            if (this.stopped) {
+                return;
+            }
         }
     }
 

@@ -62,6 +62,7 @@ import {
     normalizeStalkerDate,
     PlaylistMeta,
     PlaylistRecentlyViewedItem,
+    SYNTHETIC_EPG_SOURCE_URL,
 } from '@iptvnator/shared/interfaces';
 import { normalizeEpgUrls } from '@iptvnator/shared/m3u-utils';
 import { AllChannelsViewComponent } from './all-channels-view/all-channels-view.component';
@@ -811,9 +812,22 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
     }
 
     private getPlaylistEpgLookupOptions():
-        { sourceUrls: string[] } | undefined {
+        | { sourceUrls: string[] }
+        | undefined {
         const sourceUrls = this.playlistEpgUrls();
-        return sourceUrls.length > 0 ? { sourceUrls } : undefined;
+        if (sourceUrls.length === 0) {
+            return undefined;
+        }
+        // A scoped lookup must also see the synthetic on-screen-title
+        // source, or channels it covers stay empty in mixed-guide
+        // playlists. Scanned programs never shadow a real guide: their
+        // self-mapping only fills gaps.
+        if (this.settingsStore.overlayTitleScanEnabled?.() === true) {
+            return {
+                sourceUrls: [...sourceUrls, SYNTHETIC_EPG_SOURCE_URL],
+            };
+        }
+        return { sourceUrls };
     }
 
     /**

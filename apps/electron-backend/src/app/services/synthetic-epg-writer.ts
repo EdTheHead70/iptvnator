@@ -1,4 +1,4 @@
-import { and, eq, gt, lt, ne, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
 import * as schema from '@iptvnator/shared/database/schema';
 import type { AppDatabase } from '../database/database.types';
 import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
@@ -155,40 +155,91 @@ export class SyntheticEpgWriter {
     }
 
     /**
-     * Channel keys that already have a synthetic program running at `nowIso`,
-     * or any guide coverage at all: an XMLTV-imported channel does not need
-     * a synthetic duplicate, so both cases skip the scan.
+     * Channels that already have guide coverage and skip the scan:
+     * a synthetic window still airing, a program from a real guide, an
+     * explicit mapping, or a guide channel matching the display name (the
+     * lookup ladder would resolve it there, so a synthetic self-mapping
+     * must not shadow it). Queries run in bounded chunks per candidate
+     * list; large guides never materialize into memory.
      */
     async coveredChannelKeys(
-        channelKeys: readonly string[],
+        channels: readonly { channelKey: string; displayName: string }[],
         nowIso: string,
     ): Promise<Set<string>> {
-        if (channelKeys.length === 0) {
+        if (channels.length === 0) {
             return new Set();
         }
-        const rows = await this.db
-            .select({ channelId: schema.epgPrograms.channelId })
-            .from(schema.epgPrograms)
-            .where(
-                or(
+        const covered = new Set<string>();
+        const CHUNK = 400;
+        for (let offset = 0; offset < channels.length; offset += CHUNK) {
+            const chunk = channels.slice(offset, offset + CHUNK);
+            const keys = chunk.map((c) => c.channelKey);
+
+            const synthetic = await this.db
+                .selectDistinct({ id: schema.epgPrograms.channelId })
+                .from(schema.epgPrograms)
+                .where(
                     and(
                         eq(
                             schema.epgPrograms.sourceUrl,
                             SYNTHETIC_EPG_SOURCE_URL,
                         ),
                         gt(schema.epgPrograms.stop, nowIso),
+                        inArray(schema.epgPrograms.channelId, keys),
                     ),
-                    ne(
-                        schema.epgPrograms.sourceUrl,
-                        SYNTHETIC_EPG_SOURCE_URL,
+                );
+            synthetic.forEach((row) => covered.add(row.id));
+
+            const guided = await this.db
+                .selectDistinct({ id: schema.epgPrograms.channelId })
+                .from(schema.epgPrograms)
+                .where(
+                    and(
+                        ne(
+                            schema.epgPrograms.sourceUrl,
+                            SYNTHETIC_EPG_SOURCE_URL,
+                        ),
+                        inArray(schema.epgPrograms.channelId, keys),
                     ),
-                ),
-            );
-        const wanted = new Set(channelKeys);
-        return new Set(
-            rows
-                .map((row) => row.channelId)
-                .filter((id) => wanted.has(id)),
-        );
+                );
+            guided.forEach((row) => covered.add(row.id));
+
+            const mapped = await this.db
+                .selectDistinct({ key: schema.epgChannelMappings.channelKey })
+                .from(schema.epgChannelMappings)
+                .where(inArray(schema.epgChannelMappings.channelKey, keys));
+            mapped.forEach((row) => covered.add(row.key));
+
+            const names = chunk
+                .map((c) => c.displayName.trim().toLowerCase())
+                .filter(Boolean);
+            if (names.length > 0) {
+                const nameMatched = await this.db
+                    .selectDistinct({ name: schema.epgChannels.displayName })
+                    .from(schema.epgChannels)
+                    .where(
+                        inArray(
+                            sql`lower(${schema.epgChannels.displayName})`,
+                            names,
+                        ),
+                    );
+                const nameSet = new Set(names);
+                for (const row of nameMatched) {
+                    if (!row.name) continue;
+                    if (nameSet.has(row.name.toLowerCase())) {
+                        // Cover by key: every candidate with this name.
+                        for (const c of chunk) {
+                            if (
+                                c.displayName.trim().toLowerCase() ===
+                                row.name.toLowerCase()
+                            ) {
+                                covered.add(c.channelKey);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return covered;
     }
 }

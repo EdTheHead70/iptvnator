@@ -230,11 +230,39 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
                 'https://guide.example.com/epg.xml'
             );
         const covered = await writer.coveredChannelKeys(
-            ['skystore18', 'xmltv-covered', 'uncovered'],
+            [
+                { channelKey: 'skystore18', displayName: 'UK: Sky Store 18 HD' },
+                { channelKey: 'xmltv-covered', displayName: 'Guide Covered' },
+                { channelKey: 'uncovered', displayName: 'Uncovered' },
+            ],
             '2026-12-11T12:00:00'
         );
         expect(covered.has('skystore18')).toBe(true);
         expect(covered.has('xmltv-covered')).toBe(true);
         expect(covered.has('uncovered')).toBe(false);
+    });
+
+    it('reports display-name guide matches as covered', async () => {
+        // The lookup ladder resolves by display name when no mapping or id
+        // match exists; a scan must not self-map over that resolution.
+        rawDb()
+            .prepare(
+                'INSERT INTO epg_channels (id, display_name, source_url) VALUES (?, ?, ?)'
+            )
+            .run(
+                'guide:by-name',
+                'UK: Sky Store Movies',
+                'https://guide.example.com/epg.xml'
+            );
+        const covered = await writer.coveredChannelKeys(
+            [
+                {
+                    channelKey: 'unmapped-name-match',
+                    displayName: 'uk: sky store movies',
+                },
+            ],
+            '2026-12-11T12:00:00'
+        );
+        expect(covered.has('unmapped-name-match')).toBe(true);
     });
 });

@@ -3,6 +3,7 @@ import {
     Component,
     computed,
     ElementRef,
+    effect,
     input,
     output,
     signal,
@@ -105,30 +106,30 @@ interface CropBox {
     `,
     styles: [
         `
-            app-overlay-title-configurator .configurator {
+            .configurator {
                 display: flex;
                 flex-direction: column;
                 gap: 8px;
             }
-            app-overlay-title-configurator .frame-wrap {
+            .frame-wrap {
                 position: relative;
                 display: inline-block;
                 max-width: 480px;
                 line-height: 0;
             }
-            app-overlay-title-configurator .frame {
+            .frame {
                 width: 100%;
                 user-select: none;
                 -webkit-user-drag: none;
             }
-            app-overlay-title-configurator .crop-box {
+            .crop-box {
                 position: absolute;
                 border: 2px solid var(--primary-color, #3f51b5);
                 background: rgba(63, 81, 181, 0.12);
                 cursor: move;
                 touch-action: none;
             }
-            app-overlay-title-configurator .crop-box .handle {
+            .crop-box .handle {
                 position: absolute;
                 right: -6px;
                 bottom: -6px;
@@ -138,20 +139,20 @@ interface CropBox {
                 background: var(--primary-color, #3f51b5);
                 cursor: nwse-resize;
             }
-            app-overlay-title-configurator .empty {
+            .empty {
                 line-height: 1.4;
                 opacity: 0.7;
             }
-            app-overlay-title-configurator .actions {
+            .actions {
                 display: flex;
                 gap: 8px;
                 flex-wrap: wrap;
             }
-            app-overlay-title-configurator .read-result {
+            .read-result {
                 margin: 0;
                 font-weight: 600;
             }
-            app-overlay-title-configurator .spinner {
+            .spinner {
                 position: absolute;
                 top: 8px;
                 left: 8px;
@@ -193,10 +194,24 @@ export class OverlayTitleConfiguratorComponent {
         stability: { grabs: 3, grabDelayMs: 2000, minAgree: 2 },
     }));
 
+    constructor() {
+        // Hydrate the rectangle from the persisted profile before the user
+        // touches anything: otherwise every open starts from the defaults
+        // and a save would silently overwrite a custom crop.
+        effect(() => {
+            const profile = this.profile();
+            if (profile && !this.hydratedFromProfile) {
+                this.hydratedFromProfile = true;
+                this.box.set({ ...profile.crop });
+            }
+        });
+    }
+
     private readonly frameWrap =
         viewChild.required<ElementRef<HTMLDivElement>>('frameWrap');
     private dragMode: 'move' | 'resize' | null = null;
     private dragStart = { x: 0, y: 0, box: null as CropBox | null };
+    private hydratedFromProfile = false;
 
     onBoxPointerDown(
         event: PointerEvent,
