@@ -1,20 +1,13 @@
-import type {
-    M3uFavoriteMutation,
-    M3uRecentlyViewedItem,
-} from '@iptvnator/shared/interfaces';
-import {
-    HOSTED_SERVER_ACCESS_CODE,
-    HOSTED_SERVER_CONTROL,
-    HOSTED_CLOUDFLARE_CONTROL,
-    HOSTED_DEVICE_CONTROL,
-} from '@iptvnator/shared/interfaces';
+import { HOSTED_SERVER_ACCESS_CODE, HOSTED_SERVER_CONTROL } from '@iptvnator/shared/interfaces';
 import { createAppMenuListener } from './app-menu-listener';
 import type {
     ElectronBridgeFavoriteReorderUpdate,
     XtreamFavoriteRemovalRef,
     XtreamBackupFavoriteItem,
     XtreamCatalogStateCondition,
-    XtreamStartupRefreshCondition,
+    StreamProbeRequestOptions,
+    OverlayTitleScanPayload,
+    OverlayTitleScanProgress,
 } from '@iptvnator/shared/interfaces';
 import type { SourceProbeContext } from '@iptvnator/shared/interfaces';
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
@@ -46,11 +39,6 @@ import {
     detachEmbeddedMpvFrameView,
 } from './embedded-mpv-frame-pump';
 import {
-    EMBEDDED_MPV_NATIVE_HIDDEN_RENDER_PAUSE_KILL_SWITCH_KEY,
-    trackFrameVisibility,
-    untrackFrameVisibility,
-} from './embedded-mpv-frame-visibility';
-import {
     createPreloadPerformanceCapture,
     toPreloadPerformanceTargetMethod,
 } from './preload-performance-capture';
@@ -69,7 +57,6 @@ import type {
     EmbeddedMpvBounds,
     EmbeddedMpvRecordingStartOptions,
     EmbeddedMpvSubtitleStyle,
-    PlayerPictureAdjustments,
     EmbeddedMpvSession,
     EmbeddedMpvSupport,
     ElectronBridgeApi,
@@ -87,8 +74,6 @@ import type {
     ElectronBridgePlaylistInput,
     ElectronBridgePlaylistOpenRequest,
     ElectronBridgePlaylistUpsertInput,
-    ElectronBridgeRecentItemsBatchItem,
-    ElectronBridgeXtreamDeferredLiveHistory,
     ElectronBridgeRemoteControlCommand,
     ElectronBridgeRemoteControlStatus,
     ElectronBridgeTrustOptions,
@@ -341,20 +326,15 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('DB_ACTIVITY_LOCAL', request),
     sourceSyncRequest: (request) =>
         ipcRenderer.invoke(SOURCE_SYNC_REQUEST, request),
-    hostedCloudflareControl: (command) =>
-        ipcRenderer.invoke(HOSTED_CLOUDFLARE_CONTROL, command),
-    hostedServerControl: (command) =>
-        ipcRenderer.invoke(HOSTED_SERVER_CONTROL, command),
+    hostedServerControl: (command) => ipcRenderer.invoke(HOSTED_SERVER_CONTROL, command),
     hostedServerAccessCode: () => ipcRenderer.invoke(HOSTED_SERVER_ACCESS_CODE),
-    hostedDeviceControl: (command) =>
-        ipcRenderer.invoke(HOSTED_DEVICE_CONTROL, command),
-    sourceSyncConfigure: (url, token, restart, savedInstanceIdOrHosted) =>
+    sourceSyncConfigure: (url, token, restart, savedInstanceId) =>
         ipcRenderer.invoke(
             SOURCE_SYNC_CONFIGURE,
             url,
             token,
             restart,
-            savedInstanceIdOrHosted
+            savedInstanceId
         ),
     sourceSyncDisconnect: () => ipcRenderer.invoke(SOURCE_SYNC_DISCONNECT),
     sourceSyncForget: () => ipcRenderer.invoke(SOURCE_SYNC_FORGET),
@@ -483,7 +463,6 @@ const electronApi: ElectronBridgeApi = {
     },
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
     platform: process.platform,
-    xtreamStartupRefreshVersion: 1,
     getAppUpdateStatus: () => ipcRenderer.invoke(APP_UPDATE_GET_STATUS),
     checkForAppUpdate: () => ipcRenderer.invoke(APP_UPDATE_CHECK),
     downloadAppUpdate: () => ipcRenderer.invoke(APP_UPDATE_DOWNLOAD),
@@ -589,8 +568,7 @@ const electronApi: ElectronBridgeApi = {
             authorization?: string | null;
             cookie?: string | null;
         } | null,
-        origin?: string | null,
-        release?: boolean
+        origin?: string | null
     ) =>
         ipcRenderer.invoke(
             'set-user-agent',
@@ -598,8 +576,7 @@ const electronApi: ElectronBridgeApi = {
             referer,
             scopeUrl,
             credentials,
-            origin,
-            ...(release === true ? [true] : [])
+            origin
         ),
     openInMpv: (
         url: string,
@@ -611,8 +588,7 @@ const electronApi: ElectronBridgeApi = {
         contentInfo?: PlayerContentInfo,
         startTime?: number,
         headers?: Record<string, string>,
-        launchId?: string,
-        requestId?: string
+        launchId?: string
     ): Promise<ExternalPlayerSession> =>
         ipcRenderer.invoke(
             'OPEN_MPV_PLAYER',
@@ -625,8 +601,7 @@ const electronApi: ElectronBridgeApi = {
             contentInfo,
             startTime,
             headers,
-            launchId,
-            requestId
+            launchId
         ),
     openInVlc: (
         url: string,
@@ -638,8 +613,7 @@ const electronApi: ElectronBridgeApi = {
         contentInfo?: PlayerContentInfo,
         startTime?: number,
         headers?: Record<string, string>,
-        launchId?: string,
-        requestId?: string
+        launchId?: string
     ): Promise<ExternalPlayerSession> =>
         ipcRenderer.invoke(
             'OPEN_VLC_PLAYER',
@@ -652,8 +626,7 @@ const electronApi: ElectronBridgeApi = {
             contentInfo,
             startTime,
             headers,
-            launchId,
-            requestId
+            launchId
         ),
     closeExternalPlayerSession: (sessionId: string, exact?: boolean) =>
         ipcRenderer.invoke(
@@ -661,8 +634,6 @@ const electronApi: ElectronBridgeApi = {
             sessionId,
             ...(exact ? [true] : [])
         ),
-    listExternalPlayerSessions: (): Promise<ExternalPlayerSession[]> =>
-        ipcRenderer.invoke('LIST_EXTERNAL_PLAYER_SESSIONS'),
     getEmbeddedMpvSupport: (): Promise<EmbeddedMpvSupport> =>
         ipcRenderer.invoke('EMBEDDED_MPV_SUPPORT'),
     prepareEmbeddedMpv: (): Promise<EmbeddedMpvSupport> =>
@@ -671,27 +642,15 @@ const electronApi: ElectronBridgeApi = {
         bounds: EmbeddedMpvBounds,
         title?: string,
         initialVolume?: number,
-        subtitlesOff?: boolean,
-        picture?: PlayerPictureAdjustments
+        subtitlesOff?: boolean
     ): Promise<EmbeddedMpvSession> =>
-        ipcRenderer
-            .invoke(
-                'EMBEDDED_MPV_CREATE_SESSION',
-                bounds,
-                title,
-                initialVolume,
-                subtitlesOff,
-                picture
-            )
-            .then((session: EmbeddedMpvSession) => {
-                // The native view draws into the window even while it is
-                // hidden; a frame-copy pump re-tracks the session on attach.
-                trackFrameVisibility(
-                    session.id,
-                    EMBEDDED_MPV_NATIVE_HIDDEN_RENDER_PAUSE_KILL_SWITCH_KEY
-                );
-                return session;
-            }),
+        ipcRenderer.invoke(
+            'EMBEDDED_MPV_CREATE_SESSION',
+            bounds,
+            title,
+            initialVolume,
+            subtitlesOff
+        ),
     loadEmbeddedMpvPlayback: (
         sessionId: string,
         playback: ResolvedPortalPlayback
@@ -762,19 +721,6 @@ const electronApi: ElectronBridgeApi = {
         speed: number
     ): Promise<EmbeddedMpvSession | null> =>
         ipcRenderer.invoke('EMBEDDED_MPV_SET_SPEED', sessionId, speed),
-    setEmbeddedMpvPictureAdjustments: (
-        sessionId: string,
-        values: PlayerPictureAdjustments
-    ): Promise<EmbeddedMpvSession | null> =>
-        ipcRenderer.invoke(
-            'EMBEDDED_MPV_SET_PICTURE_ADJUSTMENTS',
-            sessionId,
-            values
-        ),
-    setEmbeddedMpvVideoFit: (
-        sessionId: string,
-        mode: 'original' | 'crop' | 'stretch'
-    ) => ipcRenderer.invoke('EMBEDDED_MPV_SET_VIDEO_FIT', sessionId, mode),
     setEmbeddedMpvAspect: (
         sessionId: string,
         aspect: string
@@ -795,10 +741,8 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('EMBEDDED_MPV_SELECT_RECORDING_FOLDER'),
     disposeEmbeddedMpvSession: (
         sessionId: string
-    ): Promise<EmbeddedMpvSession | null> => {
-        untrackFrameVisibility(sessionId);
-        return ipcRenderer.invoke('EMBEDDED_MPV_DISPOSE_SESSION', sessionId);
-    },
+    ): Promise<EmbeddedMpvSession | null> =>
+        ipcRenderer.invoke('EMBEDDED_MPV_DISPOSE_SESSION', sessionId),
     attachEmbeddedMpvFrameView: (sessionId: string): Promise<boolean> =>
         attachEmbeddedMpvFrameView(sessionId),
     detachEmbeddedMpvFrameView: (sessionId?: string): void =>
@@ -835,11 +779,6 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('EPG_GET_PROGRAM_COVERAGE', window),
     forceFetchEpg: (url: string, options?: ElectronBridgeTrustOptions) =>
         ipcRenderer.invoke('EPG_FORCE_FETCH', { url, options }),
-    cancelEpgFetch: (url: string, importId?: number) =>
-        ipcRenderer.invoke(
-            'EPG_CANCEL_FETCH',
-            importId === undefined ? { url } : { url, importId }
-        ),
     openEpgFileDialog: () => ipcRenderer.invoke('EPG_OPEN_FILE_DIALOG'),
     clearEpgData: () => ipcRenderer.invoke('EPG_CLEAR_ALL'),
     reconcileEpgSources: (urls: string[], epgEnabled?: boolean) =>
@@ -851,8 +790,8 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('EPG_CLEAR_SOURCE', { sourceUrl }),
     checkEpgFreshness: (urls: string[], maxAgeHours?: number) =>
         ipcRenderer.invoke('EPG_CHECK_FRESHNESS', { urls, maxAgeHours }),
-    searchEpgPrograms: (searchTerm: string, limit?: number) =>
-        ipcRenderer.invoke('DB_SEARCH_EPG_PROGRAMS', searchTerm, limit),
+    searchEpgPrograms: (searchTerm: string, limit?: number, fromMs?: number) =>
+        ipcRenderer.invoke('EPG_DB_SEARCH_PROGRAMS', searchTerm, limit, fromMs),
     getEpgMapping: (channelKey: string) =>
         ipcRenderer.invoke('EPG_MAPPING_GET', { channelKey }),
     getEpgMappingsBatch: (channelKeys: string[]) =>
@@ -913,10 +852,34 @@ const electronApi: ElectronBridgeApi = {
     probeStreamUrl: (
         url: string,
         method?: 'GET' | 'HEAD',
-        headers?: StreamProbeHeaders
-    ) => ipcRenderer.invoke('STREAM_PROBE_URL', { url, method, ...headers }),
-    sniffStreamUrl: (url: string, headers?: StreamProbeHeaders) =>
-        ipcRenderer.invoke('STREAM_SNIFF_URL', { url, ...headers }),
+        headers?: StreamProbeHeaders,
+        options?: StreamProbeRequestOptions
+    ) =>
+        ipcRenderer.invoke('STREAM_PROBE_URL', {
+            url,
+            method,
+            ...headers,
+            ...options,
+        }),
+    scanOverlayTitles: (payload: OverlayTitleScanPayload) =>
+        ipcRenderer.invoke('OVERLAY_TITLE_SCAN_START', payload),
+    cancelOverlayTitleScan: () =>
+        ipcRenderer.invoke('OVERLAY_TITLE_SCAN_CANCEL'),
+    onOverlayTitleScanProgress: (
+        callback: (progress: OverlayTitleScanProgress) => void
+    ) => {
+        const listener = (
+            _event: Electron.IpcRendererEvent,
+            progress: OverlayTitleScanProgress
+        ) => callback(progress);
+        ipcRenderer.on('OVERLAY_TITLE_SCAN_PROGRESS', listener);
+        return () => {
+            ipcRenderer.removeListener(
+                'OVERLAY_TITLE_SCAN_PROGRESS',
+                listener
+            );
+        };
+    },
     refreshPlaylist: (payload: PlaylistRefreshPayload) =>
         ipcRenderer.invoke('PLAYLIST:REFRESH', payload),
     cancelPlaylistRefresh: (operationId: string) =>
@@ -937,20 +900,6 @@ const electronApi: ElectronBridgeApi = {
             connection,
             serverTimezone
         ),
-    compactM3uFavoritesEnabled:
-        process.env['IPTVNATOR_DISABLE_COMPACT_M3U_FAVORITES'] !== '1',
-    dbMutateM3uFavorites: (playlistId: string, mutation: M3uFavoriteMutation) =>
-        ipcRenderer.invoke('DB_MUTATE_M3U_FAVORITES', playlistId, mutation),
-    compactM3uHistoryEnabled:
-        process.env['IPTVNATOR_DISABLE_COMPACT_M3U_HISTORY'] !== '1',
-    dbTouchM3uHistory: (playlistId: string, item: M3uRecentlyViewedItem) =>
-        ipcRenderer.invoke('DB_TOUCH_M3U_HISTORY', playlistId, item),
-    compactM3uMetadataEnabled:
-        process.env['IPTVNATOR_DISABLE_COMPACT_M3U_METADATA'] !== '1',
-    dbGetM3uDocumentMeta: (playlistId: string) =>
-        ipcRenderer.invoke('DB_GET_M3U_DOCUMENT_META', playlistId),
-    dbSaveM3uDocumentMeta: (playlist: Playlist) =>
-        ipcRenderer.invoke('DB_SAVE_M3U_DOCUMENT_META', playlist),
     dbUpsertAppPlaylist: (playlist: Playlist, _operationId?: string) =>
         ipcRenderer.invoke('DB_UPSERT_APP_PLAYLIST', playlist),
     dbMigrateAppPlaylists: (playlists: Playlist[]) =>
@@ -968,31 +917,20 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('DB_GET_APP_PLAYLIST_FAVORITE_CHANNELS', playlistId),
     dbUpdatePlaylist: (
         playlistId: string,
-        updates: Partial<Playlist> | ElectronBridgePlaylistInput,
-        condition?: XtreamStartupRefreshCondition
-    ) =>
-        ipcRenderer.invoke(
-            'DB_UPDATE_PLAYLIST',
-            playlistId,
-            updates,
-            ...(condition === undefined ? [] : [condition])
-        ),
+        updates: Partial<Playlist> | ElectronBridgePlaylistInput
+    ) => ipcRenderer.invoke('DB_UPDATE_PLAYLIST', playlistId, updates),
     dbDeletePlaylist: (playlistId: string, operationId?: string) =>
         ipcRenderer.invoke('DB_DELETE_PLAYLIST', playlistId, operationId),
     dbDeleteXtreamContent: (
         playlistId: string,
         operationId?: string,
-        contentTypes?: import('@iptvnator/shared/interfaces').XtreamContentType[],
-        startupCondition?: XtreamStartupRefreshCondition
+        contentTypes?: import('@iptvnator/shared/interfaces').XtreamContentType[]
     ) =>
         ipcRenderer.invoke(
             'DB_DELETE_XTREAM_CONTENT',
             playlistId,
             operationId,
-            ...(contentTypes === undefined && startupCondition === undefined
-                ? []
-                : [contentTypes]),
-            ...(startupCondition === undefined ? [] : [startupCondition])
+            ...(contentTypes === undefined ? [] : [contentTypes])
         ),
     dbRestoreXtreamFavorites: (
         playlistId: string,
@@ -1027,8 +965,7 @@ const electronApi: ElectronBridgeApi = {
         categories: XtreamCategory[],
         type: string,
         hiddenCategoryXtreamIds?: number[],
-        lockedCategoryXtreamIds?: number[],
-        retainedCategoryIds?: [number, number][]
+        lockedCategoryXtreamIds?: number[]
     ) =>
         ipcRenderer.invoke(
             'DB_SAVE_CATEGORIES',
@@ -1036,8 +973,7 @@ const electronApi: ElectronBridgeApi = {
             categories,
             type,
             hiddenCategoryXtreamIds,
-            lockedCategoryXtreamIds,
-            ...(retainedCategoryIds ? ([retainedCategoryIds] as const) : [])
+            lockedCategoryXtreamIds
         ),
     dbGetAllCategories: (playlistId: string, type: string) =>
         ipcRenderer.invoke('DB_GET_ALL_CATEGORIES', playlistId, type),
@@ -1174,49 +1110,41 @@ const electronApi: ElectronBridgeApi = {
     dbAddRecentItem: (
         contentId: number,
         playlistId: string,
-        backdropUrl?: string,
-        viewedAt?: string
+        backdropUrl?: string
     ) =>
         ipcRenderer.invoke(
             'DB_ADD_RECENT_ITEM',
             contentId,
             playlistId,
-            backdropUrl,
-            ...(viewedAt === undefined ? [] : [viewedAt])
+            backdropUrl
         ),
-    dbDeferXtreamLiveHistory: (
-        playlistId: string,
-        item: ElectronBridgeXtreamDeferredLiveHistory
-    ) => ipcRenderer.invoke('DB_ADD_RECENT_ITEM', item, playlistId),
     dbClearPlaylistRecentItems: (playlistId: string) =>
         ipcRenderer.invoke('DB_CLEAR_PLAYLIST_RECENT_ITEMS', playlistId),
     dbRemoveRecentItem: (contentId: number, playlistId: string) =>
         ipcRenderer.invoke('DB_REMOVE_RECENT_ITEM', contentId, playlistId),
-    dbRemoveRecentItemsBatch: (items: ElectronBridgeRecentItemsBatchItem[]) =>
-        ipcRenderer.invoke('DB_REMOVE_RECENT_ITEMS_BATCH', items),
+    dbRemoveRecentItemsBatch: (
+        items: { contentId: number; playlistId: string }[]
+    ) => ipcRenderer.invoke('DB_REMOVE_RECENT_ITEMS_BATCH', items),
     dbGetContentByXtreamId: (
         xtreamId: number,
         playlistId: string,
         contentType?: 'live' | 'movie' | 'series',
         identity?: ContentMetadataPatch,
         categoryId?: number,
-        excludeLocked?: boolean,
-        fallbackToUniqueCategory?: boolean
+        excludeLocked?: boolean
     ) =>
         ipcRenderer.invoke(
             'DB_GET_CONTENT_BY_XTREAM_ID',
             xtreamId,
             playlistId,
             contentType,
-            ...(fallbackToUniqueCategory
-                ? [identity, categoryId, excludeLocked, true]
-                : excludeLocked
-                  ? [identity, categoryId, true]
-                  : categoryId !== undefined
-                    ? [identity, categoryId]
-                    : identity
-                      ? [identity]
-                      : [])
+            ...(excludeLocked
+                ? [identity, categoryId, true]
+                : categoryId !== undefined
+                  ? [identity, categoryId]
+                  : identity
+                    ? [identity]
+                    : [])
         ),
     dbSetContentMetadataIfMissing: (
         contentId: number,
@@ -1261,13 +1189,6 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('DB_SET_TMDB_METADATA', entry),
     dbGetTmdbCacheStats: () => ipcRenderer.invoke('DB_GET_TMDB_CACHE_STATS'),
     dbClearTmdbMetadata: () => ipcRenderer.invoke('DB_CLEAR_TMDB_METADATA'),
-    storageGetUsage: () => ipcRenderer.invoke('STORAGE_GET_USAGE'),
-    storageCompactDatabase: () =>
-        ipcRenderer.invoke('STORAGE_COMPACT_DATABASE'),
-    storageClearImageCache: () =>
-        ipcRenderer.invoke('STORAGE_CLEAR_IMAGE_CACHE'),
-    storageRevealDataDirectory: () =>
-        ipcRenderer.invoke('STORAGE_REVEAL_DATA_DIRECTORY'),
     dbMatchTitles: (titles: string[]) =>
         ipcRenderer.invoke('DB_MATCH_TITLES', titles),
     // VOD multi-source
@@ -1386,8 +1307,6 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('DOWNLOADS_REDOWNLOAD_MISSING', downloadId),
     downloadsRemove: (downloadId: number) =>
         ipcRenderer.invoke('DOWNLOADS_REMOVE', downloadId),
-    downloadsDeleteWithFile: (downloadId: number) =>
-        ipcRenderer.invoke('DOWNLOADS_DELETE_WITH_FILE', downloadId),
     downloadsGetList: (playlistId?: string) =>
         ipcRenderer.invoke('DOWNLOADS_GET_LIST', playlistId),
     downloadsGet: (downloadId: number) =>
