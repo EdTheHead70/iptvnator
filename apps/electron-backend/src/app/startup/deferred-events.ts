@@ -38,6 +38,7 @@ import SharedEvents from '../events/shared.events';
 import StalkerEvents from '../events/stalker.events';
 import XtreamEvents from '../events/xtream.events';
 import { registerStreamProbeHandlers } from '../events/stream-probe';
+import { registerOverlayTitleEvents } from '../events/overlay-title.events';
 import { registerConnectivityGuardHandlers } from '../events/connectivity-guard.events';
 import { AppUpdateService } from '../services/app-update.service';
 import {
@@ -93,6 +94,7 @@ export function bootstrapDeferredEvents(
     registerStreamProbeHandlers();
     registerM3uSourceProbe();
     registerSourceProbeCancellation();
+    registerOverlayTitleEvents();
     registerConnectivityGuardHandlers();
     registerSourceSyncEvents(async () => {
         await stopHostedServerForRestart();

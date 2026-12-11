@@ -1,5 +1,9 @@
 import type { HostedServerCommand, HostedServerStatus } from './hosted-server.interface';
 import type { StreamProbeRequestOptions } from './stream-testing-settings';
+import type {
+    OverlayTitleScanPayload,
+    OverlayTitleScanProgress,
+} from './overlay-title-scan.model';
 export type ElectronBridgeAppMenuAction = 'settings' | 'check-for-updates';
 import type { AppUpdateChannel } from './app-update-channel.util';
 import type { SourceProbeContext, SourceHealthResult } from './source-health';
@@ -1058,6 +1062,14 @@ export interface ElectronBridgeApi {
         headers?: StreamProbeHeaders,
         options?: StreamProbeRequestOptions
     ) => Promise<ElectronBridgeXtreamProbeResult>;
+    /** On-screen title scan: invisible capture window in the main process. */
+    scanOverlayTitles: (
+        payload: OverlayTitleScanPayload
+    ) => Promise<{ started: boolean; reason?: string }>;
+    cancelOverlayTitleScan: () => Promise<ElectronBridgeResult>;
+    onOverlayTitleScanProgress: (
+        callback: (progress: OverlayTitleScanProgress) => void
+    ) => () => void;
     refreshPlaylist: (
         payload: PlaylistRefreshPayload
     ) => Promise<Playlist | PlaylistRefreshCancelledResult>;

@@ -6,6 +6,8 @@ import type {
     XtreamBackupFavoriteItem,
     XtreamCatalogStateCondition,
     StreamProbeRequestOptions,
+    OverlayTitleScanPayload,
+    OverlayTitleScanProgress,
 } from '@iptvnator/shared/interfaces';
 import type { SourceProbeContext } from '@iptvnator/shared/interfaces';
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron';
@@ -859,6 +861,25 @@ const electronApi: ElectronBridgeApi = {
             ...headers,
             ...options,
         }),
+    scanOverlayTitles: (payload: OverlayTitleScanPayload) =>
+        ipcRenderer.invoke('OVERLAY_TITLE_SCAN_START', payload),
+    cancelOverlayTitleScan: () =>
+        ipcRenderer.invoke('OVERLAY_TITLE_SCAN_CANCEL'),
+    onOverlayTitleScanProgress: (
+        callback: (progress: OverlayTitleScanProgress) => void
+    ) => {
+        const listener = (
+            _event: Electron.IpcRendererEvent,
+            progress: OverlayTitleScanProgress
+        ) => callback(progress);
+        ipcRenderer.on('OVERLAY_TITLE_SCAN_PROGRESS', listener);
+        return () => {
+            ipcRenderer.removeListener(
+                'OVERLAY_TITLE_SCAN_PROGRESS',
+                listener
+            );
+        };
+    },
     refreshPlaylist: (payload: PlaylistRefreshPayload) =>
         ipcRenderer.invoke('PLAYLIST:REFRESH', payload),
     cancelPlaylistRefresh: (operationId: string) =>
