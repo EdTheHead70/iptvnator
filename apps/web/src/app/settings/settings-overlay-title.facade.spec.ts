@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 import { SettingsOverlayTitleFacade } from './settings-overlay-title.facade';
 import { SettingsStore } from '../services/settings-store.service';
-import { OverlayTitleScanScheduleService } from '@iptvnator/services';
+import { OverlayTitleScanScheduleService } from '@iptvnator/services/overlay-title';
 
 describe('SettingsOverlayTitleFacade', () => {
     let updateSettings: jest.Mock;

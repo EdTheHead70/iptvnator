@@ -3,11 +3,9 @@ import {
     Injectable,
     NgZone,
     OnDestroy,
-    inject,
 } from '@angular/core';
 import { Channel } from '@iptvnator/shared/interfaces';
 import { RuntimeCapabilitiesService } from '../runtime-capabilities.service';
-import { SettingsStore } from '../settings-store.service';
 import {
     collectScanCandidateChannels,
     overlayTitleChannelKey,
@@ -15,7 +13,8 @@ import {
 import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
-} from './overlay-title-playlist.provider';
+    SCAN_ENABLED_CHECK,
+} from './overlay-title-tokens';
 
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
@@ -38,7 +37,6 @@ export function localDayKey(date: Date): string {
  */
 @Injectable({ providedIn: 'root' })
 export class OverlayTitleScanScheduleService implements OnDestroy {
-    private readonly settingsStore = inject(SettingsStore);
     private readonly lastScanDay = new Map<string, string>();
     private intervalId: ReturnType<typeof setInterval> | null = null;
     private readonly onVisible = () => this.tick();
@@ -53,7 +51,9 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
         @Inject(CHANNELS_PROVIDER)
         private readonly channelsProvider: (
             playlistId: string
-        ) => Promise<readonly Channel[]>
+        ) => Promise<readonly Channel[]>,
+        @Inject(SCAN_ENABLED_CHECK)
+        private readonly isEnabled: () => boolean
     ) {}
 
     ngOnDestroy(): void {
@@ -98,9 +98,7 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     private async scanDuePlaylists(force = false): Promise<void> {
         if (
             !this.capabilities.isElectron ||
-            (!force &&
-                this.settingsStore.getSettings().overlayTitleScanEnabled !==
-                    true)
+            (!force && !this.isEnabled())
         ) {
             return;
         }
