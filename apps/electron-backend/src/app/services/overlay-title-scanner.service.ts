@@ -195,7 +195,6 @@ function requestFrames(
     channel: OverlayTitleScanChannel,
     profile: OverlayTitleProfile,
 ): Promise<readonly CapturedFrame[] | 'open-failed'> {
-    void profile;
     return new Promise((resolve) => {
         const timer = setTimeout(() => {
             cleanup();
@@ -223,6 +222,7 @@ function requestFrames(
             userAgent: channel.userAgent ?? null,
             referer: channel.referer ?? null,
             origin: channel.origin ?? null,
+            profile,
         });
     });
 }
@@ -240,9 +240,7 @@ async function openCaptureWindow(
             preload: path.join(__dirname, 'overlay-capture/preload.js'),
         },
     });
-    await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'), {
-        search: `?profile=${encodeURIComponent(JSON.stringify(profile))}`,
-    });
+    await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'));
     return win;
 }
 
