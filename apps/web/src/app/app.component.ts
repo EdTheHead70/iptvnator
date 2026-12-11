@@ -8,6 +8,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { LazySnackBar } from '@iptvnator/services/lazy-snack-bar';
+import { OverlayTitleScanScheduleService } from '@iptvnator/services';
 import { Router, RouterOutlet } from '@angular/router';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
@@ -102,6 +103,9 @@ export class AppComponent implements OnInit {
     private settingsService = inject(SettingsService);
     private settingsStore = inject(SettingsStore);
     private readonly epgSources = inject(EpgSourceSettingsService);
+    private readonly overlayTitleScheduler = inject(
+        OverlayTitleScanScheduleService
+    );
     private playbackKeepAwake = inject(PlaybackKeepAwakeService);
     private readonly parentalLock = inject(ParentalLockService);
     private readonly parentalLockEnforcement = inject(
@@ -172,6 +176,7 @@ export class AppComponent implements OnInit {
         this.store.dispatch(PlaylistActions.loadPlaylists());
         this.translate.setDefaultLang(this.DEFAULT_LANG);
 
+        this.overlayTitleScheduler.start();
         this.initSettings();
         this.triggerAutoUpdatePlaylists();
     }

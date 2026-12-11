@@ -3,10 +3,15 @@ import {
     Injectable,
     NgZone,
     OnDestroy,
+    inject,
 } from '@angular/core';
 import { Channel } from '@iptvnator/shared/interfaces';
 import { RuntimeCapabilitiesService } from '../runtime-capabilities.service';
-import { OverlayTitleChannelCollector } from './overlay-title-channel-collector';
+import { SettingsStore } from '../settings-store.service';
+import {
+    collectScanCandidateChannels,
+    overlayTitleChannelKey,
+} from './overlay-title-channel-collector';
 import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
@@ -22,26 +27,18 @@ export function localDayKey(date: Date): string {
     return `${year}-${month}-${day}`;
 }
 
-/** EPG lookup key the scanner writes for a channel. */
-export function channelKeyOf(channel: Channel): string {
-    return (
-        channel.tvg?.id?.trim() ||
-        channel.tvg?.name?.trim() ||
-        channel.name?.trim() ||
-        ''
-    );
-}
-
 /**
  * Once-per-day scheduler for the no-EPG channel scan.
  *
  * A scan fires on startup, on resume from sleep, and at the daily interval
  * while the app stays open. Each playlist is scanned at most once per
- * calendar day. Gated behind the Electron runtime; the web/PWA runtime is
- * scheduled later, from an open tab.
+ * calendar day. Gated behind the Electron runtime and the settings opt-in;
+ * the main process decides which channels still need a scan (it owns the
+ * synthetic EPG data), so the renderer sends every live channel candidate.
  */
 @Injectable({ providedIn: 'root' })
 export class OverlayTitleScanScheduleService implements OnDestroy {
+    private readonly settingsStore = inject(SettingsStore);
     private readonly lastScanDay = new Map<string, string>();
     private intervalId: ReturnType<typeof setInterval> | null = null;
     private readonly onVisible = () => this.tick();
@@ -49,7 +46,6 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     constructor(
         private readonly zone: NgZone,
         private readonly capabilities: RuntimeCapabilitiesService,
-        private readonly collector: OverlayTitleChannelCollector,
         @Inject(PLAYLISTS_PROVIDER)
         private readonly playlistsProvider: () => Promise<
             readonly { id: string; serverUrl?: string }[]
@@ -62,6 +58,15 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
 
     ngOnDestroy(): void {
         this.stop();
+    }
+
+    /** Runs a scan over every playlist immediately, ignoring the day gate. */
+    async runNow(): Promise<void> {
+        if (!this.capabilities.isElectron) {
+            return;
+        }
+        this.lastScanDay.clear();
+        await this.scanDuePlaylists(true);
     }
 
     start(): void {
@@ -90,8 +95,13 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
         void this.scanDuePlaylists();
     }
 
-    private async scanDuePlaylists(): Promise<void> {
-        if (!this.capabilities.isElectron) {
+    private async scanDuePlaylists(force = false): Promise<void> {
+        if (
+            !this.capabilities.isElectron ||
+            (!force &&
+                this.settingsStore.getSettings().overlayTitleScanEnabled !==
+                    true)
+        ) {
             return;
         }
         const playlists = await this.playlistsProvider();
@@ -107,14 +117,15 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
     }
 
     private async scanPlaylist(playlistId: string): Promise<void> {
-        const allChannels = await this.channelsProvider(playlistId);
-        const channels = this.collector.collectChannelsWithoutEpg(allChannels);
+        const channels = collectScanCandidateChannels(
+            await this.channelsProvider(playlistId)
+        );
         if (channels.length === 0) {
             return;
         }
-        const payload = {
+        await window.electron.scanOverlayTitles({
             channels: channels.map((channel) => ({
-                channelKey: channelKeyOf(channel),
+                channelKey: overlayTitleChannelKey(channel),
                 displayName: channel.name,
                 streamUrl: channel.url,
                 userAgent: channel.http?.['user-agent'] ?? null,
@@ -122,7 +133,6 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
                 origin: channel.http?.origin ?? null,
             })),
             playlistId,
-        };
-        await window.electron.scanOverlayTitles(payload);
+        });
     }
 }

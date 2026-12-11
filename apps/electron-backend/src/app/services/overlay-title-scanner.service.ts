@@ -66,9 +66,24 @@ export class OverlayTitleScanner {
         if (this.running) {
             return { started: false, reason: 'scan-already-running' };
         }
-        const channels = payload.channels.filter(
+        const candidates = payload.channels.filter(
             (c) => c.channelKey && c.streamUrl,
         );
+        // Channels whose synthetic window still holds are skipped: the
+        // stored title stays correct for the day, so re-reading the stream
+        // would only burn bandwidth. A database failure scans everything —
+        // writeTitle then refreshes the rows it touches.
+        let channels = candidates;
+        try {
+            const writer = new SyntheticEpgWriter(await this.openDatabase());
+            const covered = await writer.coveredChannelKeys(
+                candidates.map((c) => c.channelKey),
+                new Date().toISOString(),
+            );
+            channels = candidates.filter((c) => !covered.has(c.channelKey));
+        } catch {
+            channels = candidates;
+        }
         if (channels.length === 0) {
             return { started: false, reason: 'no-channels' };
         }

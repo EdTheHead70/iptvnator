@@ -51,6 +51,9 @@ import { SettingsDashboardSectionComponent } from './settings-dashboard-section.
 import { SettingsEmbeddedMpvFacade } from './settings-embedded-mpv.facade';
 import { SettingsEpgFacade } from './settings-epg.facade';
 import { SettingsEpgSectionComponent } from './settings-epg-section.component';
+import { SettingsOverlayTitleFacade } from './settings-overlay-title.facade';
+import { SettingsOverlayTitleSectionComponent } from './settings-overlay-title-section.component';
+import { OverlayTitleConfiguratorComponent } from './settings-overlay-title-configurator.component';
 import {
     SettingsFormFacade,
     SettingsRuntimeUpdateError,
@@ -117,6 +120,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsEpgSectionComponent,
         SettingsGeneralSectionComponent,
         SettingsAppearanceSectionComponent,
+        SettingsOverlayTitleSectionComponent,
         SettingsParentalLockSectionComponent,
         SettingsPlaybackSectionComponent,
         SettingsRemoteControlSectionComponent,
@@ -131,6 +135,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsEmbeddedMpvFacade,
         SettingsEpgFacade,
         SettingsFormFacade,
+        SettingsOverlayTitleFacade,
         SettingsParentalLockFacade,
         SettingsPlaylistResetFacade,
         SettingsRemoteControlFacade,
@@ -146,6 +151,8 @@ export class SettingsComponent
     readonly backup = inject(SettingsBackupFacade);
     readonly embeddedMpv = inject(SettingsEmbeddedMpvFacade);
     readonly epg = inject(SettingsEpgFacade);
+    readonly overlayTitle = inject(SettingsOverlayTitleFacade);
+    readonly overlayTitleConfiguratorOpen = signal(false);
     private readonly libraryStore = inject(Store);
     readonly libraryReady = this.libraryStore.selectSignal(
         selectPlaylistsLoadingFlag
@@ -389,6 +396,7 @@ export class SettingsComponent
         void this.embeddedMpv.load();
         if (!shouldEnableServiceWorker()) this.appUpdate.checkAppVersion();
         this.appUpdate.init();
+        void this.overlayTitle.init();
         void this.remoteControl.fetchLocalIpAddresses();
 
         this.settingsCtx.setSections(this.sectionNav);

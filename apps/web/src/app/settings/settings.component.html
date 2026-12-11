@@ -118,6 +118,44 @@
                             (selectEpgViewMode)="form.selectEpgViewMode($event)"
                         />
                     }
+                    @case ('overlay-title') {
+                        <app-settings-overlay-title-section
+                            [enabled]="overlayTitle.enabled()"
+                            [scanning]="overlayTitle.scanning()"
+                            [progress]="overlayTitle.progress()"
+                            [configuratorOpen]="overlayTitleConfiguratorOpen()"
+                            (toggleScan)="overlayTitle.toggle($event)"
+                            (scanNow)="overlayTitle.scanNow()"
+                            (cancel)="overlayTitle.cancel()"
+                            (configuratorOpenChange)="
+                                overlayTitleConfiguratorOpen.set($event);
+                                $event && overlayTitle.refreshSampleChannel()
+                            "
+                        />
+                        @if (overlayTitleConfiguratorOpen()) {
+                            <app-overlay-title-configurator
+                                [channel]="overlayTitle.sampleChannel()"
+                                [previewUrl]="overlayTitle.previewUrl()"
+                                [loadingPreview]="
+                                    overlayTitle.loadingPreview()
+                                "
+                                [reading]="overlayTitle.reading()"
+                                [readResult]="overlayTitle.readResult()"
+                                (grab)="
+                                    overlayTitle.grabPreview(
+                                        overlayTitle.sampleChannel()!
+                                    )
+                                "
+                                (testRead)="
+                                    overlayTitle.testRead(
+                                        overlayTitle.sampleChannel()!,
+                                        $event
+                                    )
+                                "
+                                (save)="overlayTitle.saveProfile($event)"
+                            />
+                        }
+                    }
                     @case ('dashboard') {
                         <app-settings-dashboard-section [form]="settingsForm" />
                     }

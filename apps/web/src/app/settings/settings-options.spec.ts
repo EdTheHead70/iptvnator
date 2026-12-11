@@ -96,6 +96,7 @@ describe('buildSettingsSectionNavItems', () => {
             'appearance',
             'playback',
             'epg',
+            'overlay-title',
             'dashboard',
             'tmdb',
             'parental',

@@ -194,6 +194,14 @@ export interface Settings {
     m3uVodDetails?: boolean;
     /** Global programme guide opt-out; missing means enabled. */
     epgEnabled?: boolean;
+    /**
+     * Daily on-screen title scan that synthesizes EPG for channels without
+     * guide data. Off by default: it opens playlist streams in a hidden
+     * window, so it only runs when the user opts in.
+     */
+    overlayTitleScanEnabled?: boolean;
+    /** Custom crop/pipeline profile written by the crop configurator. */
+    overlayTitleProfile?: unknown;
     epgUrl: string[];
     streamFormat: StreamFormat;
     openStreamOnDoubleClick: boolean;

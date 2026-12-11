@@ -1,4 +1,10 @@
 import { HISTORY_PLAYLIST_BRIDGE } from '@iptvnator/services/history-events';
+import {
+    CHANNELS_PROVIDER,
+    PLAYLISTS_PROVIDER,
+    OverlayTitleScanScheduleService,
+} from '@iptvnator/services';
+import { PlaylistsService } from '@iptvnator/services';
 import { historyPlaylistBridgeFactory } from './services/history-sync.providers';
 import { FAVORITES_PLAYLIST_BRIDGE } from '@iptvnator/services/favorites-events';
 import { favoritesPlaylistBridgeFactory } from './services/favorites-sync.providers';
@@ -21,6 +27,7 @@ import {
     provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideEffects } from '@ngrx/effects';
 import { provideRouterStore, routerReducer } from '@ngrx/router-store';
@@ -41,6 +48,7 @@ import {
     DataService,
 } from '@iptvnator/services';
 import { dbConfig } from '@iptvnator/shared/interfaces';
+import type { Channel } from '@iptvnator/shared/interfaces';
 import { getInitialLanguage } from './app-language-preference';
 import { storeDevtoolsProviders } from '../environments/store-devtools.providers';
 import { routes } from './app.routes';
@@ -142,6 +150,25 @@ export const appConfig: ApplicationConfig = {
         {
             provide: DataService,
             useFactory: DataFactory,
+        },
+        {
+            provide: PLAYLISTS_PROVIDER,
+            useFactory: () => {
+                const playlists = inject(PlaylistsService);
+                return () => firstValueFrom(playlists.getAllPlaylists());
+            },
+        },
+        {
+            provide: CHANNELS_PROVIDER,
+            useFactory: () => {
+                const playlists = inject(PlaylistsService);
+                return (playlistId: string) =>
+                    firstValueFrom(playlists.getPlaylist(playlistId)).then(
+                        (playlist) =>
+                            (playlist as { channels?: Channel[] }).channels ??
+                            []
+                    );
+            },
         },
         {
             provide: PORTAL_PLAYER,

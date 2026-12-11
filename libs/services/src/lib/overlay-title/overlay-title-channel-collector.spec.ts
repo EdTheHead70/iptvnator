@@ -1,14 +1,14 @@
-import { Channel } from '@iptvnator/shared/interfaces';
-import { resolveChannelEpgLookupKey } from '@iptvnator/m3u-state';
+import type { Channel } from '@iptvnator/shared/interfaces';
 import {
-    OverlayTitleChannelCollector,
+    collectScanCandidateChannels,
+    overlayTitleChannelKey,
 } from './overlay-title-channel-collector';
 
-const makeChannel = (
+function channel(
     id: string,
     overrides: Partial<Channel> = {}
-): Channel =>
-    ({
+): Channel {
+    return {
         id,
         name: `Channel ${id}`,
         url: `http://example.org/${id}`,
@@ -17,47 +17,46 @@ const makeChannel = (
         http: { referrer: '', 'user-agent': 'UA', origin: 'example.org' },
         radio: 'false',
         ...overrides,
-    }) as unknown as Channel;
+    } as unknown as Channel;
+}
 
-describe('OverlayTitleChannelCollector', () => {
-    it('selects channels whose lookup key has no entry in the EPG map', () => {
-        const collector = new OverlayTitleChannelCollector({
-            channelEpgMap: () => new Map(),
-        });
-        const known = makeChannel('known');
-        const unknown = makeChannel('unknown');
-
-        const result = collector.collectChannelsWithoutEpg([known, unknown]);
-
-        expect(result.map((c) => c.id)).toEqual(['known', 'unknown']);
+describe('collectScanCandidateChannels', () => {
+    it('keeps live channels with a lookup key', () => {
+        const candidates = collectScanCandidateChannels([
+            channel('a'),
+            channel('b'),
+        ]);
+        expect(candidates.map((c) => c.id)).toEqual(['a', 'b']);
     });
 
-    it('skips channels with an empty lookup key (nothing to resolve)', () => {
-        const collector = new OverlayTitleChannelCollector({
-            channelEpgMap: () => new Map(),
-        });
-        const blank = makeChannel('blank', {
-            name: ' ',
-            tvg: { id: ' ', name: ' ', url: '', logo: '', rec: '' },
-        });
-        expect(resolveChannelEpgLookupKey(blank)).toBe('');
-
-        const result = collector.collectChannelsWithoutEpg([blank]);
-
-        expect(result).toEqual([]);
+    it('drops radio channels', () => {
+        const candidates = collectScanCandidateChannels([
+            channel('radio', { radio: 'true' }),
+            channel('tv'),
+        ]);
+        expect(candidates.map((c) => c.id)).toEqual(['tv']);
     });
 
-    it('selects Xtream channels that carry no epgChannelId', () => {
-        const collector = new OverlayTitleChannelCollector({
-            channelEpgMap: () => new Map(),
-        });
-        const xtream = makeChannel('x1', {
-            type: 'xtream',
-            epgChannelId: null,
-        } as Partial<Channel>);
+    it('drops channels whose key is already excluded', () => {
+        const candidates = collectScanCandidateChannels(
+            [channel('a'), channel('b')],
+            new Set(['tvg-a'])
+        );
+        expect(candidates.map((c) => c.id)).toEqual(['b']);
+    });
 
-        const result = collector.collectChannelsWithoutEpg([xtream]);
+    it('drops channels with an empty lookup key', () => {
+        const candidates = collectScanCandidateChannels([
+            channel('blank', {
+                name: ' ',
+                tvg: { id: ' ', name: ' ', url: '', logo: '', rec: '' },
+            }),
+            channel('tv'),
+        ]);
+        expect(candidates.map((c) => c.id)).toEqual(['tv']);
+    });
 
-        expect(result.map((c) => c.id)).toEqual(['x1']);
+    it('derives the scan key from the same lookup chain', () => {
+        expect(overlayTitleChannelKey(channel('a'))).toBe('tvg-a');
     });
 });

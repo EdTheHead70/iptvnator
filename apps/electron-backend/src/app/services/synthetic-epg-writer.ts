@@ -152,4 +152,36 @@ export class SyntheticEpgWriter {
                 ),
             );
     }
+
+    /**
+     * Channel keys that already have a synthetic program running at `nowIso`.
+     * The scan skips these: a stored window still holds for the day, so
+     * re-reading the stream would only burn bandwidth.
+     */
+    async coveredChannelKeys(
+        channelKeys: readonly string[],
+        nowIso: string,
+    ): Promise<Set<string>> {
+        if (channelKeys.length === 0) {
+            return new Set();
+        }
+        const rows = await this.db
+            .select({ channelId: schema.epgPrograms.channelId })
+            .from(schema.epgPrograms)
+            .where(
+                and(
+                    eq(
+                        schema.epgPrograms.sourceUrl,
+                        SYNTHETIC_EPG_SOURCE_URL,
+                    ),
+                    gt(schema.epgPrograms.stop, nowIso),
+                ),
+            );
+        const wanted = new Set(channelKeys);
+        return new Set(
+            rows
+                .map((row) => row.channelId)
+                .filter((id) => wanted.has(id)),
+        );
+    }
 }
