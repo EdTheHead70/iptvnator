@@ -604,19 +604,17 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
         | { sourceUrls: string[] }
         | undefined {
         const sourceUrls = this.playlistEpgUrls();
-        if (sourceUrls.length === 0) {
-            return undefined;
+        if (!this.settingsStore.overlayTitleScanEnabled?.()) {
+            return sourceUrls.length > 0 ? { sourceUrls } : undefined;
         }
         // A scoped lookup must also see the synthetic on-screen-title
-        // source, or channels it covers stay empty in mixed-guide
-        // playlists. Scanned programs never shadow a real guide: their
-        // self-mapping only fills gaps.
-        if (this.settingsStore.overlayTitleScanEnabled?.() === true) {
-            return {
-                sourceUrls: [...sourceUrls, SYNTHETIC_EPG_SOURCE_URL],
-            };
-        }
-        return { sourceUrls };
+        // source, or scanned channels stay empty in every scoped path —
+        // including global-guide-only playlists, whose scope otherwise
+        // excludes the synthetic rows. Scanned programs never shadow a
+        // real guide: their self-mapping only fills gaps.
+        return {
+            sourceUrls: [...sourceUrls, SYNTHETIC_EPG_SOURCE_URL],
+        };
     }
 
     /**

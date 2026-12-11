@@ -50,7 +50,7 @@ export const SETTINGS_SECTION_DEFINITIONS: readonly SettingsSectionDefinition[] 
             id: 'overlay-title',
             navLabelKey: 'SETTINGS.NAV_OVERLAY_TITLE',
             icon: 'subtitles',
-            requires: ['epg-display'],
+            requires: ['overlay-title-scan'],
             group: 'app',
         },
         {

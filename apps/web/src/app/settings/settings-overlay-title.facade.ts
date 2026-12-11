@@ -89,6 +89,11 @@ export class SettingsOverlayTitleFacade {
     }
 
     async toggle(enabled: boolean): Promise<void> {
+        if (!enabled) {
+            // Disabling stops the running operation: it would keep opening
+            // streams and writing guide data for a feature that is now off.
+            this.cancel();
+        }
         this.enabled.set(enabled);
         await this.settingsStore.updateSettings({
             overlayTitleScanEnabled: enabled,
@@ -97,6 +102,16 @@ export class SettingsOverlayTitleFacade {
 
     async scanNow(): Promise<void> {
         await this.scheduler.runNow();
+    }
+
+    /**
+     * Drops the persistent progress listener. The facade is provided by the
+     * settings component; without this, every settings visit would register
+     * another listener that keeps the destroyed facade alive.
+     */
+    dispose(): void {
+        this.progressUnsubscribe?.();
+        this.progressUnsubscribe = null;
     }
 
     async cancel(): Promise<void> {

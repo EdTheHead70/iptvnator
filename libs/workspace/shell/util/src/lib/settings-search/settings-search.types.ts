@@ -9,6 +9,8 @@ export type SettingsSearchRequirement =
     | 'epg'
     /** Any guide, XMLTV or a portal's own: the EPG page's display rows. */
     | 'epg-display'
+    /** The on-screen title scan bridge exists (Electron only). */
+    | 'overlay-title-scan'
     | 'remote-control'
     | 'startup-window-mode'
     | 'portal-connectivity-guard'

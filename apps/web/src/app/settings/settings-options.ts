@@ -167,17 +167,21 @@ export function buildSettingsPlayerOptions({
 export interface SettingsSectionVisibility {
     /** The EPG page renders: its display settings at least. */
     supportsEpg: boolean;
+    /** The scan writes guide data; only offered when the bridge supports it. */
+    supportsOverlayTitleScan: boolean;
     supportsRemoteControl: boolean;
     supportsServerStorage: boolean;
 }
 
 export function buildSettingsSectionNavItems({
     supportsEpg,
+    supportsOverlayTitleScan,
     supportsRemoteControl,
     supportsServerStorage,
 }: SettingsSectionVisibility): SettingsSection[] {
     const capabilities = {
         'epg-display': supportsEpg,
+        'overlay-title-scan': supportsOverlayTitleScan,
         'remote-control': supportsRemoteControl,
         'server-storage': supportsServerStorage,
     };

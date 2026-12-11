@@ -156,11 +156,12 @@ export class SyntheticEpgWriter {
 
     /**
      * Channels that already have guide coverage and skip the scan:
-     * a synthetic window still airing, a program from a real guide, an
-     * explicit mapping, or a guide channel matching the display name (the
-     * lookup ladder would resolve it there, so a synthetic self-mapping
-     * must not shadow it). Queries run in bounded chunks per candidate
-     * list; large guides never materialize into memory.
+     * a synthetic window still airing, a program from a real guide, or a
+     * guide channel matching the display name (the lookup ladder would
+     * resolve it there, so a synthetic self-mapping must not shadow it).
+     * The candidate's own synthetic metadata never counts — after the
+     * 24-hour window expires the channel must be re-readable. Queries run
+     * in bounded chunks; large guides never materialize into memory.
      */
     async coveredChannelKeys(
         channels: readonly { channelKey: string; displayName: string }[],
@@ -204,38 +205,36 @@ export class SyntheticEpgWriter {
                 );
             guided.forEach((row) => covered.add(row.id));
 
-            const mapped = await this.db
-                .selectDistinct({ key: schema.epgChannelMappings.channelKey })
-                .from(schema.epgChannelMappings)
-                .where(inArray(schema.epgChannelMappings.channelKey, keys));
-            mapped.forEach((row) => covered.add(row.key));
-
-            const names = chunk
-                .map((c) => c.displayName.trim().toLowerCase())
-                .filter(Boolean);
-            if (names.length > 0) {
-                const nameMatched = await this.db
-                    .selectDistinct({ name: schema.epgChannels.displayName })
+            // Display-name matches: only guide channels that are not the
+            // candidate's own synthetic row cover it.
+            const names = new Set(
+                chunk
+                    .map((c) => c.displayName.trim().toLowerCase())
+                    .filter(Boolean),
+            );
+            if (names.size > 0) {
+                const rows = await this.db
+                    .select({
+                        id: schema.epgChannels.id,
+                        name: schema.epgChannels.displayName,
+                    })
                     .from(schema.epgChannels)
                     .where(
                         inArray(
                             sql`lower(${schema.epgChannels.displayName})`,
-                            names,
+                            [...names],
                         ),
                     );
-                const nameSet = new Set(names);
-                for (const row of nameMatched) {
-                    if (!row.name) continue;
-                    if (nameSet.has(row.name.toLowerCase())) {
-                        // Cover by key: every candidate with this name.
-                        for (const c of chunk) {
-                            if (
-                                c.displayName.trim().toLowerCase() ===
-                                row.name.toLowerCase()
-                            ) {
-                                covered.add(c.channelKey);
-                            }
-                        }
+                for (const candidate of chunk) {
+                    const name = candidate.displayName.trim().toLowerCase();
+                    if (!name) continue;
+                    const coveredByGuideName = rows.some(
+                        (row) =>
+                            row.name?.toLowerCase() === name &&
+                            row.id !== candidate.channelKey,
+                    );
+                    if (coveredByGuideName) {
+                        covered.add(candidate.channelKey);
                     }
                 }
             }
