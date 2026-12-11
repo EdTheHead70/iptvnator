@@ -5,6 +5,13 @@
     "projectType": "application",
     "tags": ["scope:electron", "domain:electron-main", "type:app"],
     "targets": {
+        "build-capture": {
+            "executor": "nx:run-commands",
+            "outputs": ["{workspaceRoot}/dist/apps/electron-backend/overlay-capture"],
+            "options": {
+                "command": "node apps/electron-backend/build-capture.js"
+            }
+        },
         "build-worker": {
             "executor": "nx:run-commands",
             "outputs": ["{workspaceRoot}/dist/apps/electron-backend/workers"],
@@ -32,6 +39,7 @@
         "build": {
             "dependsOn": [
                 "electron-backend:build-worker",
+                "electron-backend:build-capture",
                 "electron-backend:build-embedded-mpv",
                 {
                     "projects": ["web", "remote-control-web"],
