@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Escanear agora",
                 "SCAN_NOW_TOOLTIP": "Escanear agora todos os canais elegíveis, sem esperar pela rotina diária",
                 "CANCEL": "Cancelar varredura",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} canais varridos — {{detected, number}} títulos lidos",
+                "PROGRESS": "{{scanned}}/{{total}} canais varridos — {{detected}} títulos lidos",
                 "GRAB": "Capturar quadro",
                 "TEST_READ": "Leitura de teste",
                 "SAVE": "Salvar perfil",

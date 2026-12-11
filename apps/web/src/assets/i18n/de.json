@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Jetzt scannen",
                 "SCAN_NOW_TOOLTIP": "Alle geeigneten Sender jetzt scannen, unabhängig vom Tagesplan",
                 "CANCEL": "Scan abbrechen",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} Sender gescannt — {{detected, number}} Titel gelesen",
+                "PROGRESS": "{{scanned}}/{{total}} Sender gescannt — {{detected}} Titel gelesen",
                 "GRAB": "Frame aufnehmen",
                 "TEST_READ": "Testlesen",
                 "SAVE": "Profil speichern",

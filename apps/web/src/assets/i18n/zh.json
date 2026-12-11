@@ -434,7 +434,7 @@
                 "SCAN_NOW": "立即扫描",
                 "SCAN_NOW_TOOLTIP": "不等每日计划，立即扫描所有符合条件的频道",
                 "CANCEL": "取消扫描",
-                "PROGRESS": "已扫描 {{scanned, number}}/{{total, number}} 个频道 — 读取到 {{detected, number}} 个标题",
+                "PROGRESS": "已扫描 {{scanned}}/{{total}} 个频道 — 读取到 {{detected}} 个标题",
                 "GRAB": "抓取画面",
                 "TEST_READ": "测试读取",
                 "SAVE": "保存配置",

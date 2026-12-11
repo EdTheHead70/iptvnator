@@ -434,7 +434,7 @@
                 "SCAN_NOW": "今すぐスキャン",
                 "SCAN_NOW_TOOLTIP": "毎日の予定を待たずに、対象チャンネルをすべて今すぐスキャン",
                 "CANCEL": "スキャンをキャンセル",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} チャンネルをスキャン — {{detected, number}} 件のタイトルを読み取り",
+                "PROGRESS": "{{scanned}}/{{total}} チャンネルをスキャン — {{detected}} 件のタイトルを読み取り",
                 "GRAB": "フレームを取得",
                 "TEST_READ": "テスト読み取り",
                 "SAVE": "プロファイルを保存",

@@ -76,10 +76,18 @@ export class OverlayTitleScanner {
         // already marked the playlist as scanned for today, so a rejection
         // would silently skip it for the day. Awaiting the queued turn also
         // means the IPC reply lands after the scan, so the renderer's
-        // per-playlist loop serializes instead of racing ahead.
+        // per-playlist loop serializes instead of racing ahead. The
+        // generation is captured at enqueue time: a cancel or disable that
+        // lands while this request waits must discard it, not let it start.
+        const generation = this.cancelGeneration;
         const turn = this.queued
             .catch(() => undefined)
-            .then(() => this.startNow(payload, sender));
+            .then(() => {
+                if (generation !== this.cancelGeneration) {
+                    return { started: false, reason: 'cancelled' };
+                }
+                return this.startNow(payload, sender);
+            });
         this.queued = turn.then(() => undefined, () => undefined);
         return turn;
     }
@@ -94,10 +102,10 @@ export class OverlayTitleScanner {
         const candidates = payload.channels.filter(
             (c) => c.channelKey && c.streamUrl,
         );
-        // Channels whose synthetic window still holds are skipped: the
-        // stored title stays correct for the day, so re-reading the stream
-        // would only burn bandwidth. A database failure scans everything —
-        // writeTitle then refreshes the rows it touches.
+        // Channels already covered by a real guide are skipped (see
+        // SyntheticEpgWriter.coveredChannelKeys); scanned channels re-read
+        // every day so a changed title is picked up. A database failure
+        // scans everything — writeTitle then refreshes the rows it touches.
         let channels = candidates;
         try {
             const writer = new SyntheticEpgWriter(await this.openDatabase());
@@ -265,10 +273,14 @@ export class OverlayTitleScanner {
                 const full = byKey.get(channel.channelKey);
                 if (!full) continue;
                 const outcome = await this.scanChannel(full, profile);
+                if (outcome === 'unreadable' && queue.retry(channel)) {
+                    // Silent retry: attempts are not channel outcomes, so
+                    // `scanned` stays comparable to `total`.
+                    continue;
+                }
                 progress.scanned++;
                 if (outcome === 'unreadable') {
                     progress.unreadable++;
-                    queue.retry(channel);
                 } else if (outcome === 'failed') {
                     progress.failed++;
                 } else {
@@ -285,8 +297,8 @@ export class OverlayTitleScanner {
                         playlistId: payload.playlistId,
                     });
                 }
-                // Every channel reports: a scan whose streams all fail must
-                // still surface progress (and cancellation) to the settings UI.
+                // Every final outcome reports: a scan whose streams all
+                // fail must still surface progress to the settings UI.
                 sendProgress(sender, this.operationId, total, {
                     ...progress,
                     done: false,

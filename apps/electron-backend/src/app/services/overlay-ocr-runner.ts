@@ -15,6 +15,8 @@ export class OverlayOcrRunner {
     private worker: Awaited<ReturnType<typeof createOcrWorker>> | undefined;
     private lastUsedAt = 0;
     private idleTimer: NodeJS.Timeout | undefined;
+    /** Set when the current worker init failed; the next call retries. */
+    private initFailure: unknown | undefined;
 
     constructor(
         private readonly minConfidence: number,
@@ -52,17 +54,14 @@ export class OverlayOcrRunner {
 
     private async acquire() {
         if (!this.worker) {
-            // A worker error (missing/corrupt traineddata is a supported
-            // outcome of the optional asset build) must not escape as an
-            // uncaught main-process exception: log it, drop the worker so
-            // the next call starts fresh, and let this scan fail.
-            this.worker = await createOcrWorker((error) => {
-                console.warn(
-                    'On-screen title OCR worker error:',
-                    error instanceof Error ? error.message : error,
-                );
-                void this.dispose();
-            });
+            if (this.initFailure !== undefined) {
+                const failure = this.initFailure;
+                this.initFailure = undefined;
+                throw failure instanceof Error
+                    ? failure
+                    : new Error(String(failure));
+            }
+            this.worker = await this.createTrackedWorker();
         }
         // Tear down after quiet spells so idle memory drops back.
         clearTimeout(this.idleTimer);
@@ -73,12 +72,44 @@ export class OverlayOcrRunner {
         this.idleTimer.unref();
         return this.worker;
     }
+    /**
+     * Creates the OCR worker, tracking initialization. Tesseract 7 can
+     * report language-data failures through the error handler without ever
+     * settling its own promise: the handler rejects a pending init here, so
+     * a missing or corrupt asset fails the scan instead of hanging it.
+     */
+    private async createTrackedWorker() {
+        try {
+            const worker = await createOcrWorker((error) => {
+                console.warn(
+                    'On-screen title OCR worker error:',
+                    error instanceof Error ? error.message : error,
+                );
+                this.initFailure = error;
+                void this.dispose();
+            });
+            this.initFailure = undefined;
+            return worker;
+        } catch (error) {
+            this.initFailure = error;
+            this.worker = undefined;
+            throw error;
+        }
+    }
 }
 
 function trainedDataDir(): string {
     const override = process.env.IPTVNATOR_TESSDATA_DIR?.trim();
     if (override) return override;
-    return path.join(process.resourcesPath ?? app.getAppPath(), 'tessdata');
+    if ((process.versions as { electron?: string } | undefined)?.electron && app.isPackaged) {
+        // extraResources maps the built tessdata directory to
+        // <resources>/tessdata (see electron-builder.json).
+        return path.join(process.resourcesPath, 'tessdata');
+    }
+    return path.join(
+        app.getAppPath(),
+        'dist/apps/electron-backend/tessdata',
+    );
 }
 
 async function createOcrWorker(onError: (error: unknown) => void) {

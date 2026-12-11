@@ -35,13 +35,19 @@ export class OverlayTitleScanQueue {
         return this.pending.shift();
     }
 
-    /** Re-queue a channel whose frames could not be read this attempt. */
-    retry(channel: ScanChannelRef): void {
+    /**
+     * Re-queue a channel whose frames could not be read this attempt.
+     * Returns true when the channel was requeued, false when its attempts
+     * are exhausted (the caller then counts it as unreadable).
+     */
+    retry(channel: ScanChannelRef): boolean {
         const count = (this.attempts.get(channel.channelKey) ?? 0) + 1;
         this.attempts.set(channel.channelKey, count);
         if (count < this.maxAttempts) {
             this.pending.push(channel);
+            return true;
         }
+        return false;
     }
 
     /** Attempt number (1-based) for a channel. */

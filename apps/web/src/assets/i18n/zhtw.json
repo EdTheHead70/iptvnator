@@ -434,7 +434,7 @@
                 "SCAN_NOW": "立即掃描",
                 "SCAN_NOW_TOOLTIP": "不等每日排程，立即掃描所有符合條件的頻道",
                 "CANCEL": "取消掃描",
-                "PROGRESS": "已掃描 {{scanned, number}}/{{total, number}} 個頻道 — 讀取到 {{detected, number}} 個標題",
+                "PROGRESS": "已掃描 {{scanned}}/{{total}} 個頻道 — 讀取到 {{detected}} 個標題",
                 "GRAB": "擷取畫面",
                 "TEST_READ": "測試讀取",
                 "SAVE": "儲存設定檔",

@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Szkennelés most",
                 "SCAN_NOW_TOOLTIP": "Az összes megfelelő csatorna azonnali szkennelése, a napi ütemezésre várakozás nélkül",
                 "CANCEL": "Szkennelés megszakítása",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} csatorna átvizsgálva — {{detected, number}} cím kiolvasva",
+                "PROGRESS": "{{scanned}}/{{total}} csatorna átvizsgálva — {{detected}} cím kiolvasva",
                 "GRAB": "Kép lekérése",
                 "TEST_READ": "Tesztolvasás",
                 "SAVE": "Profil mentése",

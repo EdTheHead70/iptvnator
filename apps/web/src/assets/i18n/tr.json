@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Şimdi tara",
                 "SCAN_NOW_TOOLTIP": "Günlük zamanı beklemadan tüm uygun kanalları şimdi tara",
                 "CANCEL": "Taramayı iptal et",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} kanal tarandı — {{detected, number}} başlık okundu",
+                "PROGRESS": "{{scanned}}/{{total}} kanal tarandı — {{detected}} başlık okundu",
                 "GRAB": "Kare al",
                 "TEST_READ": "Deneme okuma",
                 "SAVE": "Profili kaydet",

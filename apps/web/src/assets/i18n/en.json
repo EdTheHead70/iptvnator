@@ -434,7 +434,7 @@
             "SCAN_NOW": "Scan now",
             "SCAN_NOW_TOOLTIP": "Scan every eligible channel now, regardless of the daily schedule",
             "CANCEL": "Cancel scan",
-            "PROGRESS": "{{scanned, number}}/{{total, number}} channels scanned — {{detected, number}} titles read",
+            "PROGRESS": "{{scanned}}/{{total}} channels scanned — {{detected}} titles read",
             "GRAB": "Grab frame",
             "TEST_READ": "Test read",
             "SAVE": "Save profile",

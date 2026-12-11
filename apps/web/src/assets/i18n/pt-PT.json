@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Analisar agora",
                 "SCAN_NOW_TOOLTIP": "Analisar já todos os canais elegíveis, sem esperar pela rotina diária",
                 "CANCEL": "Cancelar análise",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} canais analisados — {{detected, number}} títulos lidos",
+                "PROGRESS": "{{scanned}}/{{total}} canais analisados — {{detected}} títulos lidos",
                 "GRAB": "Capturar fotograma",
                 "TEST_READ": "Leitura de teste",
                 "SAVE": "Guardar perfil",

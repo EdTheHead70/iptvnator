@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Scansiona ora",
                 "SCAN_NOW_TOOLTIP": "Scansiona subito tutti i canali idonei, senza attendere il ciclo giornaliero",
                 "CANCEL": "Annulla scansione",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} canali scansionati — {{detected, number}} titoli letti",
+                "PROGRESS": "{{scanned}}/{{total}} canali scansionati — {{detected}} titoli letti",
                 "GRAB": "Cattura fotogramma",
                 "TEST_READ": "Lettura di prova",
                 "SAVE": "Salva profilo",

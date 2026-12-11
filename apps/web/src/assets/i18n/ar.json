@@ -434,7 +434,7 @@
                 "SCAN_NOW": "افحص الآن",
                 "SCAN_NOW_TOOLTIP": "فحص جميع القنوات المؤهلة الآن بدل انتظار الجدول اليومي",
                 "CANCEL": "إلغاء الفحص",
-                "PROGRESS": "تم فحص {{scanned, number}}/{{total, number}} قناة — قراءة {{detected, number}} عنواناً",
+                "PROGRESS": "تم فحص {{scanned}}/{{total}} قناة — قراءة {{detected}} عنواناً",
                 "GRAB": "التقاط إطار",
                 "TEST_READ": "قراءة تجريبية",
                 "SAVE": "حفظ الملف الشخصي",

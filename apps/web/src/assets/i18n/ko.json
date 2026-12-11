@@ -434,7 +434,7 @@
                 "SCAN_NOW": "지금 스캔",
                 "SCAN_NOW_TOOLTIP": "일정 실행을 기다리지 않고 모든 대상 채널을 지금 스캔",
                 "CANCEL": "스캔 취소",
-                "PROGRESS": "{{scanned, number}}/{{total, number}}개 채널 스캔 — {{detected, number}}개 제목 읽음",
+                "PROGRESS": "{{scanned}}/{{total}}개 채널 스캔 — {{detected}}개 제목 읽음",
                 "GRAB": "프레임 가져오기",
                 "TEST_READ": "테스트 읽기",
                 "SAVE": "프로필 저장",

@@ -434,7 +434,7 @@
                 "SCAN_NOW": "Scanner maintenant",
                 "SCAN_NOW_TOOLTIP": "Scanner immédiatement toutes les chaînes éligibles, sans attendre le passage quotidien",
                 "CANCEL": "Annuler le scan",
-                "PROGRESS": "{{scanned, number}}/{{total, number}} chaînes scannées — {{detected, number}} titres lus",
+                "PROGRESS": "{{scanned}}/{{total}} chaînes scannées — {{detected}} titres lus",
                 "GRAB": "Capturer une image",
                 "TEST_READ": "Test de lecture",
                 "SAVE": "Enregistrer le profil",
