@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+/**
+ * Copies the Tesseract traineddata file into the packaged resources.
+ *
+ * The binary is never committed: CI (or a local build) provides it via
+ * IPTVNATOR_TESSDATA_SRC (a file or a directory holding eng.traineddata).
+ * A missing source logs a warning and skips the copy so builds without the
+ * OCR asset still succeed; the scan feature then reports unavailable
+ * traineddata at runtime instead of failing the packaging step.
+ */
+const { copyFileSync, existsSync, mkdirSync, readdirSync } = require('fs');
+const { join, resolve } = require('path');
+
+const OUT_DIR = resolve('dist/apps/electron-backend/tessdata');
+const CANDIDATE_ROOTS = [
+    process.env.IPTVNATOR_TESSDATA_SRC,
+    resolve(__dirname, '..', '.tessdata'),
+].filter(Boolean);
+
+function findTraineddata() {
+    for (const root of CANDIDATE_ROOTS) {
+        const direct = join(root, 'eng.traineddata');
+        if (existsSync(direct)) return direct;
+        if (existsSync(root)) {
+            const hit = readdirSync(root).find((name) =>
+                name.endsWith('.traineddata'),
+            );
+            if (hit) return join(root, hit);
+        }
+    }
+    return null;
+}
+
+const source = findTraineddata();
+if (!source) {
+    console.warn(
+        '[tessdata] eng.traineddata not found; set IPTVNATOR_TESSDATA_SRC. ' +
+            'The packaged app will not be able to run on-screen title scans.',
+    );
+    process.exit(0);
+}
+
+mkdirSync(OUT_DIR, { recursive: true });
+copyFileSync(source, join(OUT_DIR, 'eng.traineddata'));
+console.log(`[tessdata] packaged ${source} -> ${OUT_DIR}`);
