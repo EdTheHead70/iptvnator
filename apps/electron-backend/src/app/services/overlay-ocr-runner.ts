@@ -73,7 +73,12 @@ function trainedDataDir(): string {
 
 async function createOcrWorker() {
     const { createWorker } = await import('tesseract.js');
-    return createWorker('eng', 1, { langPath: trainedDataDir() });
+    // gzip: false — the packaged asset is the plain eng.traineddata; the
+    // default looks for eng.traineddata.gz and fails on a clean install.
+    return createWorker('eng', 1, {
+        langPath: trainedDataDir(),
+        gzip: false,
+    });
 }
 
 /** Encodes a grayscale band as PNG (for OCR and configurator previews). */

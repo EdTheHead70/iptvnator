@@ -14,6 +14,7 @@ import {
     CHANNELS_PROVIDER,
     PLAYLISTS_PROVIDER,
     SCAN_ENABLED_CHECK,
+    SCAN_PROFILE_PROVIDER,
 } from './overlay-title-tokens';
 
 const DAILY_INTERVAL_MS = 24 * 60 * 60 * 1000;
@@ -53,7 +54,9 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
             playlistId: string
         ) => Promise<readonly Channel[]>,
         @Inject(SCAN_ENABLED_CHECK)
-        private readonly isEnabled: () => boolean
+        private readonly isEnabled: () => boolean,
+        @Inject(SCAN_PROFILE_PROVIDER)
+        private readonly profileProvider: () => unknown
     ) {}
 
     ngOnDestroy(): void {
@@ -131,6 +134,7 @@ export class OverlayTitleScanScheduleService implements OnDestroy {
                 origin: channel.http?.origin ?? null,
             })),
             playlistId,
+            profile: this.profileProvider(),
         });
     }
 }

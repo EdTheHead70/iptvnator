@@ -47,6 +47,10 @@ interface CropBox {
                     <img class="frame" [src]="url" alt="" draggable="false" />
                     <div
                         class="crop-box"
+                        [style.left.%]="box().xFrac * 100"
+                        [style.top.%]="box().yFrac * 100"
+                        [style.width.%]="box().wFrac * 100"
+                        [style.height.%]="box().hFrac * 100"
                         (pointerdown)="onBoxPointerDown($event, MOVE)"
                         (pointermove)="onPointerMove($event)"
                         (pointerup)="onPointerUp($event)"

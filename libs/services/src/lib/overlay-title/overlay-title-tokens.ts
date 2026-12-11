@@ -32,6 +32,19 @@ export const CHANNELS_PROVIDER = new InjectionToken<ChannelsProvider>(
 );
 
 /**
+ * The persisted crop/pipeline profile for scans, or null for the default.
+ * The shell binds it to the settings store so the scheduler module imports
+ * no settings code; the main process validates the value before use.
+ */
+export const SCAN_PROFILE_PROVIDER = new InjectionToken<() => unknown>(
+    'OVERLAY_TITLE_SCAN_PROFILE_PROVIDER',
+    {
+        providedIn: 'root',
+        factory: () => () => null,
+    },
+);
+
+/**
  * Whether the scan is opted in. A function, not a setting snapshot: the
  * scheduler re-checks on every tick. The shell binds it to the settings
  * store, which is already on the initial path, so the scheduler module

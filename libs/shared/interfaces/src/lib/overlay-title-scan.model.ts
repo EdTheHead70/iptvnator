@@ -28,6 +28,11 @@ export interface OverlayTitleScanPayload {
     readonly channels: readonly OverlayTitleScanChannel[];
     /** Owning playlist, for portal-scoped mapping rows. */
     readonly playlistId?: string;
+    /**
+     * The persisted crop/pipeline profile from the configurator, when one
+     * exists. Untrusted shape: the main process validates it before use.
+     */
+    readonly profile?: unknown;
 }
 
 export interface OverlayTitleScanProgress {

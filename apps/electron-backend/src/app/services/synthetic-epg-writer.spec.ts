@@ -131,8 +131,7 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
         ]);
     });
 
-    it('keeps synthetic rows isolated from XMLTV imports', async () => {
-        rawDb()
+    it('keeps synthetic rows isolated from XMLTV imports', async () => {        rawDb()
             .prepare(
                 'INSERT INTO epg_programs (channel_id, start, stop, title, source_url) VALUES (?, ?, ?, ?, ?)'
             )
@@ -165,5 +164,77 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
                 .prepare('SELECT COUNT(*) AS n FROM epg_channels WHERE id = ?')
                 .get('skystore18')
         ).toEqual({ n: 1 });
+    });
+
+    it('does not overwrite an existing manual mapping', async () => {
+        // A channel already mapped to a real guide keeps that mapping:
+        // re-scanning must not silently repoint it at the synthetic row.
+        await writer.writeTitle({
+            channelKey: 'manual-mapped',
+            displayName: 'Manual Mapped',
+            title: 'First Read',
+            startIso: '2026-12-11T10:00:00',
+            stopIso: '2026-12-12T10:00:00',
+        });
+        // The user (or an import) then maps the channel to a real guide.
+        rawDb()
+            .prepare(
+                "UPDATE epg_channel_mappings SET epg_channel_id = 'guide-channel' WHERE channel_key = 'manual-mapped'"
+            )
+            .run();
+
+        await writer.writeTitle({
+            channelKey: 'manual-mapped',
+            displayName: 'Manual Mapped',
+            title: 'Second Read',
+            startIso: '2026-12-11T11:00:00',
+            stopIso: '2026-12-12T11:00:00',
+        });
+
+        const mapping = rawDb()
+            .prepare(
+                'SELECT epg_channel_id FROM epg_channel_mappings WHERE channel_key = ?'
+            )
+            .get('manual-mapped');
+        expect(mapping).toEqual({ epg_channel_id: 'guide-channel' });
+    });
+
+    it('reports channels with any guide coverage as already covered', async () => {
+        // 'skystore18' has a live synthetic window; a fresh XMLTV program
+        // covers another channel; the third has nothing at all.
+        await writer.writeTitle({
+            channelKey: 'skystore18',
+            displayName: 'UK: Sky Store 18 HD',
+            title: 'Example Movie Title',
+            startIso: '2026-12-11T10:00:00',
+            stopIso: '2026-12-12T10:00:00',
+        });
+        rawDb()
+            .prepare(
+                'INSERT INTO epg_channels (id, display_name, source_url) VALUES (?, ?, ?)'
+            )
+            .run(
+                'xmltv-covered',
+                'Guide Covered',
+                'https://guide.example.com/epg.xml'
+            );
+        rawDb()
+            .prepare(
+                'INSERT INTO epg_programs (channel_id, start, stop, title, source_url) VALUES (?, ?, ?, ?, ?)'
+            )
+            .run(
+                'xmltv-covered',
+                '2026-12-11T09:00:00',
+                '2026-12-11T09:30:00',
+                'Guide Show',
+                'https://guide.example.com/epg.xml'
+            );
+        const covered = await writer.coveredChannelKeys(
+            ['skystore18', 'xmltv-covered', 'uncovered'],
+            '2026-12-11T12:00:00'
+        );
+        expect(covered.has('skystore18')).toBe(true);
+        expect(covered.has('xmltv-covered')).toBe(true);
+        expect(covered.has('uncovered')).toBe(false);
     });
 });

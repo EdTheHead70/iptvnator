@@ -42,6 +42,10 @@ export class OverlayTitleScanner {
     private cancelled = false;
     private operationId = '';
     private window: BrowserWindow | undefined;
+    /** Captures are exclusive: the hidden page serves one stream at a time. */
+    private captures: Promise<unknown> = Promise.resolve();
+    /** Starts chain so a second playlist's scan waits, not fails. */
+    private queued: Promise<void> = Promise.resolve();
 
     constructor(
         private readonly openDatabase: () => Promise<AppDatabase>,
@@ -60,6 +64,20 @@ export class OverlayTitleScanner {
     }
 
     async start(
+        payload: OverlayTitleScanPayload,
+        sender: Electron.WebContents,
+    ): Promise<{ started: boolean; reason?: string }> {
+        // Queue behind any running scan instead of rejecting: the caller has
+        // already marked the playlist as scanned for today, so a rejection
+        // would silently skip it for the day. Awaiting the queued turn also
+        // means the IPC reply lands after the scan, so the renderer's
+        // per-playlist loop serializes instead of racing ahead.
+        return this.queued
+            .catch(() => undefined)
+            .then(() => this.startNow(payload, sender));
+    }
+
+    private async startNow(
         payload: OverlayTitleScanPayload,
         sender: Electron.WebContents,
     ): Promise<{ started: boolean; reason?: string }> {
@@ -90,14 +108,25 @@ export class OverlayTitleScanner {
         this.running = true;
         this.cancelled = false;
         this.operationId = `overlay-scan-${Date.now()}`;
-        void this.run(channels, payload, sender);
+        try {
+            await this.run(
+                channels,
+                payload,
+                sender,
+                resolveProfile(payload.profile, this.profile),
+            );
+        } finally {
+            this.running = false;
+        }
         return { started: true };
     }
 
     /**
-     * Capture one frame for the crop configurator: returns the band under
-     * the given profile as a base64 PNG, without touching scan state. The
-     * hidden window is reused so repeated previews stay quick.
+     * Capture one frame for the crop configurator: returns the whole frame
+     * (downscaled, unprocessed) so the crop rectangle the user draws maps
+     * 1:1 to the full-frame fractions the scan applies, without touching
+     * scan state. The hidden window is reused so repeated previews stay
+     * quick.
      */
     async previewFrame(
         channel: OverlayTitleScanChannel,
@@ -106,21 +135,23 @@ export class OverlayTitleScanner {
         const wasRunning = this.running;
         const window = wasRunning ? this.window : await openCaptureWindow();
         try {
-            const frames = await requestFrames(
-                window.webContents,
-                channel,
-                profile,
+            const frames = await this.serialize(() =>
+                requestFrames(
+                    window.webContents,
+                    channel,
+                    profile,
+                    'full',
+                ),
             );
             if (frames === 'open-failed') {
                 throw new Error('stream could not be opened');
             }
             const frame = frames[0];
             const gray = toGrayFrame(frame.data, frame.width, frame.height);
-            const binarized = binarizeFrame(gray, profile.binarize);
             return {
-                image: toBase64Png(binarized),
-                width: binarized.width,
-                height: binarized.height,
+                image: toBase64Png(gray),
+                width: gray.width,
+                height: gray.height,
             };
         } finally {
             if (!wasRunning) {
@@ -140,7 +171,9 @@ export class OverlayTitleScanner {
         const wasRunning = this.running;
         const window = wasRunning ? this.window : await openCaptureWindow();
         try {
-            const frames = await requestFrames(window.webContents, channel, profile);
+            const frames = await this.serialize(() =>
+                requestFrames(window.webContents, channel, profile),
+            );
             if (frames === 'open-failed') {
                 throw new Error('stream could not be opened');
             }
@@ -167,10 +200,18 @@ export class OverlayTitleScanner {
         }
     }
 
+    /** Chain a capture onto the serialized capture queue. */
+    private serialize<T>(capture: () => Promise<T>): Promise<T> {
+        const next = this.captures.then(capture, capture);
+        this.captures = next.catch(() => undefined);
+        return next;
+    }
+
     private async run(
         channels: readonly OverlayTitleScanChannel[],
         payload: OverlayTitleScanPayload,
         sender: Electron.WebContents,
+        profile: OverlayTitleProfile,
     ): Promise<void> {
         const progress = {
             scanned: 0,
@@ -188,6 +229,11 @@ export class OverlayTitleScanner {
                 channels.map((c) => [c.channelKey, c] as const),
             );
 
+            sendProgress(sender, this.operationId, total, {
+                ...progress,
+                done: false,
+            });
+
             for (
                 let channel = queue.next();
                 channel !== undefined && !this.cancelled;
@@ -195,35 +241,36 @@ export class OverlayTitleScanner {
             ) {
                 const full = byKey.get(channel.channelKey);
                 if (!full) continue;
-                const outcome = await this.scanChannel(full);
+                const outcome = await this.scanChannel(full, profile);
                 progress.scanned++;
                 if (outcome === 'unreadable') {
                     progress.unreadable++;
                     queue.retry(channel);
-                    continue;
-                }
-                if (outcome === 'failed') {
+                } else if (outcome === 'failed') {
                     progress.failed++;
-                    continue;
-                }
-                progress.detected++;
-                await writer.writeTitle({
-                    channelKey: channel.channelKey,
-                    displayName: channel.displayName,
-                    title: outcome,
-                    startIso: localIso(new Date()),
-                    stopIso: localIso(
-                        new Date(
+                } else {
+                    progress.detected++;
+                    await writer.writeTitle({
+                        channelKey: channel.channelKey,
+                        displayName: channel.displayName,
+                        title: outcome,
+                        startIso: new Date().toISOString(),
+                        stopIso: new Date(
                             Date.now() +
                                 SYNTHETIC_PROGRAM_WINDOW_HOURS * 3_600_000,
-                        ),
-                    ),
-                    playlistId: payload.playlistId,
-                });
+                        ).toISOString(),
+                        playlistId: payload.playlistId,
+                    });
+                }
+                // Every channel reports: a scan whose streams all fail must
+                // still surface progress (and cancellation) to the settings UI.
                 sendProgress(sender, this.operationId, total, {
                     ...progress,
                     done: false,
-                    currentTitle: outcome,
+                    currentTitle:
+                        outcome !== 'unreadable' && outcome !== 'failed'
+                            ? outcome
+                            : null,
                 });
             }
             sendProgress(sender, this.operationId, total, {
@@ -255,21 +302,28 @@ export class OverlayTitleScanner {
      */
     private async scanChannel(
         channel: OverlayTitleScanChannel,
+        profile: OverlayTitleProfile,
     ): Promise<string | 'unreadable' | 'failed'> {
         const contents = this.window?.webContents;
         if (!contents) return 'failed';
-        const frames = await requestFrames(contents, channel, this.profile);
+        const frames = await this.serialize(() =>
+            requestFrames(contents, channel, profile),
+        );
         if (frames === 'open-failed') return 'failed';
         const reads: string[] = [];
         for (const frame of frames) {
             const gray = toGrayFrame(frame.data, frame.width, frame.height);
             const words = await this.ocr.recognize(
-                binarizeFrame(gray, this.profile.binarize),
+                binarizeFrame(gray, profile.binarize),
             );
-            const title = assembleTitle(words, this.profile.filters);
+            const title = assembleTitle(words, profile.filters);
             if (title) reads.push(title);
         }
-        return agreeOnTitle(reads, this.profile.stability.minAgree);
+        // A failed stability vote is an unreadable frame, not a title: null
+        // must never reach the non-null title write.
+        return (
+            agreeOnTitle(reads, profile.stability.minAgree) ?? 'unreadable'
+        );
     }
 }
 
@@ -289,18 +343,44 @@ function sendProgress(
     }
 }
 
-/** Local wall-clock ISO; synthetic entries use the uncorrected clock. */
-export function localIso(date: Date): string {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return (
-        `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-            date.getDate(),
-        )}` +
-        `T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(
-            date.getSeconds(),
-        )}`
-    );
-}
+/**
+ * Validates the renderer-supplied profile before a scan uses it. Only the
+ * crop geometry and upscale factor are trusted from persistence; filters and
+ * the stability rule stay at the shipped defaults so a corrupted profile
+ * cannot disable the stability vote.
+ */
+export const resolveProfile = (
+    raw: unknown,
+    fallback: OverlayTitleProfile,
+): OverlayTitleProfile => {
+    if (!raw || typeof raw !== 'object') return fallback;
+    const crop = (raw as { crop?: Record<string, unknown> }).crop;
+    if (!crop || typeof crop !== 'object') return fallback;
+    const frac = (value: unknown): number | null =>
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        value >= 0 &&
+        value <= 1
+            ? value
+            : null;
+    const xFrac = frac(crop.xFrac);
+    const yFrac = frac(crop.yFrac);
+    const wFrac = frac(crop.wFrac);
+    const hFrac = frac(crop.hFrac);
+    if (xFrac === null || yFrac === null || wFrac === null || hFrac === null) {
+        return fallback;
+    }
+    if (xFrac + wFrac > 1 || yFrac + hFrac > 1) return fallback;
+    const scale = (raw as { scale?: unknown }).scale;
+    return {
+        ...fallback,
+        crop: { xFrac, yFrac, wFrac, hFrac },
+        scale:
+            typeof scale === 'number' && scale >= 1 && scale <= 8
+                ? scale
+                : fallback.scale,
+    };
+};
 
 const toBase64Png = (frame: GrayFrame): string =>
     `data:image/png;base64,${grayFrameToPng(frame).toString('base64')}`;
