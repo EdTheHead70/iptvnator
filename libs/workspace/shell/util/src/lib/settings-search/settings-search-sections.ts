@@ -47,6 +47,13 @@ export const SETTINGS_SECTION_DEFINITIONS: readonly SettingsSectionDefinition[] 
             group: 'app',
         },
         {
+            id: 'overlay-title',
+            navLabelKey: 'SETTINGS.NAV_OVERLAY_TITLE',
+            icon: 'subtitles',
+            requires: ['epg-display'],
+            group: 'app',
+        },
+        {
             id: 'dashboard',
             navLabelKey: 'SETTINGS.NAV_DASHBOARD',
             icon: 'dashboard',

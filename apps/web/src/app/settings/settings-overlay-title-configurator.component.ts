@@ -1,0 +1,251 @@
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    ElementRef,
+    input,
+    output,
+    signal,
+    viewChild,
+} from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { TranslateModule } from '@ngx-translate/core';
+import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
+import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
+
+interface CropBox {
+    /** Left edge, as a fraction of the preview width. */
+    xFrac: number;
+    /** Top edge, as a fraction of the preview height. */
+    yFrac: number;
+    /** Width, as a fraction of the preview width. */
+    wFrac: number;
+    /** Height, as a fraction of the preview height. */
+    hFrac: number;
+}
+
+const MOVE = 'move';
+const RESIZE = 'resize';
+
+/**
+ * Shows a captured frame with the crop rectangle drawn over it. Dragging
+ * moves the rectangle, dragging the bottom-right handle resizes it. "Test
+ * read" asks the main process to read the title from a fresh frame using
+ * the current rectangle, and shows the result.
+ */
+@Component({
+    selector: 'app-overlay-title-configurator',
+    imports: [
+        MatButtonModule,
+        MatIconModule,
+        MatProgressSpinnerModule,
+        TranslateModule,
+    ],
+    template: `
+        <div class="configurator">
+            <div #frameWrap class="frame-wrap">
+                @if (previewUrl(); as url) {
+                    <img class="frame" [src]="url" alt="" draggable="false" />
+                    <div
+                        class="crop-box"
+                        (pointerdown)="onBoxPointerDown($event, MOVE)"
+                        (pointermove)="onPointerMove($event)"
+                        (pointerup)="onPointerUp($event)"
+                    >
+                        <span
+                            class="handle"
+                            (pointerdown)="
+                                onBoxPointerDown($event, RESIZE)
+                            "
+                        ></span>
+                    </div>
+                } @else {
+                    <p class="empty">
+                        {{ 'SETTINGS.OVERLAY_TITLE.NO_PREVIEW' | translate }}
+                    </p>
+                }
+                @if (loadingPreview()) {
+                    <mat-spinner diameter="24" class="spinner" />
+                }
+            </div>
+
+            <div class="actions">
+                <button mat-stroked-button type="button" (click)="grab.emit()">
+                    <mat-icon>image</mat-icon>
+                    {{ 'SETTINGS.OVERLAY_TITLE.GRAB' | translate }}
+                </button>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    [disabled]="reading()"
+                    (click)="testRead.emit(currentProfile())"
+                >
+                    <mat-icon>visibility</mat-icon>
+                    {{ 'SETTINGS.OVERLAY_TITLE.TEST_READ' | translate }}
+                </button>
+                <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="save.emit(currentProfile())"
+                >
+                    <mat-icon>save</mat-icon>
+                    {{ 'SETTINGS.OVERLAY_TITLE.SAVE' | translate }}
+                </button>
+            </div>
+
+            @if (readResult(); as title) {
+                <p class="read-result" data-testid="overlay-title-read-result">
+                    {{ title }}
+                </p>
+            }
+        </div>
+    `,
+    styles: [
+        `
+            app-overlay-title-configurator .configurator {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            app-overlay-title-configurator .frame-wrap {
+                position: relative;
+                display: inline-block;
+                max-width: 480px;
+                line-height: 0;
+            }
+            app-overlay-title-configurator .frame {
+                width: 100%;
+                user-select: none;
+                -webkit-user-drag: none;
+            }
+            app-overlay-title-configurator .crop-box {
+                position: absolute;
+                border: 2px solid var(--primary-color, #3f51b5);
+                background: rgba(63, 81, 181, 0.12);
+                cursor: move;
+                touch-action: none;
+            }
+            app-overlay-title-configurator .crop-box .handle {
+                position: absolute;
+                right: -6px;
+                bottom: -6px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: var(--primary-color, #3f51b5);
+                cursor: nwse-resize;
+            }
+            app-overlay-title-configurator .empty {
+                line-height: 1.4;
+                opacity: 0.7;
+            }
+            app-overlay-title-configurator .actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            app-overlay-title-configurator .read-result {
+                margin: 0;
+                font-weight: 600;
+            }
+            app-overlay-title-configurator .spinner {
+                position: absolute;
+                top: 8px;
+                left: 8px;
+            }
+        `,
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OverlayTitleConfiguratorComponent {
+    readonly channel = input<OverlayTitleScanChannel | null>(null);
+    readonly previewUrl = input<string | null>(null);
+    readonly loadingPreview = input(false);
+    readonly reading = input(false);
+    readonly profile = input<OverlayTitleProfile | null>(null);
+
+    readonly grab = output<void>();
+    readonly testRead = output<OverlayTitleProfile>();
+    readonly save = output<OverlayTitleProfile>();
+
+    readonly readResult = signal<string | null>(null);
+
+    readonly box = signal<CropBox>({
+        xFrac: 0,
+        yFrac: 0.08,
+        wFrac: 0.175,
+        hFrac: 0.2,
+    });
+
+    /** Crop + pipeline parameters derived from the current box. */
+    readonly currentProfile = computed<OverlayTitleProfile>(() => ({
+        id: 'custom',
+        crop: this.box(),
+        scale: 3,
+        binarize: { window: 31, delta: 12 },
+        filters: { minHeightRatio: 0.5, minConfidence: 60 },
+        stability: { grabs: 3, grabDelayMs: 2000, minAgree: 2 },
+    }));
+
+    private readonly frameWrap =
+        viewChild.required<ElementRef<HTMLDivElement>>('frameWrap');
+    private dragMode: typeof MOVE | typeof RESIZE | null = null;
+    private dragStart = { x: 0, y: 0, box: null as CropBox | null };
+
+    onBoxPointerDown(
+        event: PointerEvent,
+        mode: typeof MOVE | typeof RESIZE
+    ): void {
+        event.preventDefault();
+        event.stopPropagation();
+        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+        this.dragMode = mode;
+        this.dragStart = {
+            x: event.clientX,
+            y: event.clientY,
+            box: { ...this.box() },
+        };
+    }
+
+    onPointerMove(event: PointerEvent): void {
+        if (!this.dragMode || !this.dragStart.box) {
+            return;
+        }
+        const rect = this.frameWrap().nativeElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) {
+            return;
+        }
+        const dx = (event.clientX - this.dragStart.x) / rect.width;
+        const dy = (event.clientY - this.dragStart.y) / rect.height;
+        const start = this.dragStart.box;
+
+        if (this.dragMode === MOVE) {
+            this.box.set({
+                ...start,
+                xFrac: clamp(start.xFrac + dx, 0, 1 - start.wFrac),
+                yFrac: clamp(start.yFrac + dy, 0, 1 - start.hFrac),
+            });
+        } else {
+            this.box.set({
+                ...start,
+                wFrac: clamp(start.wFrac + dx, 0.02, 1 - start.xFrac),
+                hFrac: clamp(start.hFrac + dy, 0.02, 1 - start.yFrac),
+            });
+        }
+    }
+
+    onPointerUp(event: PointerEvent): void {
+        if (this.dragMode) {
+            (event.currentTarget as HTMLElement).releasePointerCapture(
+                event.pointerId
+            );
+            this.dragMode = null;
+        }
+    }
+}
+
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}

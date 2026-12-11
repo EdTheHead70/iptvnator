@@ -56,6 +56,7 @@ export const DEFAULT_SETTINGS = {
     remoteControl: false,
     remoteControlPort: 8765,
     epgEnabled: true,
+    overlayTitleScanEnabled: false,
     epgUrl: [],
     downloadFolder: '',
     recordingFolder: '',

@@ -6,6 +6,7 @@ import type {
     XtreamBackupFavoriteItem,
     XtreamCatalogStateCondition,
     StreamProbeRequestOptions,
+    OverlayTitleScanChannel,
     OverlayTitleScanPayload,
     OverlayTitleScanProgress,
 } from '@iptvnator/shared/interfaces';
@@ -865,6 +866,14 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('OVERLAY_TITLE_SCAN_START', payload),
     cancelOverlayTitleScan: () =>
         ipcRenderer.invoke('OVERLAY_TITLE_SCAN_CANCEL'),
+    previewOverlayTitleFrame: (payload: {
+        channel: OverlayTitleScanChannel;
+        profile?: unknown;
+    }) => ipcRenderer.invoke('OVERLAY_TITLE_PREVIEW_FRAME', payload),
+    testReadOverlayTitle: (payload: {
+        channel: OverlayTitleScanChannel;
+        profile?: unknown;
+    }) => ipcRenderer.invoke('OVERLAY_TITLE_TEST_READ', payload),
     onOverlayTitleScanProgress: (
         callback: (progress: OverlayTitleScanProgress) => void
     ) => {

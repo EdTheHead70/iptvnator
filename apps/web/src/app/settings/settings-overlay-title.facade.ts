@@ -1,0 +1,145 @@
+import { inject, Injectable, signal } from '@angular/core';
+import { Store } from '@ngrx/store';
+import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
+import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
+import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
+import type { Channel } from '@iptvnator/shared/interfaces';
+import { selectChannels } from '@iptvnator/m3u-state';
+import { SettingsStore } from '../services/settings-store.service';
+import {
+    OverlayTitleScanScheduleService,
+    collectScanCandidateChannels,
+    overlayTitleChannelKey,
+} from '@iptvnator/services';
+
+/**
+ * Renderer-side state for the on-screen title scan settings section.
+ * Forwards commands to the Electron bridge and mirrors scan progress;
+ * the scan itself runs in the main process.
+ */
+@Injectable()
+export class SettingsOverlayTitleFacade {
+    private readonly settingsStore = inject(SettingsStore);
+    private readonly scheduler = inject(OverlayTitleScanScheduleService);
+    private readonly store = inject(Store);
+
+    /** First channel without EPG data, used for preview and test reads. */
+    readonly sampleChannel = signal<OverlayTitleScanChannel | null>(null);
+
+    readonly enabled = signal(false);
+    readonly scanning = signal(false);
+    readonly progress = signal<OverlayTitleScanProgress | null>(null);
+    readonly previewUrl = signal<string | null>(null);
+    readonly loadingPreview = signal(false);
+    readonly reading = signal(false);
+    readonly readResult = signal<string | null>(null);
+
+    private progressUnsubscribe: (() => void) | null = null;
+
+    async init(): Promise<void> {
+        this.enabled.set(
+            this.settingsStore.getSettings().overlayTitleScanEnabled === true
+        );
+        const subscribe = window.electron?.onOverlayTitleScanProgress;
+        this.progressUnsubscribe ??=
+            typeof subscribe === 'function'
+                ? subscribe.call(window.electron, (progress) => {
+                      this.progress.set(progress);
+                      this.scanning.set(!progress.done);
+                  })
+                : null;
+    }
+
+    /**
+     * Chooses the channel the crop configurator previews. Computed on
+     * demand (not at init): the playlist store may not be hydrated when
+     * settings open.
+     */
+    refreshSampleChannel(): void {
+        this.sampleChannel.set(this.pickSampleChannel());
+    }
+
+    private pickSampleChannel(): OverlayTitleScanChannel | null {
+        try {
+            const channels = collectScanCandidateChannels(
+                this.store.selectSignal(selectChannels)() as Channel[]
+            );
+            const channel = channels[0];
+            if (!channel) {
+                return null;
+            }
+            return {
+                channelKey: overlayTitleChannelKey(channel),
+                displayName: channel.name,
+                streamUrl: channel.url,
+                userAgent: channel.http?.['user-agent'] ?? null,
+                referer: channel.http?.referrer ?? null,
+                origin: channel.http?.origin ?? null,
+            };
+        } catch {
+            return null;
+        }
+    }
+
+    async toggle(enabled: boolean): Promise<void> {
+        this.enabled.set(enabled);
+        await this.settingsStore.updateSettings({
+            overlayTitleScanEnabled: enabled,
+        });
+    }
+
+    async scanNow(): Promise<void> {
+        await this.scheduler.runNow();
+    }
+
+    async cancel(): Promise<void> {
+        const cancel = window.electron?.cancelOverlayTitleScan;
+        if (typeof cancel === 'function') {
+            await cancel.call(window.electron);
+        }
+    }
+
+    /** Persists the configurator's profile with the renderer settings. */
+    async saveProfile(profile: OverlayTitleProfile): Promise<void> {
+        await this.settingsStore.updateSettings({
+            overlayTitleProfile: JSON.parse(JSON.stringify(profile)),
+        });
+    }
+
+    async grabPreview(channel: OverlayTitleScanChannel): Promise<void> {
+        const preview = window.electron?.previewOverlayTitleFrame;
+        if (typeof preview !== 'function') {
+            return;
+        }
+        this.loadingPreview.set(true);
+        try {
+            const frame = await preview.call(window.electron, {
+                channel,
+            });
+            this.previewUrl.set(frame.image);
+        } finally {
+            this.loadingPreview.set(false);
+        }
+    }
+
+    async testRead(
+        channel: OverlayTitleScanChannel,
+        profile: OverlayTitleProfile
+    ): Promise<void> {
+        const testRead = window.electron?.testReadOverlayTitle;
+        if (typeof testRead !== 'function') {
+            return;
+        }
+        this.reading.set(true);
+        this.readResult.set(null);
+        try {
+            const result = await testRead.call(window.electron, {
+                channel,
+                profile,
+            });
+            this.readResult.set(result.title ?? '');
+        } finally {
+            this.reading.set(false);
+        }
+    }
+}
