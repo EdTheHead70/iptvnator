@@ -67,29 +67,39 @@ export class SyntheticEpgWriter {
             });
     }
 
-    /** Drop this channel's not-yet-ended windows, then write the new one. */
+    /** Replace this channel's active/future synthetic slots with hourly repeats. */
     private async replaceFutureProgram(input: {
         channelKey: string;
         title: string;
         startIso: string;
         stopIso: string;
     }): Promise<void> {
-        await this.db
-            .delete(schema.epgPrograms)
-            .where(
-                and(
+        const start = Date.parse(input.startIso);
+        const stop = Date.parse(input.stopIso);
+        if (!Number.isFinite(start) || !Number.isFinite(stop) || stop <= start) {
+            throw new Error('Invalid captured-title EPG period');
+        }
+        const hourMs = 3_600_000;
+        const programs: (typeof schema.epgPrograms.$inferInsert)[] = [];
+        for (let cursor = start; cursor < stop; cursor += hourMs) {
+            programs.push({
+                channelId: input.channelKey,
+                start: new Date(cursor).toISOString(),
+                stop: new Date(Math.min(cursor + hourMs, stop)).toISOString(),
+                title: input.title,
+                sourceUrl: SYNTHETIC_EPG_SOURCE_URL,
+            });
+        }
+        // Delete and replacement must commit together, including on a failed rescan.
+        this.db.transaction((tx) => {
+            tx.delete(schema.epgPrograms)
+                .where(and(
                     eq(schema.epgPrograms.channelId, input.channelKey),
                     eq(schema.epgPrograms.sourceUrl, SYNTHETIC_EPG_SOURCE_URL),
                     gt(schema.epgPrograms.stop, input.startIso),
-                ),
-            );
-
-        await this.db.insert(schema.epgPrograms).values({
-            channelId: input.channelKey,
-            start: input.startIso,
-            stop: input.stopIso,
-            title: input.title,
-            sourceUrl: SYNTHETIC_EPG_SOURCE_URL,
+                ))
+                .run();
+            tx.insert(schema.epgPrograms).values(programs).run();
         });
     }
 

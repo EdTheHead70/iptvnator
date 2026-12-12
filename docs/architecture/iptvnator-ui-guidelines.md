@@ -640,6 +640,12 @@ dialogs, player controls and hidden/inert panes keep their own behavior.
 
 The shared row should be reused instead of rebuilding channel markup per view.
 
+On Electron, live channel context menus offer Add to title captures (or Remove
+from title captures when selected). This action uses the same menu keyboard
+navigation as the other rows and stores a playlist-scoped channel reference.
+Settings → On-screen titles manages the explicit capture list and its preview
+selection; an empty list scans nothing.
+
 Its right-click menu is `app-channel-context-menu` (`@iptvnator/ui/components`),
 shared by the M3U views, the Xtream and Stalker live lists and the unified
 favorites and recents. A host sets which rows apply (`showMapEpg`,

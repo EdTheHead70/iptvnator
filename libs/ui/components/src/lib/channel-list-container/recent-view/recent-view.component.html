@@ -63,6 +63,8 @@
 </div>
 
 <app-channel-context-menu
+    [capturePlaylistId]="playlistId()"
+    [captureChannel]="contextMenuChannel()"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     [showRemoveFromHistory]="true"

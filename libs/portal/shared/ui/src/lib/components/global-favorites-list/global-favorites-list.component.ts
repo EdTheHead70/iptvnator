@@ -132,6 +132,12 @@ export class GlobalFavoritesListComponent {
     readonly epgMappingChanged = output<void>();
 
     readonly contextMenuChannel = signal<EnrichedUnifiedFavorite | null>(null);
+    readonly captureMenuChannel = computed(() => {
+        const item = this.contextMenuChannel();
+        if (!item) return null;
+        return item.m3uChannel ?? { name: item.name, id: item.stalkerId,
+            xtream_id: item.xtreamId, radio: item.radio, url: item.streamUrl };
+    });
     readonly contextMenuUnavailable = computed(() => {
         const channel = this.contextMenuChannel();
         return !!channel && isCatalogUnavailable(channel);

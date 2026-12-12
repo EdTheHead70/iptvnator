@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Titoli a schermo",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Impossibile acquisire un fotogramma dal canale selezionato.",
+            "CAPTURE_LIST": "Elenco di acquisizione titoli",
+            "CAPTURE_LIST_HINT": "Fai clic destro su un canale in diretta e scegli Aggiungi alle acquisizioni titoli. Seleziona qui un canale per visualizzare il ritaglio e provare la lettura.",
+            "CAPTURE_LIST_EMPTY": "Nessun canale selezionato. La scansione inizierà solo dopo aver aggiunto un canale.",
+            "REMOVE_TARGET": "Rimuovi dalle acquisizioni titoli",
             "ENABLED": "Scansione giornaliera dei canali senza EPG",
             "ENABLED_LABEL": "Genera i palinsesti dai titoli sovrimpressi",
             "DESCRIPTION": "Legge il titolo sovrimpresso dei canali che non pubblicano una guida e salva una finestra di programma nella fonte EPG sintetica dedicata. La scansione gira in background una volta per canale al giorno mentre l'app è aperta.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Configura il ritaglio",
             "NO_PREVIEW": "Ancora nessuna anteprima — cattura prima un fotogramma",
             "READ_RESULT": "Letto: {{title}}",
+            "READ_RUNNING": "Lettura del testo… Potrebbe richiedere qualche istante.",
+            "READ_SUCCESS": "Testo rilevato",
+            "READ_FAILED": "Impossibile leggere il testo. Controlla il ritaglio e i dati della lingua OCR, poi riprova.",
             "READ_EMPTY": "Nessun titolo letto da questo fotogramma"
         },
         "NAV_REMOTE": "Remote",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Mostra i pannelli (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Aggiungi alle acquisizioni titoli",
+        "REMOVE_TITLE_CAPTURE": "Rimuovi dalle acquisizioni titoli",
+        "TITLE_CAPTURE_SAVE_FAILED": "Impossibile aggiornare l’elenco di acquisizione titoli",
         "SHOW_PLAYING_CHANNEL": "Mostra il canale in riproduzione",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Carica o seleziona un'altra playlist",
         "ALL_CHANNELS": "Tutti i canali",

@@ -143,3 +143,4 @@ export type {
 export * from './lib/stream-testing-settings';
 export * from './lib/stream-test-results.interface';
 export * from './lib/overlay-title-scan.model';
+export * from './lib/title-capture-target';

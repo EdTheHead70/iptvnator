@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Képernyőre írt címek",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Nem sikerült képkockát rögzíteni a kiválasztott csatornáról.",
+            "CAPTURE_LIST": "Címfelismerési lista",
+            "CAPTURE_LIST_HINT": "Kattintson jobb gombbal egy élő csatornára, és válassza a Hozzáadás a címfelismeréshez lehetőséget. Itt válasszon csatornát a kivágás előnézetéhez és az olvasás teszteléséhez.",
+            "CAPTURE_LIST_EMPTY": "Nincs kiválasztott csatorna. A vizsgálat csak csatorna hozzáadása után indul el.",
+            "REMOVE_TARGET": "Eltávolítás a címfelismerésből",
             "ENABLED": "Napi szcan EPG nélküli csatornákhoz",
             "ENABLED_LABEL": "Műsoradatok előállítása a képernyőre írt címekből",
             "DESCRIPTION": "Beolvassa azoknak a csatornáknak a videóba égetett címét, amelyek nem adnak műsorútmutatót, és a műsorablakot a dedikált szintetikus EPG-forrásba menti. A szcan a háttérben fut, csatornánként naponta egyszer, amíg az alkalmazás nyitva van.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Kivágás beállítása",
             "NO_PREVIEW": "Még nincs előnézet — először kérj le egy képet",
             "READ_RESULT": "Kiolvasva: {{title}}",
+            "READ_RUNNING": "Szöveg olvasása… Ez eltarthat egy ideig.",
+            "READ_SUCCESS": "Szöveg felismerve",
+            "READ_FAILED": "A szöveg nem olvasható. Ellenőrizze a kivágási területet és az OCR nyelvi adatait, majd próbálja újra.",
             "READ_EMPTY": "Erről a képről nem sikerült címet kiolvasni"
         },
         "NAV_REMOTE": "Távvezérlés",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Panelek megjelenítése (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Hozzáadás a címfelismeréshez",
+        "REMOVE_TITLE_CAPTURE": "Eltávolítás a címfelismerésből",
+        "TITLE_CAPTURE_SAVE_FAILED": "A címfelismerési lista frissítése nem sikerült",
         "SHOW_PLAYING_CHANNEL": "Jelenleg lejátszott csatorna megjelenítése",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Másik lejátszási lista feltöltése vagy kiválasztása",
         "ALL_CHANNELS": "Összes csatorna",

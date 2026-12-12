@@ -63,6 +63,20 @@ describe('selectTitleWords', () => {
         expect(selectTitleWords(words, options)).toEqual(['TITLE']);
     });
 
+    it('rejects the whole candidate instead of removing uncertain title words', () => {
+        expect(
+            selectTitleWords(
+                [
+                    word('JOURNEY', 45, 100, 148),
+                    word('THROUGH', 96, 100, 148),
+                    word('THE', 50, 160, 208),
+                    word('VALLEY', 96, 160, 208),
+                ],
+                options
+            )
+        ).toEqual([]);
+    });
+
     it('returns nothing for an empty word list', () => {
         expect(selectTitleWords([], options)).toEqual([]);
     });

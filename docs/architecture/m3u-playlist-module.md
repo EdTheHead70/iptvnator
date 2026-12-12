@@ -1665,6 +1665,65 @@ so a slow resolver cannot block another channel or overwrite its copied URL. Tim
 the view is destroyed. A copied M3U start-over URL need not stop at the programme's
 end. Copying a URL does not download or preserve an expiring archive.
 
+### On-screen title capture list
+
+A successful scan repeats its detected title in consecutive one-hour EPG entries
+for the next 24 hours, starting at capture time. These are placeholder guide
+slots; OCR does not determine actual programme times. Rescans atomically replace
+only the channel's active/future synthetic entries, preserving finished entries,
+other channels, XMLTV data and existing manual guide mappings.
+Title-sized OCR words below the confidence threshold reject the entire read,
+rather than being dropped from its text. A repeated phrase also fails the
+stability vote when another frame contains that phrase with additional words.
+The existing bounded retry pass then seeks a complete confirmed title; it does
+not reconstruct missing words from a single frame. Test read also makes up to
+three fresh-frame attempts when no stable title is found, waiting two seconds
+between attempts so a changing live background can improve the read. Successful
+reads return immediately; stream/OCR errors remain failures. Test read and Save
+profile never write EPG entries; Scan now and automatic scans do.
+
+On Electron, right-click a live channel and choose **Add to title captures**.
+The shared menu supports M3U, Xtream and Stalker live lists and unified live
+favorites/recents. The action becomes **Remove from title captures** for a
+selected channel. Settings → On-screen titles displays the list, removes entries,
+and selects the sample used for crop preview and test reads. The selected row
+retains its highlight when focus moves to the configurator. Grab frame and Test
+read resolve the selected identity again at click time, rather than reusing a
+cached temporary URL; responses from older selections or requests are ignored.
+The hidden capture player clears its previous source and waits for decoded
+frame data from the new stream, not just its manifest. Canvas ImageData is
+converted to a plain `{ data, width, height }` frame before crossing the preload
+bridge; full-frame and multi-frame replies both echo their request ID. The
+configurator validates preview replies and displays failures without exposing
+stream URLs or provider errors. Test read announces progress and distinguishes detected
+text, no title found and read failures. OCR initialization errors reject the waiting
+read even when the underlying worker initialization promise remains pending. Development
+builds look beside the compiled Electron entry for `tessdata/eng.traineddata`
+before checking the workspace-relative build path.
+
+The hidden title-capture player uses the built-in player URL routing: HLS manifests
+use hls.js, raw MPEG-TS and extensionless portal URLs use mpegts.js, and other
+containers use the browser video element. Capture still requires browser-decodable media.
+Failures emit allowlisted `[title-capture]` diagnostic codes in the Electron terminal;
+provider URLs and raw decoder errors are not forwarded into those diagnostics.
+
+Selections persist in `overlayTitleCaptureTargets` as playlist-scoped provider
+references. M3U entries store the existing SHA-256 URL reference; portal entries
+store live provider IDs. Stream URLs, commands, cookies and tokens are never
+persisted in this list. The lazy `portal-title-capture` project owns scan scheduling and stream resolution.
+Separate scheduler/resolver entry points keep provider resolution out of startup.
+The resolver reads current playlist data and reuses the
+collection playback resolver for Xtream and Stalker, resolving one channel just
+before capture so temporary links remain fresh. An empty list scans nothing;
+legacy group settings remain stored but do not expand the explicit list.
+
+Cancel aborts the renderer pass and the in-flight capture/OCR wait, closes the
+hidden scan window, discards late results, and prevents further guide writes.
+Capture requests carry correlation IDs and accept replies only from their own
+window. Capture networking uses a dedicated in-memory Electron session: scoped
+headers cannot replace the main player's overrides or send credentials to a
+foreign origin. The trusted capture page's responses allow its canvas reads.
+
 ### Programme guide
 
 `app-epg-guide` (`libs/ui/epg/src/lib/epg-guide/`) is a host-agnostic
@@ -2370,7 +2429,6 @@ of them and `enqueueAll` queues the batch, because stopping at the first match
 would silently drop the rest of the selection. Adding an exec code to
 `linux.executableArgs` would suppress the `%U` but also pass that code to the
 app as a real argument, so it is not an option.
-
 
 ## Optional shared favorites
 

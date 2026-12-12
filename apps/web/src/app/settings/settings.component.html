@@ -123,13 +123,14 @@
                             [enabled]="overlayTitle.enabled()"
                             [scanning]="overlayTitle.scanning()"
                             [progress]="overlayTitle.progress()"
-                            [groups]="overlayTitle.groups()"
-                            [selectedGroups]="overlayTitle.selectedGroups()"
+                            [targets]="overlayTitle.captureTargets()"
+                            [selectedTargetKey]="overlayTitle.selectedCaptureKey()"
+                            (selectTarget)="overlayTitle.selectCaptureTarget($event)"
+                            (removeTarget)="overlayTitle.removeCaptureTarget($event)"
                             [configuratorOpen]="overlayTitleConfiguratorOpen()"
                             (toggleScan)="overlayTitle.toggle($event)"
                             (scanNow)="overlayTitle.scanNow()"
-                            (cancel)="overlayTitle.cancel()"
-                            (toggleGroup)="overlayTitle.toggleGroup($event)"
+                            (cancelScan)="overlayTitle.cancel()"
                             (configuratorOpenChange)="
                                 overlayTitleConfiguratorOpen.set($event);
                                 $event && overlayTitle.refreshSampleChannel()
@@ -144,18 +145,11 @@
                                     overlayTitle.loadingPreview()
                                 "
                                 [reading]="overlayTitle.reading()"
+                                [readFailed]="overlayTitle.readFailed()"
+                                [captureFailed]="overlayTitle.captureFailed()"
                                 [readResult]="overlayTitle.readResult()"
-                                (grab)="
-                                    overlayTitle.grabPreview(
-                                        overlayTitle.sampleChannel()!
-                                    )
-                                "
-                                (testRead)="
-                                    overlayTitle.testRead(
-                                        overlayTitle.sampleChannel()!,
-                                        $event
-                                    )
-                                "
+                                (grab)="overlayTitle.grabPreview()"
+                                (testRead)="overlayTitle.testRead($event)"
                                 (save)="overlayTitle.saveProfile($event)"
                             />
                         }

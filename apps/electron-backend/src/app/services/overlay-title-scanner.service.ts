@@ -1,3 +1,5 @@
+import { redactSensitiveData } from '@iptvnator/shared/logging';
+import { waitForTitleCapture } from '@iptvnator/playback/overlay-title';
 import { BrowserWindow } from 'electron';
 import type {
     GrayFrame,
@@ -29,6 +31,7 @@ import type { AppDatabase } from '../database/database.types';
 
 
 const MAX_SCAN_ATTEMPTS = 3;
+const TEST_READ_RETRY_DELAY_MS = 2_000;
 const SCAN_PROGRESS_CHANNEL = 'OVERLAY_TITLE_SCAN_PROGRESS';
 
 /**
@@ -39,6 +42,7 @@ const SCAN_PROGRESS_CHANNEL = 'OVERLAY_TITLE_SCAN_PROGRESS';
  */
 export class OverlayTitleScanner {
     private running = false;
+    private abort: AbortController | undefined;
     /**
      * Cancellation is a generation counter, not a flag: each queued start
      * captures its generation, so a cancel invalidates both the running
@@ -66,6 +70,8 @@ export class OverlayTitleScanner {
 
     cancel(): void {
         this.cancelGeneration++;
+        this.abort?.abort();
+        this.window?.destroy();
     }
 
     async start(
@@ -86,7 +92,7 @@ export class OverlayTitleScanner {
                 if (generation !== this.cancelGeneration) {
                     return { started: false, reason: 'cancelled' };
                 }
-                return this.startNow(payload, sender);
+                return this.startNow(payload, sender, generation);
             });
         this.queued = turn.then(() => undefined, () => undefined);
         return turn;
@@ -95,6 +101,7 @@ export class OverlayTitleScanner {
     private async startNow(
         payload: OverlayTitleScanPayload,
         sender: Electron.WebContents,
+        generation: number,
     ): Promise<{ started: boolean; reason?: string }> {
         if (this.running) {
             return { started: false, reason: 'scan-already-running' };
@@ -120,11 +127,11 @@ export class OverlayTitleScanner {
         } catch {
             channels = candidates;
         }
+        if (generation !== this.cancelGeneration) return { started: false, reason: 'cancelled' };
         if (channels.length === 0) {
             return { started: false, reason: 'no-channels' };
         }
         this.running = true;
-        const generation = this.cancelGeneration;
         this.operationId = `overlay-scan-${Date.now()}`;
         try {
             await this.run(
@@ -190,28 +197,33 @@ export class OverlayTitleScanner {
         const wasRunning = this.running;
         const window = wasRunning ? this.window : await openCaptureWindow();
         try {
-            const frames = await this.serialize(() =>
-                requestFrames(window.webContents, channel, profile),
-            );
-            if (frames === 'open-failed') {
-                throw new Error('stream could not be opened');
-            }
-            const reads: string[] = [];
             let image = '';
-            for (const frame of frames) {
-                const gray = toGrayFrame(frame.data, frame.width, frame.height);
-                const binarized = binarizeFrame(gray, profile.binarize);
-                if (!image) {
-                    image = toBase64Png(binarized);
+            for (let attempt = 0; attempt < MAX_SCAN_ATTEMPTS; attempt++) {
+                const frames = await this.serialize(() =>
+                    requestFrames(window.webContents, channel, profile),
+                );
+                if (frames === 'open-failed') {
+                    throw new Error('stream could not be opened');
                 }
-                const words = await this.ocr.recognize(binarized);
-                const title = assembleTitle(words, profile.filters);
-                if (title) reads.push(title);
+                const reads: string[] = [];
+                image = '';
+                for (const frame of frames) {
+                    const gray = toGrayFrame(frame.data, frame.width, frame.height);
+                    const binarized = binarizeFrame(gray, profile.binarize);
+                    if (!image) image = toBase64Png(binarized);
+                    const words = await this.ocr.recognize(binarized);
+                    const title = assembleTitle(words, profile.filters);
+                    if (title) reads.push(title);
+                }
+                const title = agreeOnTitle(reads, profile.stability.minAgree);
+                if (title) return { title, image };
+                // A fresh live frame after a pause can escape a bright scene
+                // or changing background. Agreement never carries across attempts.
+                if (attempt + 1 < MAX_SCAN_ATTEMPTS) {
+                    await new Promise((resolve) => setTimeout(resolve, TEST_READ_RETRY_DELAY_MS));
+                }
             }
-            return {
-                title: agreeOnTitle(reads, profile.stability.minAgree),
-                image,
-            };
+            return { title: null, image };
         } finally {
             if (!wasRunning) {
                 window.destroy();
@@ -235,6 +247,7 @@ export class OverlayTitleScanner {
     ): Promise<void> {
         /** True when this run's generation was cancelled (or superseded). */
         const cancelled = () => this.cancelGeneration !== generation;
+        const abort = this.abort = new AbortController();
         const progress = {
             scanned: 0,
             detected: 0,
@@ -272,7 +285,8 @@ export class OverlayTitleScanner {
             ) {
                 const full = byKey.get(channel.channelKey);
                 if (!full) continue;
-                const outcome = await this.scanChannel(full, profile);
+                const outcome = await this.scanChannel(full, profile, abort.signal);
+                if (cancelled()) break;
                 if (outcome === 'unreadable' && queue.retry(channel)) {
                     // Silent retry: attempts are not channel outcomes, so
                     // `scanned` stays comparable to `total`.
@@ -285,13 +299,14 @@ export class OverlayTitleScanner {
                     progress.failed++;
                 } else {
                     progress.detected++;
+                    const capturedAt = Date.now();
                     await writer.writeTitle({
                         channelKey: channel.channelKey,
                         displayName: channel.displayName,
                         title: outcome,
-                        startIso: new Date().toISOString(),
+                        startIso: new Date(capturedAt).toISOString(),
                         stopIso: new Date(
-                            Date.now() +
+                            capturedAt +
                                 SYNTHETIC_PROGRAM_WINDOW_HOURS * 3_600_000,
                         ).toISOString(),
                         playlistId: payload.playlistId,
@@ -316,7 +331,7 @@ export class OverlayTitleScanner {
         } catch (error) {
             console.warn(
                 'On-screen title scan aborted:',
-                error instanceof Error ? error.message : error,
+                redactSensitiveData(error),
             );
             sendProgress(sender, this.operationId, total, {
                 ...progress,
@@ -325,6 +340,7 @@ export class OverlayTitleScanner {
         } finally {
             sender.removeListener('destroyed', onOwnerGone);
             this.running = false;
+            this.abort = undefined;
             this.window?.destroy();
             this.window = undefined;
             await this.ocr.dispose();
@@ -339,19 +355,21 @@ export class OverlayTitleScanner {
     private async scanChannel(
         channel: OverlayTitleScanChannel,
         profile: OverlayTitleProfile,
+        signal: AbortSignal,
     ): Promise<string | 'unreadable' | 'failed'> {
         const contents = this.window?.webContents;
         if (!contents) return 'failed';
         const frames = await this.serialize(() =>
             requestFrames(contents, channel, profile),
         );
-        if (frames === 'open-failed') return 'failed';
+        if (frames === 'open-failed' || signal.aborted) return 'failed';
         const reads: string[] = [];
         for (const frame of frames) {
             const gray = toGrayFrame(frame.data, frame.width, frame.height);
-            const words = await this.ocr.recognize(
+            const words = await waitForTitleCapture(this.ocr.recognize(
                 binarizeFrame(gray, profile.binarize),
-            );
+            ), signal);
+            if (!words || signal.aborted) return 'failed';
             const title = assembleTitle(words, profile.filters);
             if (title) reads.push(title);
         }

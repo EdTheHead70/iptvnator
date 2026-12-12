@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "画面内タイトル",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "選択したチャンネルからフレームを取得できませんでした。",
+            "CAPTURE_LIST": "タイトル取得リスト",
+            "CAPTURE_LIST_HINT": "ライブチャンネルを右クリックし、タイトル取得に追加を選択してください。ここでチャンネルを選ぶと、切り抜きのプレビューと読み取りテストに使用できます。",
+            "CAPTURE_LIST_EMPTY": "チャンネルが選択されていません。チャンネルを追加するまでスキャンは行われません。",
+            "REMOVE_TARGET": "タイトル取得から削除",
             "ENABLED": "EPG のないチャンネルを毎日スキャン",
             "ENABLED_LABEL": "画面に焼き付けられたタイトルから番組データを生成",
             "DESCRIPTION": "番組表を公開していないチャンネルの、映像に埋め込まれたタイトルを読み取り、専用の合成 EPG ソースに番組ウィンドウを保存します。アプリが開いている間、バックグラウンドで各チャンネルを 1 日 1 回スキャンします。",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "切り出し範囲の設定",
             "NO_PREVIEW": "プレビューはまだありません — 先にフレームを取得してください",
             "READ_RESULT": "読み取り結果: {{title}}",
+            "READ_RUNNING": "テキストを読み取り中… しばらくお待ちください。",
+            "READ_SUCCESS": "テキストを検出",
+            "READ_FAILED": "テキストを読み取れませんでした。切り抜き範囲とOCR言語データを確認し、もう一度お試しください。",
             "READ_EMPTY": "このフレームからタイトルを読み取れませんでした"
         },
         "NAV_REMOTE": "リモート",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "パネルを表示 (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "タイトル取得に追加",
+        "REMOVE_TITLE_CAPTURE": "タイトル取得から削除",
+        "TITLE_CAPTURE_SAVE_FAILED": "タイトル取得リストを更新できませんでした",
         "SHOW_PLAYING_CHANNEL": "再生中のチャンネルを表示",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "アップロードまたは他のプレイリストを選択",
         "ALL_CHANNELS": "すべてのチャンネル",

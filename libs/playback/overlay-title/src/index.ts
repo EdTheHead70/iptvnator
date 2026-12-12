@@ -16,3 +16,5 @@ export {
 } from './lib/overlay-word-filter';
 export type { OcrWord } from './lib/overlay-word-filter';
 export { agreeOnTitle } from './lib/overlay-title-reader';
+
+export * from './lib/wait-for-title-capture';

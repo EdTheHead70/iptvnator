@@ -2,6 +2,9 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    effect,
+    inject,
+    Injector,
     input,
     output,
     signal,
@@ -11,6 +14,14 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
+import { m3uFavoriteReference } from '@iptvnator/shared/interfaces/favorites-sync';
+import {
+    type Channel,
+    type TitleCaptureTarget,
+    type TitleCaptureMenuChannel,
+} from '@iptvnator/shared/interfaces';
+import { getM3uContentType } from '@iptvnator/shared/m3u-utils';
+import { TitleCaptureListService } from '@iptvnator/services/title-capture-list';
 
 /** The pointer position a context menu opens at. */
 export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
@@ -21,7 +32,7 @@ export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
  *
  * The host keeps the channel the menu was opened for and its own handlers;
  * this component owns the anchor, the menu and its rows, which always come
- * in one order: Map EPG, Show details, View in a playlist, and Remove from
+ * in one order: Title captures, Map EPG, Show details, View in a playlist, and Remove from
  * history as a destructive row after a divider.
  */
 @Component({
@@ -32,6 +43,86 @@ export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChannelContextMenuComponent {
+    readonly captureSource = input<'m3u' | 'xtream' | 'stalker'>('m3u');
+    readonly capturePlaylistId = input<string | null>(null);
+    readonly captureChannel = input<TitleCaptureMenuChannel | null>(null);
+    private readonly injector = inject(Injector);
+    readonly captureTarget = signal<TitleCaptureTarget | null>(null);
+    readonly saving = signal(false);
+    readonly failed = signal(false);
+    readonly captureMember = computed(() => {
+        const target = this.captureTarget();
+        return (
+            !!target &&
+            this.injector.get(TitleCaptureListService).contains(target)
+        );
+    });
+
+    constructor() {
+        effect((onCleanup) => {
+            const channel = this.captureChannel();
+            const playlistId = this.capturePlaylistId();
+            const provider = this.captureSource();
+            this.captureTarget.set(null);
+            let current = true;
+            onCleanup(() => {
+                current = false;
+            });
+            if (
+                !channel ||
+                !playlistId ||
+                channel.radio === 'true' ||
+                typeof window.electron?.scanOverlayTitles !== 'function'
+            )
+                return;
+            const name = channel.o_name || channel.title || channel.name || '';
+            if (provider === 'm3u') {
+                if (
+                    !channel.url ||
+                    getM3uContentType(channel as Channel) !== 'live'
+                )
+                    return;
+                void m3uFavoriteReference(channel.url)
+                    .then((reference) => {
+                        if (current)
+                            this.captureTarget.set({
+                                playlistId,
+                                name,
+                                reference,
+                            });
+                    })
+                    .catch(() => this.failed.set(true));
+            } else {
+                const id =
+                    provider === 'xtream' ? channel.xtream_id : channel.id;
+                if (
+                    provider === 'xtream' &&
+                    (!Number.isSafeInteger(Number(id)) || Number(id) <= 0)
+                )
+                    return;
+                if (id !== undefined && id !== null && String(id))
+                    this.captureTarget.set({
+                        playlistId,
+                        name,
+                        reference: { provider, kind: 'live', id: String(id) },
+                    });
+            }
+        });
+    }
+
+    async toggleCapture(target: TitleCaptureTarget): Promise<void> {
+        this.saving.set(true);
+        this.failed.set(false);
+        try {
+            const list = this.injector.get(TitleCaptureListService);
+            await list.setSelected(target, !list.contains(target));
+        } catch {
+            this.failed.set(true);
+        } finally {
+            this.saving.set(false);
+        }
+    }
+
     readonly showMapEpg = input(false);
     readonly showDetails = input(false);
     /**
@@ -54,6 +145,7 @@ export class ChannelContextMenuComponent {
     protected readonly position = signal({ x: '0px', y: '0px' });
     protected readonly hasLeadingRows = computed(
         () =>
+            !!this.captureTarget() ||
             this.showMapEpg() ||
             this.showDetails() ||
             this.openInPlaylistName() !== null ||

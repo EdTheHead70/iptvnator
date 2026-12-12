@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Ekran üstü başlıklar",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Seçilen kanaldan bir kare yakalanamadı.",
+            "CAPTURE_LIST": "Başlık yakalama listesi",
+            "CAPTURE_LIST_HINT": "Canlı bir kanala sağ tıklayıp Başlık yakalamaya ekle seçeneğini seçin. Kırpma önizlemesi ve okuma denemesi için buradan bir kanal seçin.",
+            "CAPTURE_LIST_EMPTY": "Kanal seçilmedi. Bir kanal ekleyene kadar tarama yapılmaz.",
+            "REMOVE_TARGET": "Başlık yakalamadan kaldır",
             "ENABLED": "EPG'siz kanallar için günlük tarama",
             "ENABLED_LABEL": "Ekran üstü başlıklardan program verisi üret",
             "DESCRIPTION": "Rehber yayınlamayan kanalların videoya gömülü başlığını okur ve program penceresini ayrılmış sentetik EPG kaynağına kaydeder. Tarama, uygulama açıkken her kanal için günde bir kez arka planda çalışır.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Kırpma yapılandırması",
             "NO_PREVIEW": "Henüz önizleme yok — önce bir kare alın",
             "READ_RESULT": "Okundu: {{title}}",
+            "READ_RUNNING": "Metin okunuyor… Bu biraz zaman alabilir.",
+            "READ_SUCCESS": "Metin algılandı",
+            "READ_FAILED": "Metin okunamadı. Kırpma alanını ve OCR dil verilerini kontrol edip tekrar deneyin.",
             "READ_EMPTY": "Bu kareden başlık okunamadı"
         },
         "NAV_REMOTE": "Uzaktan",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Panelleri göster (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Başlık yakalamaya ekle",
+        "REMOVE_TITLE_CAPTURE": "Başlık yakalamadan kaldır",
+        "TITLE_CAPTURE_SAVE_FAILED": "Başlık yakalama listesi güncellenemedi",
         "SHOW_PLAYING_CHANNEL": "Oynatılan kanalı göster",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Dosya yükle veya başka bir oynatma listesi seçin",
         "ALL_CHANNELS": "Tüm kanallar",

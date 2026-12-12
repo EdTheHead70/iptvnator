@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "螢幕標題",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "無法從所選頻道擷取畫面。",
+            "CAPTURE_LIST": "標題辨識清單",
+            "CAPTURE_LIST_HINT": "在直播頻道上按右鍵並選擇加入標題辨識。在此選擇頻道，用於裁切預覽和試讀。",
+            "CAPTURE_LIST_EMPTY": "尚未選擇頻道。加入頻道後才會開始掃描。",
+            "REMOVE_TARGET": "從標題辨識中移除",
             "ENABLED": "每日掃描無 EPG 的頻道",
             "ENABLED_LABEL": "從畫面內嵌標題產生節目資料",
             "DESCRIPTION": "讀取未提供節目表頻道的影片內嵌標題，並將節目視窗儲存到專用的合成 EPG 來源。在應用程式開啟期間，掃描會於背景每天對每個頻道執行一次。",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "裁切區域設定",
             "NO_PREVIEW": "尚無預覽畫面 — 請先擷取一個畫面",
             "READ_RESULT": "讀取結果：{{title}}",
+            "READ_RUNNING": "正在讀取文字… 請稍候。",
+            "READ_SUCCESS": "偵測到文字",
+            "READ_FAILED": "無法讀取文字。請檢查裁切區域和 OCR 語言資料後再試。",
             "READ_EMPTY": "無法從此畫面讀取標題"
         },
         "NAV_REMOTE": "遠端",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "顯示面板 (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "加入標題辨識",
+        "REMOVE_TITLE_CAPTURE": "從標題辨識中移除",
+        "TITLE_CAPTURE_SAVE_FAILED": "無法更新標題辨識清單",
         "SHOW_PLAYING_CHANNEL": "顯示正在播放的頻道",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "上傳或選擇其他播放清單",
         "ALL_CHANNELS": "所有頻道",

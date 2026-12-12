@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Eingeblendete Titel",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Vom ausgewählten Kanal konnte kein Bild aufgenommen werden.",
+            "CAPTURE_LIST": "Liste zur Titelerkennung",
+            "CAPTURE_LIST_HINT": "Klicken Sie mit der rechten Maustaste auf einen Live-Kanal und wählen Sie „Zur Titelerkennung hinzufügen“. Wählen Sie hier einen Kanal für die Zuschnittvorschau und Testlesungen.",
+            "CAPTURE_LIST_EMPTY": "Keine Kanäle ausgewählt. Der Scan beginnt erst, wenn Sie einen Kanal hinzufügen.",
+            "REMOVE_TARGET": "Aus der Titelerkennung entfernen",
             "ENABLED": "Täglicher Scan für Sender ohne EPG",
             "ENABLED_LABEL": "Programmdaten aus eingeblendeten Titeln erzeugen",
             "DESCRIPTION": "Liest den eingebrannten Titel von Sendern ohne Guide-Daten und speichert ein Programmfenster in der eigenen synthetischen EPG-Quelle. Der Scan läuft im Hintergrund einmal pro Sender und Tag, solange die App geöffnet ist.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Zuschnitt konfigurieren",
             "NO_PREVIEW": "Noch kein Vorschaubild — zuerst einen Frame aufnehmen",
             "READ_RESULT": "Gelesen: {{title}}",
+            "READ_RUNNING": "Text wird gelesen… Dies kann einen Moment dauern.",
+            "READ_SUCCESS": "Text erkannt",
+            "READ_FAILED": "Text konnte nicht gelesen werden. Prüfe den Ausschnitt und die OCR-Sprachdaten und versuche es erneut.",
             "READ_EMPTY": "Kein Titel aus diesem Frame gelesen"
         },
         "NAV_REMOTE": "Remote",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Panels einblenden (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Zur Titelerkennung hinzufügen",
+        "REMOVE_TITLE_CAPTURE": "Aus der Titelerkennung entfernen",
+        "TITLE_CAPTURE_SAVE_FAILED": "Die Liste zur Titelerkennung konnte nicht aktualisiert werden",
         "SHOW_PLAYING_CHANNEL": "Laufenden Sender anzeigen",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Neue Playlist hochladen oder eine andere aussuchen",
         "ALL_CHANNELS": "Alle Sender",

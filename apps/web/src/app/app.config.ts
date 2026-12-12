@@ -1,10 +1,9 @@
+import type { TitleCaptureTarget } from '@iptvnator/shared/interfaces';
 import { HISTORY_PLAYLIST_BRIDGE } from '@iptvnator/services/history-events';
 import {
-    CHANNELS_PROVIDER,
-    PLAYLISTS_PROVIDER,
     SCAN_SETTINGS_PROVIDER,
+    RESOLVE_TITLE_CAPTURE,
 } from '@iptvnator/services/overlay-title-tokens';
-import { PlaylistsService } from '@iptvnator/services';
 import { SettingsStore } from './services/settings-store.service';
 import { historyPlaylistBridgeFactory } from './services/history-sync.providers';
 import { FAVORITES_PLAYLIST_BRIDGE } from '@iptvnator/services/favorites-events';
@@ -30,7 +29,6 @@ import {
     provideZonelessChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideEffects } from '@ngrx/effects';
 import { provideRouterStore, routerReducer } from '@ngrx/router-store';
@@ -51,7 +49,6 @@ import {
     DataService,
 } from '@iptvnator/services';
 import { dbConfig } from '@iptvnator/shared/interfaces';
-import type { Channel } from '@iptvnator/shared/interfaces';
 import { getInitialLanguage } from './app-language-preference';
 import { storeDevtoolsProviders } from '../environments/store-devtools.providers';
 import { routes } from './app.routes';
@@ -155,21 +152,6 @@ export const appConfig: ApplicationConfig = {
             useFactory: DataFactory,
         },
         {
-            provide: PLAYLISTS_PROVIDER,
-            useFactory: () => {
-                const playlists = inject(PlaylistsService);
-                // Persisted playlists identify by `_id`; the scheduler
-                // contract uses a plain `id`, so map at this boundary.
-                return () =>
-                    firstValueFrom(playlists.getAllPlaylists()).then((list) =>
-                        list.map((playlist) => ({
-                            id: playlist._id,
-                            serverUrl: playlist.serverUrl,
-                        }))
-                    );
-            },
-        },
-        {
             provide: SCAN_SETTINGS_PROVIDER,
             useFactory: () => {
                 const settingsStore = inject(SettingsStore);
@@ -181,29 +163,21 @@ export const appConfig: ApplicationConfig = {
                         enabled:
                             settings.overlayTitleScanEnabled === true &&
                             settings.epgEnabled !== false,
+                        epgEnabled: settings.epgEnabled !== false,
                         profile: settings.overlayTitleProfile,
-                        groups: settings.overlayTitleScanGroups ?? {},
+                        targets: settings.overlayTitleCaptureTargets ?? [],
                     };
                 };
             },
         },
         {
-            provide: CHANNELS_PROVIDER,
+            provide: RESOLVE_TITLE_CAPTURE,
             useFactory: () => {
-                const playlists = inject(PlaylistsService);
-                // Persisted M3U channels live in `playlist.playlist.items`
-                // (see the playlist reducer), not a top-level property.
-                return (playlistId: string) =>
-                    firstValueFrom(playlists.getPlaylist(playlistId)).then(
-                        (playlist) => {
-                            const items = (
-                                playlist as {
-                                    playlist?: { items?: Channel[] };
-                                }
-                            ).playlist?.items;
-                            return Array.isArray(items) ? items : [];
-                        }
-                    );
+                const injector = inject(EnvironmentInjector);
+                return async (target: TitleCaptureTarget) => {
+                    const { TitleCaptureResolverService } = await import('@iptvnator/portal/title-capture/resolver');
+                    return injector.get(TitleCaptureResolverService).resolve(target);
+                };
             },
         },
         {
@@ -223,7 +197,7 @@ export const appConfig: ApplicationConfig = {
         provideAppInitializer(async () => {
             const injector = inject(EnvironmentInjector);
             await inject(SettingsStore).loadSettings().catch(() => undefined);
-            return import('@iptvnator/services/overlay-title').then((m) =>
+            return import('@iptvnator/portal/title-capture/scheduler').then((m) =>
                 injector.get(m.OverlayTitleScanScheduleService).start(),
             );
         }),

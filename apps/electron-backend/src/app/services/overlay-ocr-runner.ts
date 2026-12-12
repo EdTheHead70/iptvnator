@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { app } from 'electron';
 import type { GrayFrame, OcrWord } from '@iptvnator/playback/overlay-title';
 import { PNG } from 'pngjs';
@@ -80,14 +81,22 @@ export class OverlayOcrRunner {
      */
     private async createTrackedWorker() {
         try {
-            const worker = await createOcrWorker((error) => {
+            let rejectInit!: (error: unknown) => void;
+            const failed = new Promise<never>((_resolve, reject) => {
+                rejectInit = reject;
+            });
+            const initializing = createOcrWorker((error) => {
                 console.warn(
                     'On-screen title OCR worker error:',
                     error instanceof Error ? error.message : error,
                 );
                 this.initFailure = error;
+                rejectInit(new Error('OCR initialization failed'));
                 void this.dispose();
             });
+            // Some Tesseract failures leave createWorker pending forever.
+            // Reject our caller even when Tesseract does not reject its promise.
+            const worker = await Promise.race([initializing, failed]);
             this.initFailure = undefined;
             return worker;
         } catch (error) {
@@ -106,10 +115,11 @@ function trainedDataDir(): string {
         // <resources>/tessdata (see electron-builder.json).
         return path.join(process.resourcesPath, 'tessdata');
     }
-    return path.join(
-        app.getAppPath(),
-        'dist/apps/electron-backend/tessdata',
-    );
+    // Electron launched from the compiled entry already has the backend
+    // output directory as appPath; prefixing dist again hides the OCR asset.
+    const adjacent = path.join(app.getAppPath(), 'tessdata');
+    if (existsSync(path.join(adjacent, 'eng.traineddata'))) return adjacent;
+    return path.join(app.getAppPath(), 'dist/apps/electron-backend/tessdata');
 }
 
 async function createOcrWorker(onError: (error: unknown) => void) {

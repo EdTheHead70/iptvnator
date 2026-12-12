@@ -59,7 +59,9 @@
             />
         </cdk-virtual-scroll-viewport>
 
-        <app-channel-context-menu
+        <app-channel-context-menu captureSource="xtream"
+            [capturePlaylistId]="xtreamStore.currentPlaylist()?.id ?? null"
+            [captureChannel]="contextMenuChannel()"
             [showMapEpg]="true"
             (mapEpg)="openEpgMapping()"
         />

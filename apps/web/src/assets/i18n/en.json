@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "On-screen titles",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Unable to capture a frame from the selected channel.",
+            "CAPTURE_LIST": "Title capture list",
+            "CAPTURE_LIST_HINT": "Right-click a live channel and choose Add to title captures. Select a channel here to use it for crop preview and test reads.",
+            "CAPTURE_LIST_EMPTY": "No channels selected. Nothing will be scanned until you add a channel.",
+            "REMOVE_TARGET": "Remove from title captures",
             "ENABLED": "Daily scan for channels without EPG",
             "ENABLED_LABEL": "Synthesize programme data from on-screen titles",
             "DESCRIPTION": "Reads the burned-in title from channels that publish no guide data and stores a programme window in the dedicated synthetic EPG source. The scan runs in the background once per channel per day while the app is open.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Crop configurator",
             "NO_PREVIEW": "No preview frame yet — grab a frame first",
             "READ_RESULT": "Read: {{title}}",
+            "READ_RUNNING": "Reading text… This may take a moment.",
+            "READ_SUCCESS": "Text detected",
+            "READ_FAILED": "Unable to read text. Check the crop area and OCR language data, then try again.",
             "READ_EMPTY": "No title read from this frame"
         },
         "NAV_REMOTE": "Remote",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Show panels (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Add to title captures",
+        "REMOVE_TITLE_CAPTURE": "Remove from title captures",
+        "TITLE_CAPTURE_SAVE_FAILED": "Could not update title captures",
         "SHOW_PLAYING_CHANNEL": "Show playing channel",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Upload or select other playlist",
         "ALL_CHANNELS": "All channels",

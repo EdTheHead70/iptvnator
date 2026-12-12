@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Tytuły na ekranie",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Nie udało się przechwycić klatki z wybranego kanału.",
+            "CAPTURE_LIST": "Lista rozpoznawania tytułów",
+            "CAPTURE_LIST_HINT": "Kliknij prawym przyciskiem kanał na żywo i wybierz dodanie do rozpoznawania tytułów. Wybierz tutaj kanał do podglądu kadrowania i testowego odczytu.",
+            "CAPTURE_LIST_EMPTY": "Nie wybrano kanałów. Skanowanie rozpocznie się dopiero po dodaniu kanału.",
+            "REMOVE_TARGET": "Usuń z rozpoznawania tytułów",
             "ENABLED": "Codzienne skanowanie kanałów bez EPG",
             "ENABLED_LABEL": "Twórz dane programu z tytułów na ekranie",
             "DESCRIPTION": "Odczytuje wypalony tytuł kanałów bez danych EPG i zapisuje okno programu w dedykowanym syntetycznym źródle EPG. Skanowanie działa w tle raz dziennie na kanał, gdy aplikacja jest otwarta.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Konfiguracja kadru",
             "NO_PREVIEW": "Jeszcze brak podglądu — najpierw pobierz klatkę",
             "READ_RESULT": "Odczytano: {{title}}",
+            "READ_RUNNING": "Odczytywanie tekstu… To może chwilę potrwać.",
+            "READ_SUCCESS": "Wykryto tekst",
+            "READ_FAILED": "Nie można odczytać tekstu. Sprawdź obszar kadrowania i dane językowe OCR, a następnie spróbuj ponownie.",
             "READ_EMPTY": "Nie odczytano tytułu z tej klatki"
         },
         "NAV_REMOTE": "Pilot",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Pokaż panele (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Dodaj do rozpoznawania tytułów",
+        "REMOVE_TITLE_CAPTURE": "Usuń z rozpoznawania tytułów",
+        "TITLE_CAPTURE_SAVE_FAILED": "Nie udało się zaktualizować listy rozpoznawania tytułów",
         "SHOW_PLAYING_CHANNEL": "Pokaż odtwarzany kanał",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Prześlij lub wybierz inną listę odtwarzania",
         "ALL_CHANNELS": "Wszystkie kanały",

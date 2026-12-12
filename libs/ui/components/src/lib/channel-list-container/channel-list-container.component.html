@@ -22,6 +22,7 @@
     @switch (renderView()) {
         @case ('all') {
             <app-all-channels-view
+                [playlistId]="activePlaylist()?._id ?? null"
                 [channels]="displayedChannels()"
                 [searchTerm]="workspaceSearchTerm()"
                 [showHeader]="!compact()"
@@ -79,6 +80,7 @@
             @let favorites = favorites$ | async;
             @if (favorites) {
                 <app-favorites-view
+                [playlistId]="activePlaylist()?._id ?? null"
                     [favorites]="favorites"
                     [searchTerm]="workspaceSearchTerm()"
                     [channelEpgMap]="channelEpgMap()"
@@ -99,6 +101,7 @@
         }
         @case ('recent') {
             <app-recent-view
+                [playlistId]="activePlaylist()?._id ?? null"
                 [recentItems]="recentChannelItems()"
                 [searchTerm]="workspaceSearchTerm()"
                 [channelEpgMap]="channelEpgMap()"

@@ -131,6 +131,7 @@ export class AllChannelsViewComponent {
     /** Emits when the user clicks the inline collapse toggle in the list header */
     readonly sidebarToggleRequested = output<void>();
 
+    readonly playlistId = input<string | null>(null);
     readonly contextMenuChannel = signal<Channel | null>(null);
     readonly allChannelsSortMode = signal<PlaylistChannelSortMode>(
         restorePlaylistChannelSortMode(ALL_CHANNELS_SORT_STORAGE_KEY)

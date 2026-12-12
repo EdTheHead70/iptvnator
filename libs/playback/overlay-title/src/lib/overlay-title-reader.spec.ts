@@ -20,6 +20,32 @@ describe('agreeOnTitle', () => {
         expect(agreeOnTitle(['CLAYFACE', 'CLAYFACE X', 'OTHER'], 2)).toBeNull();
     });
 
+    it('retries when the repeated candidate is missing words seen in another frame', () => {
+        expect(
+            agreeOnTitle(
+                [
+                    'THROUGH VALLEY',
+                    'JOURNEY THROUGH THE VALLEY',
+                    'THROUGH VALLEY',
+                ],
+                2
+            )
+        ).toBeNull();
+    });
+
+    it('keeps a stable complete title when another frame is incomplete', () => {
+        expect(
+            agreeOnTitle(
+                [
+                    'JOURNEY THROUGH THE VALLEY',
+                    'THROUGH VALLEY',
+                    'JOURNEY THROUGH THE VALLEY',
+                ],
+                2
+            )
+        ).toBe('JOURNEY THROUGH THE VALLEY');
+    });
+
     it('ignores empty reads', () => {
         expect(agreeOnTitle(['', '', ''], 2)).toBeNull();
     });

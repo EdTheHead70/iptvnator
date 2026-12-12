@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Títulos en pantalla",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "No se pudo capturar un fotograma del canal seleccionado.",
+            "CAPTURE_LIST": "Lista de captura de títulos",
+            "CAPTURE_LIST_HINT": "Haz clic derecho en un canal en directo y elige Añadir a capturas de títulos. Selecciona aquí un canal para previsualizar el recorte y probar la lectura.",
+            "CAPTURE_LIST_EMPTY": "No hay canales seleccionados. No se realizará ningún análisis hasta que añadas un canal.",
+            "REMOVE_TARGET": "Quitar de capturas de títulos",
             "ENABLED": "Escaneo diario de canales sin EPG",
             "ENABLED_LABEL": "Generar datos de programación a partir de títulos en pantalla",
             "DESCRIPTION": "Lee el título incrustado de los canales que no publican guía y guarda una ventana de programación en la fuente EPG sintética dedicada. El escaneo se ejecuta en segundo plano una vez por canal y día mientras la aplicación esté abierta.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Configurar el recorte",
             "NO_PREVIEW": "Aún no hay vista previa — captura primero un fotograma",
             "READ_RESULT": "Leído: {{title}}",
+            "READ_RUNNING": "Leyendo texto… Puede tardar un momento.",
+            "READ_SUCCESS": "Texto detectado",
+            "READ_FAILED": "No se pudo leer el texto. Comprueba el área de recorte y los datos de idioma OCR e inténtalo de nuevo.",
             "READ_EMPTY": "No se leyó ningún título de este fotograma"
         },
         "NAV_REMOTE": "Remoto",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Mostrar paneles (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Añadir a capturas de títulos",
+        "REMOVE_TITLE_CAPTURE": "Quitar de capturas de títulos",
+        "TITLE_CAPTURE_SAVE_FAILED": "No se pudo actualizar la lista de captura de títulos",
         "SHOW_PLAYING_CHANNEL": "Mostrar el canal en reproducción",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Carga o selecciona una lista de reproducción",
         "ALL_CHANNELS": "Todos los canales",

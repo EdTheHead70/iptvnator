@@ -99,6 +99,7 @@ export class FavoritesViewComponent {
     /** Emits when favorites order changes via drag-drop */
     readonly favoritesReordered = output<string[]>();
 
+    readonly playlistId = input<string | null>(null);
     readonly contextMenuChannel = signal<Channel | null>(null);
 
     readonly hasSearchTerm = computed(

@@ -77,6 +77,9 @@
 <!-- A favorite whose catalog entry is missing keeps only the actions that
      need no catalog: open in its playlist is gated by canOpenInPlaylist. -->
 <app-channel-context-menu
+    [captureSource]="contextMenuChannel()?.sourceType ?? 'm3u'"
+    [capturePlaylistId]="contextMenuChannel()?.playlistId ?? null"
+    [captureChannel]="contextMenuUnavailable() ? null : captureMenuChannel()"
     [showMapEpg]="supportsEpgMapping && !contextMenuUnavailable()"
     [showDetails]="
         !!contextMenuChannel()?.m3uChannel && !contextMenuUnavailable()

@@ -19,33 +19,39 @@ export function isTitleWord(text: string): boolean {
 
 /**
  * Keeps only words that can belong to the overlay title: title-like tokens
- * that are tall enough and confidently read. The broadcast year tag is set
+ * that are tall enough and confidently read. An uncertain title-sized word
+ * rejects the candidate rather than silently shortening it. The broadcast year tag is set
  * in a subscript-size font, so it fails both checks; real title words that
  * contain digits (2012, 40-YEAR-OLD) survive.
  */
 export function selectTitleWords(
     words: readonly OcrWord[],
-    options: { minHeightRatio: number; minConfidence: number },
+    options: { minHeightRatio: number; minConfidence: number }
 ): string[] {
     if (words.length === 0) {
         return [];
     }
     const tallest = Math.max(...words.map((w) => w.y1 - w.y0));
-    return words
-        .filter(
+    const candidates = words.filter(
+        (w) =>
+            w.y1 - w.y0 >= options.minHeightRatio * tallest &&
+            isTitleWord(w.text)
+    );
+    // Dropping one uncertain title word changes the title itself. Let the
+    // scanner retry the whole read instead of confirming the remaining words.
+    if (
+        candidates.some(
             (w) =>
-                w.y1 - w.y0 >= options.minHeightRatio * tallest &&
-                w.confidence >= options.minConfidence &&
-                isTitleWord(w.text),
+                !Number.isFinite(w.confidence) ||
+                w.confidence < options.minConfidence
         )
-        .map((w) => w.text);
+    ) {
+        return [];
+    }
+    return candidates.map((w) => w.text);
 }
 
 /** Normalizes raw OCR text into title-like tokens (text-only fallback path). */
 export function cleanTitleText(text: string): string {
-    return text
-        .split(/\s+/)
-        .filter(isTitleWord)
-        .join(' ')
-        .trim();
+    return text.split(/\s+/).filter(isTitleWord).join(' ').trim();
 }

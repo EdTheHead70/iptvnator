@@ -22,6 +22,8 @@ export interface OverlayTitleScanChannel {
     readonly userAgent?: string | null;
     readonly referer?: string | null;
     readonly origin?: string | null;
+    /** Transient provider headers, including Stalker authentication; never persisted. */
+    readonly headers?: Record<string, string>;
 }
 
 export interface OverlayTitleScanPayload {
@@ -54,5 +56,5 @@ export interface OverlayTitleScanProgress {
 /** Dedicated EPG source: synthetic programs never mix with XMLTV imports. */
 export const SYNTHETIC_EPG_SOURCE_URL = 'synthetic://on-screen-titles';
 
-/** How long a scanned title is assumed to hold (title is stable all day). */
+/** Coverage horizon filled with repeated hourly entries; not detected airtimes. */
 export const SYNTHETIC_PROGRAM_WINDOW_HOURS = 24;

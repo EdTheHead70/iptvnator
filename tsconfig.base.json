@@ -183,6 +183,18 @@
             "@iptvnator/services/clipboard-copy": [
                 "libs/services/src/lib/clipboard-copy.util.ts"
             ],
+            "@iptvnator/portal/title-capture/scheduler": [
+                "libs/portal/shared/title-capture/src/scheduler.ts"
+            ],
+            "@iptvnator/portal/title-capture/resolver": [
+                "libs/portal/shared/title-capture/src/resolver.ts"
+            ],
+            "@iptvnator/portal/title-capture": [
+                "libs/portal/shared/title-capture/src/index.ts"
+            ],
+            "@iptvnator/services/title-capture-list": [
+                "libs/services/src/lib/overlay-title/title-capture-list.service.ts"
+            ],
             "@iptvnator/services/overlay-title": [
                 "libs/services/src/lib/overlay-title/index.ts"
             ],

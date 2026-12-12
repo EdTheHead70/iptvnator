@@ -1518,3 +1518,11 @@ History projections, explicit-import previews and backup overlays normalize
 legacy SQLite UTC timestamps through the shared date normalizer before comparing
 them with ISO timestamps. The merged browsing cap therefore preserves genuinely
 newer archived entries outside UTC; local Stalker archive/import uses the same rule.
+
+## On-screen title captures
+
+Electron live-channel context menus can add or remove a playlist-scoped entry
+from the explicit title-capture list. The scanner resolves current playback
+through the shared collection resolver just before opening each selected stream;
+it does not persist stream URLs or session credentials. See
+[Title capture list](m3u-playlist-module.md#on-screen-title-capture-list).

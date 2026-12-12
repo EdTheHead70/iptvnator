@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "화면 자막 타이틀",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "선택한 채널에서 프레임을 캡처할 수 없습니다.",
+            "CAPTURE_LIST": "제목 인식 목록",
+            "CAPTURE_LIST_HINT": "실시간 채널을 마우스 오른쪽 버튼으로 클릭하고 제목 인식에 추가를 선택하세요. 여기에서 채널을 선택하면 자르기 미리보기와 읽기 테스트에 사용할 수 있습니다.",
+            "CAPTURE_LIST_EMPTY": "선택한 채널이 없습니다. 채널을 추가하기 전에는 스캔하지 않습니다.",
+            "REMOVE_TARGET": "제목 인식에서 제거",
             "ENABLED": "EPG 없는 채널 매일 스캔",
             "ENABLED_LABEL": "화면에 표시된 제목에서 프로그램 데이터 생성",
             "DESCRIPTION": "편성표를 제공하지 않는 채널의 영상에 박힌 제목을 읽어 전용 합성 EPG 소스에 프로그램 창을 저장합니다. 앱이 열려 있는 동안 백그라운드에서 채널당 하루 한 번 스캔합니다.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "크롭 영역 설정",
             "NO_PREVIEW": "미리보기가 아직 없습니다 — 먼저 프레임을 가져오세요",
             "READ_RESULT": "읽음: {{title}}",
+            "READ_RUNNING": "텍스트 읽는 중… 잠시 기다려 주세요.",
+            "READ_SUCCESS": "텍스트 감지됨",
+            "READ_FAILED": "텍스트를 읽을 수 없습니다. 자르기 영역과 OCR 언어 데이터를 확인한 후 다시 시도하세요.",
             "READ_EMPTY": "이 프레임에서 제목을 읽지 못했습니다"
         },
         "NAV_REMOTE": "원격",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "패널 표시 (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "제목 인식에 추가",
+        "REMOVE_TITLE_CAPTURE": "제목 인식에서 제거",
+        "TITLE_CAPTURE_SAVE_FAILED": "제목 인식 목록을 업데이트할 수 없습니다",
         "SHOW_PLAYING_CHANNEL": "재생 중인 채널 표시",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "다른 재생 목록을 업로드하거나 선택하십시오",
         "ALL_CHANNELS": "모든 채널",

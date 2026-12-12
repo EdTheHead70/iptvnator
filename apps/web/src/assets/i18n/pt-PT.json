@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Títulos no ecrã",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Não foi possível capturar uma imagem do canal selecionado.",
+            "CAPTURE_LIST": "Lista de captura de títulos",
+            "CAPTURE_LIST_HINT": "Clique com o botão direito num canal em direto e escolha Adicionar às capturas de títulos. Selecione aqui um canal para pré-visualizar o recorte e testar a leitura.",
+            "CAPTURE_LIST_EMPTY": "Nenhum canal selecionado. A análise só começará depois de adicionar um canal.",
+            "REMOVE_TARGET": "Remover das capturas de títulos",
             "ENABLED": "Análise diária de canais sem EPG",
             "ENABLED_LABEL": "Gerar dados de programação a partir de títulos no ecrã",
             "DESCRIPTION": "Lê o título sobreposto dos canais que não publicam guia e guarda uma janela de programação na fonte EPG sintética dedicada. A análise corre em segundo plano uma vez por canal por dia enquanto a aplicação estiver aberta.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Configurar o recorte",
             "NO_PREVIEW": "Ainda sem pré-visualização — capture primeiro um fotograma",
             "READ_RESULT": "Lido: {{title}}",
+            "READ_RUNNING": "A ler texto… Pode demorar um momento.",
+            "READ_SUCCESS": "Texto detetado",
+            "READ_FAILED": "Não foi possível ler o texto. Verifique a área de recorte e os dados de idioma OCR e tente novamente.",
             "READ_EMPTY": "Nenhum título lido deste fotograma"
         },
         "NAV_REMOTE": "Remoto",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Mostrar painéis (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Adicionar às capturas de títulos",
+        "REMOVE_TITLE_CAPTURE": "Remover das capturas de títulos",
+        "TITLE_CAPTURE_SAVE_FAILED": "Não foi possível atualizar a lista de captura de títulos",
         "SHOW_PLAYING_CHANNEL": "Mostrar canal em reprodução",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Importar ou selecionar outra playlist",
         "ALL_CHANNELS": "Todos os canais",

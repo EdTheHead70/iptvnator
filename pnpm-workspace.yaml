@@ -72,6 +72,8 @@ allowBuilds:
     'msgpackr-extract': false
     'nx': true
     'ssh2': false
+    # Optional donation message only; OCR assets are provisioned separately.
+    'tesseract.js': false
     'unrs-resolver': false
 # Runtime imports omitted from these packages' dependency manifests.
 packageExtensions:

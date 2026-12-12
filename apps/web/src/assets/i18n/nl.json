@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Beeldtitels",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Er kon geen beeld van het geselecteerde kanaal worden vastgelegd.",
+            "CAPTURE_LIST": "Lijst voor titelherkenning",
+            "CAPTURE_LIST_HINT": "Klik met de rechtermuisknop op een livekanaal en kies Toevoegen aan titelherkenning. Selecteer hier een kanaal voor de uitsnedevoorvertoning en proeflezingen.",
+            "CAPTURE_LIST_EMPTY": "Geen kanalen geselecteerd. Er wordt pas gescand nadat u een kanaal hebt toegevoegd.",
+            "REMOVE_TARGET": "Verwijderen uit titelherkenning",
             "ENABLED": "Dagelijkse scan voor zenders zonder EPG",
             "ENABLED_LABEL": "Programmagegevens genereren uit ingebrande titels",
             "DESCRIPTION": "Leest de ingebrande titel van zenders zonder gidsgegevens en slaat een programmatevenaar op in de aparte synthetische EPG-bron. De scan draait op de achtergrond één keer per zender per dag zolang de app open is.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Uitsnede instellen",
             "NO_PREVIEW": "Nog geen voorbeeld — leg eerst een frame vast",
             "READ_RESULT": "Gelezen: {{title}}",
+            "READ_RUNNING": "Tekst lezen… Dit kan even duren.",
+            "READ_SUCCESS": "Tekst gedetecteerd",
+            "READ_FAILED": "Tekst lezen is mislukt. Controleer het uitsnedegebied en de OCR-taalgegevens en probeer het opnieuw.",
             "READ_EMPTY": "Geen titel van dit frame gelezen"
         },
         "NAV_REMOTE": "Afstandsbediening",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Panelen tonen (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Toevoegen aan titelherkenning",
+        "REMOVE_TITLE_CAPTURE": "Verwijderen uit titelherkenning",
+        "TITLE_CAPTURE_SAVE_FAILED": "De lijst voor titelherkenning kon niet worden bijgewerkt",
         "SHOW_PLAYING_CHANNEL": "Huidige zender tonen",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Upload of selecteer een andere afspeellijst",
         "ALL_CHANNELS": "Alle kanalen",

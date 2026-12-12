@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "屏幕标题",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "无法从所选频道捕获画面。",
+            "CAPTURE_LIST": "标题识别列表",
+            "CAPTURE_LIST_HINT": "右键点击直播频道并选择添加到标题识别。在此选择频道，用于裁剪预览和试读。",
+            "CAPTURE_LIST_EMPTY": "尚未选择频道。添加频道后才会开始扫描。",
+            "REMOVE_TARGET": "从标题识别中移除",
             "ENABLED": "每日扫描无 EPG 的频道",
             "ENABLED_LABEL": "从屏幕内嵌标题生成节目数据",
             "DESCRIPTION": "读取未提供节目单频道的视频内嵌标题，并把节目窗口保存到专用的合成 EPG 源。在应用打开期间，扫描在后台每天对每个频道运行一次。",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "裁剪区域设置",
             "NO_PREVIEW": "还没有预览画面 — 请先抓取一帧",
             "READ_RESULT": "读取结果：{{title}}",
+            "READ_RUNNING": "正在读取文字… 请稍候。",
+            "READ_SUCCESS": "检测到文字",
+            "READ_FAILED": "无法读取文字。请检查裁剪区域和 OCR 语言数据后重试。",
             "READ_EMPTY": "未能从此画面读取标题"
         },
         "NAV_REMOTE": "远程",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "显示面板 (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "添加到标题识别",
+        "REMOVE_TITLE_CAPTURE": "从标题识别中移除",
+        "TITLE_CAPTURE_SAVE_FAILED": "无法更新标题识别列表",
         "SHOW_PLAYING_CHANNEL": "显示正在播放的频道",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "上传或选择其他播放列表",
         "ALL_CHANNELS": "所有频道",

@@ -2218,3 +2218,11 @@ sync consent, so received history matches local favorites without merging kinds.
 Dashboard history cards with missing artwork can use the saved favorite poster
 from the same source and exact typed reference, including the series mode.
 The favorite's category lock applies, and only the rendered poster is filled.
+
+## On-screen title captures
+
+Electron live-channel context menus can add or remove a playlist-scoped entry
+from the explicit title-capture list. The scanner resolves current playback
+through the shared collection resolver just before opening each selected stream;
+it does not persist stream URLs or session credentials. See
+[Title capture list](m3u-playlist-module.md#on-screen-title-capture-list).

@@ -88,6 +88,7 @@ export class RecentViewComponent {
     readonly channelPlaybackRequested = output<Channel>();
     readonly removeRecent = output<string>();
 
+    readonly playlistId = input<string | null>(null);
     readonly contextMenuChannel = signal<Channel | null>(null);
 
     readonly filteredRecentItems = computed(() => {

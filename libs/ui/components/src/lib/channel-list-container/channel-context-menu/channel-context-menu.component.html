@@ -7,6 +7,25 @@
 ></div>
 
 <mat-menu #menu="matMenu">
+    @if (captureTarget(); as target) {
+        <button
+            mat-menu-item
+            type="button"
+            data-test-id="channel-title-capture"
+            [disabled]="saving()"
+            (click)="toggleCapture(target)"
+        >
+            <mat-icon>{{
+                captureMember() ? 'remove_circle_outline' : 'add_circle_outline'
+            }}</mat-icon>
+            <span>{{
+                (captureMember()
+                    ? 'CHANNELS.REMOVE_TITLE_CAPTURE'
+                    : 'CHANNELS.ADD_TITLE_CAPTURE'
+                ) | translate
+            }}</span>
+        </button>
+    }
     @if (showMapEpg()) {
         <button mat-menu-item type="button" (click)="mapEpg.emit()">
             <mat-icon>settings_remote</mat-icon>

@@ -428,6 +428,11 @@
         "NAV_EPG": "EPG",
         "NAV_OVERLAY_TITLE": "Titres à l'écran",
         "OVERLAY_TITLE": {
+            "CAPTURE_FAILED": "Impossible de capturer une image de la chaîne sélectionnée.",
+            "CAPTURE_LIST": "Liste de capture des titres",
+            "CAPTURE_LIST_HINT": "Faites un clic droit sur une chaîne en direct et choisissez Ajouter aux captures de titres. Sélectionnez ici une chaîne pour prévisualiser le recadrage et tester la lecture.",
+            "CAPTURE_LIST_EMPTY": "Aucune chaîne sélectionnée. L’analyse commencera uniquement après l’ajout d’une chaîne.",
+            "REMOVE_TARGET": "Retirer des captures de titres",
             "ENABLED": "Scan quotidien des chaînes sans EPG",
             "ENABLED_LABEL": "Générer les programmes à partir des titres incrustés",
             "DESCRIPTION": "Lit le titre incrusté des chaînes qui ne publient pas de grille et enregistre une fenêtre de programme dans la source EPG synthétique dédiée. Le scan s'exécute en arrière-plan une fois par chaîne et par jour tant que l'application est ouverte.",
@@ -443,6 +448,9 @@
             "CONFIGURATOR": "Configurer le rognage",
             "NO_PREVIEW": "Pas encore d'aperçu — capturez d'abord une image",
             "READ_RESULT": "Lu : {{title}}",
+            "READ_RUNNING": "Lecture du texte… Cela peut prendre un moment.",
+            "READ_SUCCESS": "Texte détecté",
+            "READ_FAILED": "Impossible de lire le texte. Vérifiez la zone de recadrage et les données de langue OCR, puis réessayez.",
             "READ_EMPTY": "Aucun titre lu sur cette image"
         },
         "NAV_REMOTE": "Télécommande",
@@ -1124,6 +1132,9 @@
         "SHOW_PANELS_TOOLTIP": "Afficher les panneaux (⌘/Ctrl+B)"
     },
     "CHANNELS": {
+        "ADD_TITLE_CAPTURE": "Ajouter aux captures de titres",
+        "REMOVE_TITLE_CAPTURE": "Retirer des captures de titres",
+        "TITLE_CAPTURE_SAVE_FAILED": "Impossible de mettre à jour la liste de capture des titres",
         "SHOW_PLAYING_CHANNEL": "Afficher la chaîne en cours",
         "UPLOAD_OR_SELECT_OTHER_PLAYLIST": "Transférer ou choisir une autre liste de lecture",
         "ALL_CHANNELS": "Toutes les chaînes",
