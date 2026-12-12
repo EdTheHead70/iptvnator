@@ -33,25 +33,26 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
         rmSync(dataDirectory, { recursive: true, force: true });
     });
 
-    it('writes a channel and program into the synthetic source', async () => {
+    it('writes a channel and 24 hourly programs into the synthetic source', async () => {
         await writer.writeTitle({
-            channelKey: 'skystore18',
-            displayName: 'UK: Sky Store 18 HD',
+            channelKey: 'example-cinema',
+            displayName: 'Example Cinema',
             title: 'Example Movie Title',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
         });
 
         const program = rawDb()
             .prepare(
-                'SELECT channel_id, title, start, stop, source_url FROM epg_programs WHERE channel_id = ?'
+                'SELECT channel_id, title, start, stop, source_url FROM epg_programs WHERE channel_id = ? ORDER BY start'
             )
-            .get('skystore18');
-        expect(program).toEqual({
-            channel_id: 'skystore18',
+            .all('example-cinema');
+        expect(program).toHaveLength(24);
+        expect(program[0]).toEqual({
+            channel_id: 'example-cinema',
             title: 'Example Movie Title',
-            start: '2026-12-11T10:00:00',
-            stop: '2026-12-12T10:00:00',
+            start: '2026-12-11T10:00:00.000Z',
+            stop: '2026-12-11T11:00:00.000Z',
             source_url: SYNTHETIC_EPG_SOURCE_URL,
         });
     });
@@ -61,8 +62,8 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             channelKey: 'xtream:7:1042',
             displayName: 'Example Portal Channel',
             title: 'Example Movie Title',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
             playlistId: '7',
         });
 
@@ -83,24 +84,25 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             channelKey: 'rotating',
             displayName: 'Rotating',
             title: 'Yesterday Movie',
-            startIso: '2026-12-10T10:00:00',
-            stopIso: '2026-12-11T18:00:00',
+            startIso: '2026-12-10T10:00:00.000Z',
+            stopIso: '2026-12-11T18:00:00.000Z',
         });
         await writer.writeTitle({
             channelKey: 'rotating',
             displayName: 'Rotating',
             title: 'Today Movie',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
         });
 
         const titles = rawDb()
             .prepare(
-                'SELECT title, stop FROM epg_programs WHERE channel_id = ? ORDER BY title'
+                'SELECT title, count(*) AS n FROM epg_programs WHERE channel_id = ? GROUP BY title ORDER BY title'
             )
             .all('rotating');
         expect(titles).toEqual([
-            { title: 'Today Movie', stop: '2026-12-12T10:00:00' },
+            { title: 'Today Movie', n: 24 },
+            { title: 'Yesterday Movie', n: 24 },
         ]);
     });
 
@@ -109,25 +111,25 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             channelKey: 'contiguous',
             displayName: 'Contiguous',
             title: 'Yesterday Movie',
-            startIso: '2026-12-10T10:00:00',
-            stopIso: '2026-12-11T10:00:00',
+            startIso: '2026-12-10T10:00:00.000Z',
+            stopIso: '2026-12-11T10:00:00.000Z',
         });
         await writer.writeTitle({
             channelKey: 'contiguous',
             displayName: 'Contiguous',
             title: 'Today Movie',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
         });
 
         const titles = rawDb()
             .prepare(
-                'SELECT title FROM epg_programs WHERE channel_id = ? ORDER BY title'
+                'SELECT title, count(*) AS n FROM epg_programs WHERE channel_id = ? GROUP BY title ORDER BY title'
             )
             .all('contiguous');
-        expect(titles.map((t) => t.title)).toEqual([
-            'Today Movie',
-            'Yesterday Movie',
+        expect(titles).toEqual([
+            { title: 'Today Movie', n: 24 },
+            { title: 'Yesterday Movie', n: 24 },
         ]);
     });
 
@@ -136,9 +138,9 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
                 'INSERT INTO epg_programs (channel_id, start, stop, title, source_url) VALUES (?, ?, ?, ?, ?)'
             )
             .run(
-                'skystore18',
-                '2026-12-11T09:00:00',
-                '2026-12-11T09:30:00',
+                'example-cinema',
+                '2026-12-11T09:00:00.000Z',
+                '2026-12-11T09:30:00.000Z',
                 'Guide Show',
                 'https://guide.example.com/epg.xml'
             );
@@ -147,7 +149,7 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
 
         const rows = rawDb()
             .prepare('SELECT source_url FROM epg_programs WHERE channel_id = ?')
-            .all('skystore18');
+            .all('example-cinema');
         expect(rows).toEqual([
             { source_url: 'https://guide.example.com/epg.xml' },
         ]);
@@ -162,7 +164,7 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
         expect(
             rawDb()
                 .prepare('SELECT COUNT(*) AS n FROM epg_channels WHERE id = ?')
-                .get('skystore18')
+                .get('example-cinema')
         ).toEqual({ n: 1 });
     });
 
@@ -173,8 +175,8 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             channelKey: 'manual-mapped',
             displayName: 'Manual Mapped',
             title: 'First Read',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
         });
         // The user (or an import) then maps the channel to a real guide.
         rawDb()
@@ -187,8 +189,8 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             channelKey: 'manual-mapped',
             displayName: 'Manual Mapped',
             title: 'Second Read',
-            startIso: '2026-12-11T11:00:00',
-            stopIso: '2026-12-12T11:00:00',
+            startIso: '2026-12-11T11:00:00.000Z',
+            stopIso: '2026-12-12T11:00:00.000Z',
         });
 
         const mapping = rawDb()
@@ -200,14 +202,14 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
     });
 
     it('reports channels with any guide coverage as already covered', async () => {
-        // 'skystore18' has a live synthetic window; a fresh XMLTV program
+        // 'example-cinema' has a live synthetic window; a fresh XMLTV program
         // covers another channel; the third has nothing at all.
         await writer.writeTitle({
-            channelKey: 'skystore18',
-            displayName: 'UK: Sky Store 18 HD',
+            channelKey: 'example-cinema',
+            displayName: 'Example Cinema',
             title: 'Example Movie Title',
-            startIso: '2026-12-11T10:00:00',
-            stopIso: '2026-12-12T10:00:00',
+            startIso: '2026-12-11T10:00:00.000Z',
+            stopIso: '2026-12-12T10:00:00.000Z',
         });
         rawDb()
             .prepare(
@@ -224,20 +226,20 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             )
             .run(
                 'xmltv-covered',
-                '2026-12-11T09:00:00',
-                '2026-12-11T09:30:00',
+                '2026-12-11T09:00:00.000Z',
+                '2026-12-11T09:30:00.000Z',
                 'Guide Show',
                 'https://guide.example.com/epg.xml'
             );
         const covered = await writer.coveredChannelKeys(
             [
-                { channelKey: 'skystore18', displayName: 'UK: Sky Store 18 HD' },
+                { channelKey: 'example-cinema', displayName: 'Example Cinema' },
                 { channelKey: 'xmltv-covered', displayName: 'Guide Covered' },
                 { channelKey: 'uncovered', displayName: 'Uncovered' },
             ],
-            '2026-12-11T12:00:00'
+            '2026-12-11T12:00:00.000Z'
         );
-        expect(covered.has('skystore18')).toBe(true);
+        expect(covered.has('example-cinema')).toBe(true);
         expect(covered.has('xmltv-covered')).toBe(true);
         expect(covered.has('uncovered')).toBe(false);
     });
@@ -251,17 +253,17 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
             )
             .run(
                 'guide:by-name',
-                'UK: Sky Store Movies',
+                'Example Movies',
                 'https://guide.example.com/epg.xml'
             );
         const covered = await writer.coveredChannelKeys(
             [
                 {
                     channelKey: 'unmapped-name-match',
-                    displayName: 'uk: sky store movies',
+                    displayName: 'example movies',
                 },
             ],
-            '2026-12-11T12:00:00'
+            '2026-12-11T12:00:00.000Z'
         );
         expect(covered.has('unmapped-name-match')).toBe(true);
     });

@@ -242,8 +242,10 @@ describe('DatabaseService browser guards', () => {
                 throw new Error('Storage unavailable');
             };
             if (failure === 'storage') {
-                jest.spyOn(window, 'localStorage', 'get').mockImplementation(
-                    unavailable
+                // jsdom's contextified global swallows a getter's exception.
+                // Deny every operation on the returned storage object instead.
+                jest.spyOn(window, 'localStorage', 'get').mockReturnValue(
+                    new Proxy({} as Storage, { get: unavailable })
                 );
             } else if (failure === 'length') {
                 jest.spyOn(
