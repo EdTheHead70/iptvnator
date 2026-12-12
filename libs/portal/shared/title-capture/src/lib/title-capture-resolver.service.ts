@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { PlaylistsService } from '@iptvnator/services';
+import { DatabaseService, PlaylistsService } from '@iptvnator/services';
 import { m3uFavoriteReference } from '@iptvnator/shared/interfaces/favorites-sync';
 import {
     buildStalkerEpgMappingKey,
@@ -19,6 +19,7 @@ import { StreamResolverService } from '@iptvnator/portal/shared/data-access';
 export class TitleCaptureResolverService {
     private readonly playlists = inject(PlaylistsService);
     private readonly streams = inject(StreamResolverService);
+    private readonly database = inject(DatabaseService);
 
     async resolve(
         target: TitleCaptureTarget
@@ -30,6 +31,7 @@ export class TitleCaptureResolverService {
         const ref = target.reference;
         let playback: ResolvedPortalPlayback;
         let channelKey: string;
+        let epgChannelId: string | undefined;
         if (ref.provider === 'm3u') {
             const entries: Channel[] = playlist.playlist?.items ?? [];
             // Names narrow the usual lookup; the hash remains the identity if a channel is renamed.
@@ -77,6 +79,11 @@ export class TitleCaptureResolverService {
                     : !playlist.macAddress
             )
                 return null;
+            if (ref.provider === 'xtream') {
+                const content = await this.database.getContentByXtreamId(Number(ref.id), target.playlistId, 'live');
+                if (!content) return null;
+                epgChannelId = content.epg_channel_id?.trim() || undefined;
+            }
             playback = await this.streams.resolvePlayback({
                 uid: JSON.stringify([target.playlistId, ref.provider, ref.id]),
                 name: target.name,
@@ -97,6 +104,7 @@ export class TitleCaptureResolverService {
         return {
             channelKey,
             displayName: playback.title || target.name,
+            epgChannelId,
             streamUrl: playback.streamUrl,
             userAgent: playback.userAgent,
             referer: playback.referer,

@@ -97,6 +97,14 @@ import {
                 </div>
             }
 
+            @if (scanLog().length > 0) {
+                <div class="scan-log" data-testid="overlay-title-scan-log" aria-live="polite">
+                    @for (entry of scanLog(); track $index) {
+                        <div class="scan-log__entry">{{ entry }}</div>
+                    }
+                </div>
+            }
+
             <div class="groups" data-testid="title-capture-list">
                 <p class="groups-title">
                     {{ 'SETTINGS.OVERLAY_TITLE.CAPTURE_LIST' | translate }}
@@ -195,6 +203,17 @@ import {
             app-settings-overlay-title-section .status .title {
                 font-weight: 600;
             }
+            app-settings-overlay-title-section .scan-log {
+                max-height: 160px;
+                overflow-y: auto;
+                padding: 6px 8px;
+                border: 1px solid var(--app-divider-color);
+                background: var(--app-surface-raised);
+                font: 12px/1.45 ui-monospace, SFMono-Regular, monospace;
+            }
+            app-settings-overlay-title-section .scan-log__entry {
+                overflow-wrap: anywhere;
+            }
             app-settings-overlay-title-section .configurator-toggle {
                 align-self: flex-start;
             }
@@ -234,6 +253,7 @@ export class SettingsOverlayTitleSectionComponent {
     readonly enabled = input(false);
     readonly scanning = input(false);
     readonly progress = input<OverlayTitleScanProgress | null>(null);
+    readonly scanLog = input<readonly string[]>([]);
     readonly configuratorOpen = input(false);
     readonly targets = input<readonly TitleCaptureTarget[]>([]);
     readonly selectedTargetKey = input<string | null>(null);

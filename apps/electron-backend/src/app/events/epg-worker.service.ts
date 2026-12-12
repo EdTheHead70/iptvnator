@@ -1,3 +1,4 @@
+import { overlayTitleScanner } from '../services/overlay-title-scanner.instance';
 import { epgLogger } from '../util/epg-logger';
 import {
     epgSourceGeneration,
@@ -54,6 +55,7 @@ export class EpgWorkerService {
     /** Retire work and drain writers; keep all committed XMLTV data intact. */
     async setEnabled(enabled: boolean): Promise<void> {
         this.enabled = enabled;
+        const captureBarrier = overlayTitleScanner.setEnabled(enabled);
         if (!enabled && !this.suspension) {
             retireAllEpgSources();
             const imports = [...this.inFlightFetches.values()].map(
@@ -70,7 +72,7 @@ export class EpgWorkerService {
                 this.suspension = undefined;
             });
         }
-        await this.suspension;
+        await Promise.all([this.suspension, captureBarrier]);
     }
     private readonly fetchedUrls = new Set<string>();
     private readonly fetchQueue = new EpgFetchQueue();

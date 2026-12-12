@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { PlaylistsService } from '@iptvnator/services';
+import { DatabaseService, PlaylistsService } from '@iptvnator/services';
 import { m3uFavoriteReference } from '@iptvnator/shared/interfaces/favorites-sync';
 import { TitleCaptureResolverService } from './title-capture-resolver.service';
 import { StreamResolverService } from '@iptvnator/portal/shared/data-access';
@@ -22,6 +22,7 @@ describe('TitleCaptureResolverService', () => {
                     provide: PlaylistsService,
                     useValue: { getPlaylist: () => of(playlist) },
                 },
+                { provide: DatabaseService, useValue: { getContentByXtreamId: jest.fn().mockResolvedValue({ epg_channel_id: 'example.guide' }) } },
                 {
                     provide: StreamResolverService,
                     useValue: { resolvePlayback: resolve },
@@ -58,6 +59,7 @@ describe('TitleCaptureResolverService', () => {
                 headers: { Cookie: 'synthetic-cookie' },
             });
             expect(result?.channelKey).toContain('example-source');
+            if (provider === 'xtream') expect(result?.epgChannelId).toBe('example.guide');
         }
     );
     it('rehydrates M3U by hash after a rename instead of saving or trusting a stream snapshot', async () => {

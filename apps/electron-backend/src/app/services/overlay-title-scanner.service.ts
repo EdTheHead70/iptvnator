@@ -1,3 +1,4 @@
+import { notifyEpgDataChanged } from './epg-data-change';
 import { redactSensitiveData } from '@iptvnator/shared/logging';
 import { waitForTitleCapture } from '@iptvnator/playback/overlay-title';
 import { BrowserWindow } from 'electron';
@@ -42,6 +43,7 @@ const SCAN_PROGRESS_CHANNEL = 'OVERLAY_TITLE_SCAN_PROGRESS';
  */
 export class OverlayTitleScanner {
     private running = false;
+    private enabled = true;
     private abort: AbortController | undefined;
     /**
      * Cancellation is a generation counter, not a flag: each queued start
@@ -62,6 +64,7 @@ export class OverlayTitleScanner {
             LOWER_LEFT_BAND_PROFILE.filters.minConfidence,
         ),
         private readonly profile: OverlayTitleProfile = LOWER_LEFT_BAND_PROFILE,
+        private readonly createTestOcr = (minConfidence: number) => new OverlayOcrRunner(minConfidence),
     ) {}
 
     get isRunning(): boolean {
@@ -74,10 +77,20 @@ export class OverlayTitleScanner {
         this.window?.destroy();
     }
 
+    /** Global EPG opt-out is acknowledged only after all queued writers settle. */
+    async setEnabled(enabled: boolean): Promise<void> {
+        this.enabled = enabled;
+        if (!enabled) {
+            this.cancel();
+            await this.queued.catch(() => undefined);
+        }
+    }
+
     async start(
         payload: OverlayTitleScanPayload,
         sender: Electron.WebContents,
     ): Promise<{ started: boolean; reason?: string }> {
+        if (!this.enabled) return { started: false, reason: 'epg-disabled' };
         // Queue behind any running scan instead of rejecting: the caller has
         // already marked the playlist as scanned for today, so a rejection
         // would silently skip it for the day. Awaiting the queued turn also
@@ -103,6 +116,7 @@ export class OverlayTitleScanner {
         sender: Electron.WebContents,
         generation: number,
     ): Promise<{ started: boolean; reason?: string }> {
+        if (!this.enabled) return { started: false, reason: 'epg-disabled' };
         if (this.running) {
             return { started: false, reason: 'scan-already-running' };
         }
@@ -120,6 +134,7 @@ export class OverlayTitleScanner {
                 candidates.map((c) => ({
                     channelKey: c.channelKey,
                     displayName: c.displayName,
+                    epgChannelId: c.epgChannelId,
                 })),
                 new Date().toISOString(),
             );
@@ -158,8 +173,7 @@ export class OverlayTitleScanner {
         channel: OverlayTitleScanChannel,
         profile: OverlayTitleProfile,
     ): Promise<{ image: string; width: number; height: number }> {
-        const wasRunning = this.running;
-        const window = wasRunning ? this.window : await openCaptureWindow();
+        const window = await openCaptureWindow();
         try {
             const frames = await this.serialize(() =>
                 requestFrames(
@@ -180,9 +194,7 @@ export class OverlayTitleScanner {
                 height: gray.height,
             };
         } finally {
-            if (!wasRunning) {
-                window.destroy();
-            }
+            window.destroy();
         }
     }
 
@@ -194,8 +206,8 @@ export class OverlayTitleScanner {
         channel: OverlayTitleScanChannel,
         profile: OverlayTitleProfile,
     ): Promise<{ title: string | null; image: string }> {
-        const wasRunning = this.running;
-        const window = wasRunning ? this.window : await openCaptureWindow();
+        const window = await openCaptureWindow();
+        const ocr = this.createTestOcr(profile.filters.minConfidence);
         try {
             let image = '';
             for (let attempt = 0; attempt < MAX_SCAN_ATTEMPTS; attempt++) {
@@ -211,7 +223,7 @@ export class OverlayTitleScanner {
                     const gray = toGrayFrame(frame.data, frame.width, frame.height);
                     const binarized = binarizeFrame(gray, profile.binarize);
                     if (!image) image = toBase64Png(binarized);
-                    const words = await this.ocr.recognize(binarized);
+                    const words = await ocr.recognize(binarized);
                     const title = assembleTitle(words, profile.filters);
                     if (title) reads.push(title);
                 }
@@ -225,9 +237,8 @@ export class OverlayTitleScanner {
             }
             return { title: null, image };
         } finally {
-            if (!wasRunning) {
-                window.destroy();
-            }
+            window.destroy();
+            await ocr.dispose();
         }
     }
 
@@ -311,6 +322,7 @@ export class OverlayTitleScanner {
                         ).toISOString(),
                         playlistId: payload.playlistId,
                     });
+                    notifyEpgDataChanged();
                 }
                 // Every final outcome reports: a scan whose streams all
                 // fail must still surface progress to the settings UI.

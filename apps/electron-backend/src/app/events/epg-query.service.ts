@@ -1,12 +1,11 @@
+import { airingAtSourceClock } from './epg-capture-clock';
 import { epgLogger } from '../util/epg-logger';
 import {
     and,
     asc,
     desc,
     eq,
-    getTableColumns,
     inArray,
-    isNotNull,
     isNull,
     or,
     sql,
@@ -17,26 +16,14 @@ import {
     EpgChannelMetadata,
     EpgProgram,
 } from '@iptvnator/shared/interfaces';
-import type { AppDatabase } from '../database/database.types';
-import { isEpgBatchFastPathEnabled } from '../database/operations/epg-mapping.operations';
+import { getDatabase } from '../database/connection';
 import { chunkValues } from '../database/operations/operation-control';
 import * as schema from '../database/schema';
 import {
     indexEpgChannelCandidates,
     resolveEpgChannelCandidate,
-    resolveEpgChannelName,
-    type EpgChannelCandidate,
 } from './epg-channel-candidate-index.util';
-import { epgTimePrefilterBounds } from './epg-guide-window.util';
-import {
-    epgProgrammeSlotKey,
-    epgSlotInstant,
-    epgSlotUtc,
-    epgStartBelowBound,
-    epgStopAboveBound,
-    isValidEpgProgram,
-    toEpgProgramFromRow,
-} from './epg-program-row.util';
+import { isValidEpgProgram, toEpgProgramFromRow } from './epg-program-row.util';
 
 interface EpgProgramSelectRow {
     id: number;
@@ -51,7 +38,7 @@ interface EpgProgramSelectRow {
     episodeNum: string | null;
 }
 
-type EpgDatabase = AppDatabase;
+type EpgDatabase = Awaited<ReturnType<typeof getDatabase>>;
 type EpgChannelRow = typeof schema.epgChannels.$inferSelect;
 
 /**
@@ -67,10 +54,10 @@ const SQLITE_MAX_BOUND_PARAMETERS = 32_766;
 
 /**
  * Bound parameters every current-programme query adds besides the channel ids:
- * the exact and widened airing bounds plus the LIMIT. The source scope adds one per
+ * the two airing timestamps and the LIMIT. The source scope adds one per
  * source URL, or the single `''` of the legacy-source condition.
  */
-const CURRENT_PROGRAM_FIXED_PARAMETERS = 7;
+const CURRENT_PROGRAM_FIXED_PARAMETERS = 3;
 
 /** Maximum distinct programmes in the ordinary single-channel window. */
 export const CHANNEL_SCHEDULE_LIMIT = 500;
@@ -80,15 +67,7 @@ export class EpgQueryService {
     constructor(
         private readonly loggerLabel = '[EPG Events]',
         /** The schedule window's clock; injectable for tests. */
-        private readonly nowMs: () => number = () => Date.now(),
-        /**
-         * The connection to read from. Injected, never imported: this class
-         * also runs in the read-only SQLite worker, whose bundle must not
-         * load the main-process connection module (it imports native SQLite
-         * eagerly; see sqlite-db-worker.md, Worker runtime).
-         */
-        private readonly getDb: () => Promise<EpgDatabase> = () =>
-            Promise.reject(new Error('EPG query service has no database'))
+        private readonly nowMs: () => number = () => Date.now()
     ) {}
 
     async getChannelPrograms(
@@ -96,7 +75,7 @@ export class EpgQueryService {
         options: ElectronBridgeEpgLookupOptions = {}
     ): Promise<EpgProgram[]> {
         try {
-            const db = await this.getDb();
+            const db = await getDatabase();
             let trimmedChannelId = channelId.trim();
             const sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
 
@@ -160,21 +139,40 @@ export class EpgQueryService {
                 }
             }
 
-            const namedChannel =
-                (await this.selectChannelByDisplayName(
-                    db,
-                    trimmedChannelId,
-                    sourceUrls
-                )) ??
-                (await this.selectChannelByDisplayName(
+            channel = await this.selectChannelByDisplayName(
+                db,
+                trimmedChannelId,
+                sourceUrls
+            );
+
+            if (channel.length === 0) {
+                channel = await this.selectChannelByDisplayName(
                     db,
                     trimmedChannelId,
                     sourceUrls,
-                    { legacyOnly: true }
-                ));
+                    { caseInsensitive: true }
+                );
+            }
 
-            if (namedChannel) {
-                results = await selectSchedule(namedChannel.id);
+            if (channel.length === 0) {
+                channel = await this.selectLegacyChannelByDisplayName(
+                    db,
+                    trimmedChannelId,
+                    sourceUrls
+                );
+            }
+
+            if (channel.length === 0) {
+                channel = await this.selectLegacyChannelByDisplayName(
+                    db,
+                    trimmedChannelId,
+                    sourceUrls,
+                    { caseInsensitive: true }
+                );
+            }
+
+            if (channel.length > 0) {
+                results = await selectSchedule(channel[0].id);
 
                 return this.toEpgPrograms(results);
             }
@@ -194,14 +192,10 @@ export class EpgQueryService {
 
     async getCurrentProgramsBatch(
         channelIds: string[],
-        options: { sourceUrls?: string[]; nowMs?: number } = {},
-        /**
-         * `throw` hands a failed read to the caller instead of answering
-         * with what was found so far: the read-only worker uses it so main
-         * can repeat the read on its own connection.
-         */
-        onFailure: 'partial' | 'throw' = 'partial'
+        options: ElectronBridgeEpgLookupOptions = {}
     ): Promise<Record<string, EpgProgram | null>> {
+        const selectCurrent = (db: EpgDatabase, ids: string[], now: string, sources: string[], queryOptions: { legacyOnly?: boolean } = {}) =>
+            this.selectCurrentProgramsForChannelIds(db, ids, now, sources, queryOptions, options.displayOffsetMinutes);
         const result: Record<string, EpgProgram | null> = {};
         if (!Array.isArray(channelIds) || channelIds.length === 0) {
             return result;
@@ -219,23 +213,13 @@ export class EpgQueryService {
         }
 
         try {
-            const db = await this.getDb();
-            if (
-                isEpgBatchFastPathEnabled() &&
-                validIds.length > CHANNEL_LOOKUP_CHUNK_SIZE &&
-                !(await this.hasAnyEpgPrograms(db))
-            ) {
-                for (const channelId of validIds) {
-                    result[channelId] = null;
-                }
-                return result;
-            }
+            const db = await getDatabase();
             const now = this.toAiringInstantIso(options.nowMs);
             const sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
 
             this.assignCurrentProgramRows(
                 result,
-                await this.selectCurrentProgramsForChannelIds(
+                await selectCurrent(
                     db,
                     validIds,
                     now,
@@ -247,7 +231,7 @@ export class EpgQueryService {
             if (unmatchedIds.length > 0) {
                 this.assignCurrentProgramRows(
                     result,
-                    await this.selectCurrentProgramsForChannelIds(
+                    await selectCurrent(
                         db,
                         unmatchedIds,
                         now,
@@ -300,7 +284,7 @@ export class EpgQueryService {
                     this.assignCandidateCurrentProgramRows(
                         result,
                         candidateIdsByRequestedId,
-                        await this.selectCurrentProgramsForChannelIds(
+                        await selectCurrent(
                             db,
                             candidateIds,
                             now,
@@ -313,7 +297,7 @@ export class EpgQueryService {
                 this.assignCandidateCurrentProgramRows(
                     result,
                     candidateIdsByRequestedId,
-                    await this.selectCurrentProgramsForChannelIds(
+                    await selectCurrent(
                         db,
                         unresolvedCandidateIds,
                         now,
@@ -338,7 +322,7 @@ export class EpgQueryService {
                         this.assignCandidateCurrentProgramRows(
                             result,
                             candidateIdsByRequestedId,
-                            await this.selectCurrentProgramsForChannelIds(
+                            await selectCurrent(
                                 db,
                                 pendingCandidateIds,
                                 now,
@@ -354,7 +338,6 @@ export class EpgQueryService {
             }
             return result;
         } catch (error) {
-            if (onFailure === 'throw') throw error;
             epgLogger.error(
                 this.loggerLabel,
                 'Error getting batch current programs:',
@@ -369,7 +352,7 @@ export class EpgQueryService {
         programs: never[];
     }> {
         try {
-            const db = await this.getDb();
+            const db = await getDatabase();
             const channels = await db
                 .select({
                     id: schema.epgChannels.id,
@@ -377,29 +360,8 @@ export class EpgQueryService {
                 })
                 .from(schema.epgChannels)
                 .orderBy(schema.epgChannels.displayName);
-            const aliases = await db
-                .select({
-                    id: schema.epgChannelNames.channelId,
-                    displayName: schema.epgChannelNames.displayName,
-                })
-                .from(schema.epgChannelNames)
-                .orderBy(schema.epgChannelNames.displayName);
-            const namesById = new Map<string, Set<string>>();
-            for (const channel of [...channels, ...aliases]) {
-                const names = namesById.get(channel.id) ?? new Set<string>();
-                names.add(channel.displayName);
-                namesById.set(channel.id, names);
-            }
-            const indexedChannels = [...namesById].flatMap(([id, names]) =>
-                [...names].map((displayName) => ({ id, displayName }))
-            );
-            indexedChannels.sort(
-                (left, right) =>
-                    left.displayName.localeCompare(right.displayName) ||
-                    left.id.localeCompare(right.id)
-            );
 
-            return { channels: indexedChannels, programs: [] };
+            return { channels, programs: [] };
         } catch (error) {
             epgLogger.error(
                 this.loggerLabel,
@@ -426,7 +388,7 @@ export class EpgQueryService {
             return {};
         }
 
-        const db = await this.getDb();
+        const db = await getDatabase();
         const sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
         const candidates = await this.selectChannelMetadataCandidates(
             db,
@@ -452,12 +414,10 @@ export class EpgQueryService {
         }
 
         return Object.fromEntries(
-            normalizedChannelIds.map((channelId) => {
-                const match = resolveEpgChannelCandidate(index, channelId);
-                if (!match) return [channelId, null];
-                const { id, displayName, iconUrl } = match;
-                return [channelId, { id, displayName, iconUrl }];
-            })
+            normalizedChannelIds.map((channelId) => [
+                channelId,
+                resolveEpgChannelCandidate(index, channelId),
+            ])
         );
     }
 
@@ -590,26 +550,23 @@ export class EpgQueryService {
         const { channelId: channel, start, stop, title } = schema.epgPrograms;
         // SQLite's single MAX picks the source row with the latest valid
         // stop. A slot on both sides of now therefore belongs to one half.
-        const startTime = epgSlotInstant(start);
-        const stopTime = epgSlotInstant(stop);
+        const startTime = sql`julianday(${start})`;
+        const stopTime = sql`julianday(${stop})`;
         const ended = sql`max(${stopTime}) < julianday(${now})`;
         const select = (when: SQL, order: SQL) =>
             db
-                .select({
-                    ...getTableColumns(schema.epgPrograms),
-                    start: epgSlotUtc(startTime),
-                    stop: epgSlotUtc(stopTime),
-                })
+                .select()
                 .from(schema.epgPrograms)
                 .where(
                     this.withProgramSourceScope(
                         sql`${eq(channel, channelId)}
-                            AND ${stopTime} > ${startTime}`,
+                            AND ${startTime} IS NOT NULL
+                            AND ${stopTime} IS NOT NULL`,
                         sourceUrls,
                         options
                     )
                 )
-                .groupBy(channel, startTime, title)
+                .groupBy(channel, start, title)
                 .having(when)
                 .orderBy(order);
         const upcoming = await select(
@@ -648,7 +605,8 @@ export class EpgQueryService {
         channelIds: string[],
         now: string,
         sourceUrls: string[],
-        options: { legacyOnly?: boolean } = {}
+        options: { legacyOnly?: boolean } = {},
+        displayOffsetMinutes = 0
     ): Promise<EpgProgramSelectRow[]> {
         if (channelIds.length === 0) {
             return [];
@@ -657,51 +615,27 @@ export class EpgQueryService {
             return [];
         }
 
-        // Scoped reads bind the ids once to seek by (source_url, channel_id).
-        // Unscoped reads bind the ids inside each start range.
-        const scoped = sourceUrls.length > 0;
+        // Split only when the ids exceed SQLite's bound-parameter limit. The
+        // GROUP BY picks a channel's row by query plan when several sources
+        // overlap, so a request that fits keeps its single statement.
         const scopeParameters = options.legacyOnly ? 1 : sourceUrls.length;
         const chunkSize = Math.max(
             1,
-            Math.floor(
-                (SQLITE_MAX_BOUND_PARAMETERS -
-                    CURRENT_PROGRAM_FIXED_PARAMETERS -
-                    scopeParameters) /
-                    (scoped ? 1 : 3)
-            )
-        );
-        const startTime = epgSlotInstant(schema.epgPrograms.start);
-        const stopTime = epgSlotInstant(schema.epgPrograms.stop);
-        const nowMs = Date.parse(now);
-        const { fromSlackIso, toSlackIso } = epgTimePrefilterBounds(
-            nowMs,
-            nowMs
+            SQLITE_MAX_BOUND_PARAMETERS -
+                CURRENT_PROGRAM_FIXED_PARAMETERS - (displayOffsetMinutes ? 12 : 0) -
+                scopeParameters
         );
         const chunkRows: EpgProgramSelectRow[][] = [];
         for (const chunk of chunkValues(channelIds, chunkSize)) {
-            const channels = inArray(schema.epgPrograms.channelId, chunk);
             chunkRows.push(
                 await db
-                    .select({
-                        ...getTableColumns(schema.epgPrograms),
-                        start: epgSlotUtc(startTime),
-                        stop: epgSlotUtc(stopTime),
-                    })
+                    .select()
                     .from(schema.epgPrograms)
                     .where(
                         this.withProgramSourceScope(
                             and(
-                                scoped ? channels : undefined,
-                                epgStartBelowBound(
-                                    schema.epgPrograms.start,
-                                    toSlackIso,
-                                    scoped ? undefined : channels
-                                ),
-                                epgStopAboveBound(
-                                    schema.epgPrograms.stop,
-                                    fromSlackIso
-                                ),
-                                this.isAiringAt(startTime, stopTime, now)
+                                inArray(schema.epgPrograms.channelId, chunk),
+                                airingAtSourceClock(now, displayOffsetMinutes)
                             ) as SQL,
                             sourceUrls,
                             options
@@ -731,22 +665,6 @@ export class EpgQueryService {
             Number.isFinite(nowMs) &&
             Math.abs(nowMs) <= 8.64e15;
         return new Date(usable ? nowMs : this.nowMs()).toISOString();
-    }
-
-    /**
-     * Timezone-aware "currently airing at `now`" predicate. EPG start/stop are
-     * stored as ISO strings that often carry a UTC offset (e.g. `+03:00`) while
-     * `now` is built as UTC (`new Date().toISOString()`, `…Z`). A raw string
-     * comparison is lexical and therefore wrong by the offset. Use the same
-     * normalized instants as the schedule and preserve inclusive endpoints.
-     */
-    private isAiringAt(start: SQL, stop: SQL, now: string): SQL {
-        const instant = sql`julianday(${now})`;
-        return and(
-            sql`${start} <= ${instant}`,
-            sql`${stop} >= ${instant}`,
-            sql`${stop} > ${start}`
-        ) as SQL;
     }
 
     private async selectChannelById(
@@ -792,35 +710,42 @@ export class EpgQueryService {
         db: EpgDatabase,
         displayName: string,
         sourceUrls: string[],
-        options: { legacyOnly?: boolean } = {}
-    ): Promise<EpgChannelCandidate | null> {
-        if (options.legacyOnly && sourceUrls.length === 0) return null;
+        options: { caseInsensitive?: boolean } = {}
+    ): Promise<EpgChannelRow[]> {
+        const condition = options.caseInsensitive
+            ? (sql`${schema.epgChannels.displayName} = ${displayName} COLLATE NOCASE` as SQL)
+            : eq(schema.epgChannels.displayName, displayName);
 
-        const exactCandidates = await this.readChannelCandidates(
-            db,
-            sourceUrls,
-            options,
-            displayName
-        );
-        const exactMatch = resolveEpgChannelName(
-            indexEpgChannelCandidates(exactCandidates),
-            displayName
-        );
-        // A folded match can displace an exact one only if the latter is
-        // archived. Keep active exact lookups on the SQL name filter.
-        if (exactMatch?.active || (exactMatch && options.legacyOnly))
-            return exactMatch;
+        return db
+            .select()
+            .from(schema.epgChannels)
+            .where(this.withChannelSourceScope(condition, sourceUrls))
+            .limit(1);
+    }
 
-        const candidates = await this.selectChannelMetadataCandidates(
-            db,
-            [displayName],
-            sourceUrls,
-            options
-        );
-        return resolveEpgChannelName(
-            indexEpgChannelCandidates(candidates),
-            displayName
-        );
+    private async selectLegacyChannelByDisplayName(
+        db: EpgDatabase,
+        displayName: string,
+        sourceUrls: string[],
+        options: { caseInsensitive?: boolean } = {}
+    ): Promise<EpgChannelRow[]> {
+        if (sourceUrls.length === 0) {
+            return [];
+        }
+
+        const condition = options.caseInsensitive
+            ? (sql`${schema.epgChannels.displayName} = ${displayName} COLLATE NOCASE` as SQL)
+            : eq(schema.epgChannels.displayName, displayName);
+
+        return db
+            .select()
+            .from(schema.epgChannels)
+            .where(
+                this.withChannelSourceScope(condition, sourceUrls, {
+                    legacyOnly: true,
+                })
+            )
+            .limit(1);
     }
 
     private async selectChannelLookupCandidates(
@@ -828,7 +753,7 @@ export class EpgQueryService {
         channelIds: string[],
         sourceUrls: string[],
         options: { legacyOnly?: boolean } = {}
-    ): Promise<EpgChannelCandidate[]> {
+    ): Promise<EpgChannelMetadata[]> {
         return this.selectChannelMetadataCandidates(
             db,
             channelIds,
@@ -842,7 +767,7 @@ export class EpgQueryService {
         keys: string[],
         sourceUrls: string[],
         options: { legacyOnly?: boolean } = {}
-    ): Promise<EpgChannelCandidate[]> {
+    ): Promise<EpgChannelMetadata[]> {
         if (options.legacyOnly && sourceUrls.length === 0) {
             return [];
         }
@@ -852,21 +777,9 @@ export class EpgQueryService {
             return [];
         }
 
-        // Avoid repeated scans for large playlists. Small requests filter
-        // in SQLite so they do not have to load the full channel scope.
-        if (
-            isEpgBatchFastPathEnabled() &&
-            uniqueKeys.length > CHANNEL_LOOKUP_CHUNK_SIZE
-        ) {
-            return this.selectChannelMetadataCandidatesByFullScan(
-                db,
-                uniqueKeys,
-                sourceUrls,
-                options
-            );
-        }
-
-        const candidates: EpgChannelCandidate[] = [];
+        // Chunk so the bound-parameter count stays well under SQLite's limit even
+        // for large playlists (the per-chunk query binds each key up to 4×).
+        const candidates: EpgChannelMetadata[] = [];
         for (let i = 0; i < uniqueKeys.length; i += CHANNEL_LOOKUP_CHUNK_SIZE) {
             candidates.push(
                 ...(await this.selectChannelMetadataCandidatesChunk(
@@ -880,160 +793,47 @@ export class EpgQueryService {
         return candidates;
     }
 
-    private async selectChannelMetadataCandidatesByFullScan(
-        db: EpgDatabase,
-        uniqueKeys: string[],
-        sourceUrls: string[],
-        options: { legacyOnly?: boolean } = {}
-    ): Promise<EpgChannelCandidate[]> {
-        const rows = await this.readChannelCandidates(
-            db,
-            sourceUrls,
-            options,
-            () => sql`1 = 1`
-        );
-
-        if (rows.length === 0) {
-            return [];
-        }
-
-        const rawKeySet = new Set(uniqueKeys);
-        const lowerKeySet = new Set(uniqueKeys.map((key) => key.toLowerCase()));
-        return rows.filter(
-            (row) =>
-                rawKeySet.has(row.id) ||
-                rawKeySet.has(row.displayName) ||
-                lowerKeySet.has(row.id.toLowerCase()) ||
-                lowerKeySet.has(row.displayName.toLowerCase())
-        );
-    }
-
-    private async hasAnyEpgPrograms(db: EpgDatabase): Promise<boolean> {
-        const rows = await db
-            .select({ id: schema.epgPrograms.id })
-            .from(schema.epgPrograms)
-            .limit(1);
-        return rows.length > 0;
-    }
-
     private async selectChannelMetadataCandidatesChunk(
         db: EpgDatabase,
         uniqueKeys: string[],
         sourceUrls: string[],
         options: { legacyOnly?: boolean } = {}
-    ): Promise<EpgChannelCandidate[]> {
+    ): Promise<EpgChannelMetadata[]> {
         const rawValues = uniqueKeys.map((key) => sql`${key}`);
-        const fold = uniqueKeys.some((key) => /\P{ASCII}/u.test(key))
-            ? sql`epg_fold_channel_key`
-            : sql`LOWER`;
         const lowerValues = Array.from(
             new Set(uniqueKeys.map((key) => key.toLowerCase()))
         ).map((key) => sql`${key}`);
 
-        return this.readChannelCandidates(
-            db,
-            sourceUrls,
-            options,
-            (displayName) => sql`
+        // SQLite LOWER()/COLLATE NOCASE only fold ASCII, so for non-ASCII names
+        // (Cyrillic, Greek, …) the lowercased key never matches the stored value.
+        // Match the raw key case-sensitively too — parity with the timeline's
+        // exact display-name lookup — so those channels resolve; the LOWER()
+        // branch keeps ASCII case-insensitivity. The JS resolver
+        // (`resolveEpgChannelCandidate`) then folds with full-Unicode
+        // toLowerCase().
+        const lookupCondition = sql`
             (
                 ${schema.epgChannels.id} IN (${sql.join(rawValues, sql`, `)})
-                OR ${displayName} IN (${sql.join(rawValues, sql`, `)})
-                OR ${fold}(${schema.epgChannels.id}) IN (${sql.join(lowerValues, sql`, `)})
-                OR ${fold}(${displayName}) IN (${sql.join(lowerValues, sql`, `)})
+                OR ${schema.epgChannels.displayName} IN (${sql.join(rawValues, sql`, `)})
+                OR LOWER(${schema.epgChannels.id}) IN (${sql.join(lowerValues, sql`, `)})
+                OR LOWER(${schema.epgChannels.displayName}) IN (${sql.join(lowerValues, sql`, `)})
             )
-            `
-        );
-    }
+        `;
 
-    private async readChannelCandidates(
-        db: EpgDatabase,
-        sourceUrls: string[],
-        options: { legacyOnly?: boolean },
-        match: string | ((displayName: SQL<string>) => SQL)
-    ): Promise<EpgChannelCandidate[]> {
-        const channel = schema.epgChannels;
-        const snapshot = schema.epgChannelSources;
-        const scoped = sourceUrls.length > 0 && !options.legacyOnly;
-        // A shared ID may have different names and freshness in each source.
-        // Use global metadata when the requested source has no snapshot.
-        const sourceValue = <T>(local: SQL, fallback: SQL) =>
-            scoped
-                ? sql<T>`CASE WHEN ${snapshot.channelId} IS NOT NULL
-                    THEN ${local} ELSE ${fallback} END`
-                : sql<T>`${fallback}`;
-        const displayName = sourceValue<string>(
-            sql`${snapshot.displayName}`,
-            sql`${channel.displayName}`
-        );
-        const iconUrl = sourceValue<string | null>(
-            sql`${snapshot.iconUrl}`,
-            sql`${channel.iconUrl}`
-        );
-        // A source can replace the global metadata without changing its
-        // source_url. Prefer the snapshot ledger when it has any writer.
-        const fallbackActive = scoped
-            ? sql`CASE WHEN ${inArray(channel.sourceUrl, sourceUrls)}
-                  AND ${channel.updatedAt} IS NOT NULL
-                  AND NOT EXISTS (
-                      SELECT 1 FROM ${snapshot}
-                      WHERE ${snapshot.channelId} = ${channel.id}
-                  ) THEN 1 ELSE 0 END`
-            : sql`${channel.updatedAt} IS NOT NULL`;
-        const active = sourceValue<number>(
-            sql`${snapshot.updatedAt} IS NOT NULL`,
-            fallbackActive
-        );
-        const query = db
+        return db
             .select({
-                id: channel.id,
-                displayName,
-                iconUrl,
-                active: options.legacyOnly ? sql<number>`0` : active,
+                id: schema.epgChannels.id,
+                displayName: schema.epgChannels.displayName,
+                iconUrl: schema.epgChannels.iconUrl,
             })
-            .from(channel);
-        const scope = this.withChannelSourceScope(
-            sql`1 = 1`,
-            sourceUrls,
-            options
-        );
-        let condition =
-            typeof match === 'string'
-                ? eq(displayName, match)
-                : match(displayName);
-        if (scoped && typeof match === 'string') {
-            // Narrow the join by indexed names before resolving the effective
-            // name. The effective-name predicate still excludes a global name
-            // when the requested source supplied a different one.
-            const namedIds = db
-                .select({ id: snapshot.channelId })
-                .from(snapshot)
-                .where(
-                    and(
-                        eq(snapshot.displayName, match),
-                        inArray(snapshot.sourceUrl, sourceUrls)
-                    )
+            .from(schema.epgChannels)
+            .where(
+                this.withChannelSourceScope(
+                    lookupCondition as SQL,
+                    sourceUrls,
+                    options
                 )
-                .unionAll(
-                    db
-                        .select({ id: channel.id })
-                        .from(channel)
-                        .where(eq(channel.displayName, match))
-                );
-            condition = and(condition, inArray(channel.id, namedIds)) as SQL;
-        }
-        return scoped
-            ? query
-                  .leftJoin(
-                      snapshot,
-                      and(
-                          eq(snapshot.channelId, channel.id),
-                          inArray(snapshot.sourceUrl, sourceUrls)
-                      )
-                  )
-                  .where(
-                      and(condition, or(isNotNull(snapshot.channelId), scope))
-                  )
-            : query.where(and(condition, scope));
+            );
     }
 
     private withProgramSourceScope(
@@ -1115,7 +915,7 @@ export class EpgQueryService {
             if (!isValidEpgProgram(program)) {
                 continue;
             }
-            const key = epgProgrammeSlotKey(program);
+            const key = `${program.channel}|${program.start}|${program.title}`;
             if (seen.has(key)) {
                 continue;
             }
@@ -1189,3 +989,5 @@ export class EpgQueryService {
         }
     }
 }
+
+export const epgQueryService = new EpgQueryService();

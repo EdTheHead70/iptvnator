@@ -430,6 +430,8 @@ export interface ElectronBridgeEpgSearchResult {
 }
 
 export interface ElectronBridgeEpgLookupOptions {
+    /** Display correction, used only to translate capture-clock guide rows. */
+    displayOffsetMinutes?: number;
     sourceUrls?: string[];
     /** For getChannelPrograms: distinguish an unavailable database from an empty schedule. */
     rejectOnError?: boolean;
@@ -997,7 +999,8 @@ export interface ElectronBridgeApi {
         searchTerm: string,
         limit?: number,
         /** Keep only programmes that have not ended at this instant. */
-        fromMs?: number
+        fromMs?: number,
+        displayOffsetMinutes?: number
     ) => Promise<ElectronBridgeEpgSearchProgram[]>;
 
     // EPG channel mapping (manual user overrides)
@@ -1354,6 +1357,7 @@ export interface ElectronBridgeApi {
         callback: (data: ElectronBridgePlayerError) => void
     ) => void;
     getLocalIpAddresses: () => Promise<string[]>;
+    onEpgDataChanged?: (callback: () => void) => () => void;
     onEpgProgress?: (
         callback: (data: ElectronBridgeEpgProgress) => void
     ) => void;

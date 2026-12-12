@@ -385,6 +385,7 @@
                     [attr.aria-label]="'HOME.PLAYLISTS.CHANNELS' | translate"
                     [itemSize]="itemSize()"
                     class="groups-channels-viewport app-scrollbar"
+                    (scrolledIndexChange)="saveChannelScroll($event)"
                 >
                     <app-channel-list-item
                         *cdkVirtualFor="

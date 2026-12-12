@@ -7,8 +7,7 @@ import type {
     OverlayTitleScanChannel,
     OverlayTitleScanPayload as BridgePayload,
 } from '@iptvnator/shared/interfaces';
-import { getDatabase } from '../database/connection';
-import { OverlayTitleScanner } from '../services/overlay-title-scanner.service';
+import { overlayTitleScanner as scanner } from '../services/overlay-title-scanner.instance';
 
 /**
  * IPC surface for the on-screen title scanner and its crop configurator.
@@ -17,7 +16,6 @@ import { OverlayTitleScanner } from '../services/overlay-title-scanner.service';
  * main process owns the invisible capture window, OCR and EPG writes.
  */
 export function registerOverlayTitleEvents(): void {
-    const scanner = new OverlayTitleScanner(() => getDatabase());
 
     ipcMain.handle(
         'OVERLAY_TITLE_SCAN_START',

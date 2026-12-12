@@ -73,6 +73,12 @@ test('uncertain title words are retried before complete titles reach hourly EPG 
                 terminate: async () => undefined,
             });
         }, workspaceRoot);
+        await app.mainWindow.evaluate(() => {
+            (window as unknown as { syntheticGuideChanges: number }).syntheticGuideChanges = 0;
+            window.electron.onEpgDataChanged?.(() => {
+                (window as unknown as { syntheticGuideChanges: number }).syntheticGuideChanges++;
+            });
+        });
         const result = await app.mainWindow.evaluate(async (streamUrl) => {
             const preview = await window.electron.testReadOverlayTitle({
                 channel: { channelKey: 'example-hourly-cinema', displayName: 'Example Cinema', streamUrl },
@@ -115,6 +121,20 @@ test('uncertain title words are retried before complete titles reach hourly EPG 
             ).toBe(3600000);
             if (i > 0) expect(ordered[i].start).toBe(ordered[i - 1].stop);
         }
+        await expect.poll(() => app.mainWindow.evaluate(() => (window as unknown as { syntheticGuideChanges: number }).syntheticGuideChanges)).toBeGreaterThan(0);
+        for (const offset of [-60, 60]) {
+            const current = await app.mainWindow.evaluate(async (offset) => {
+                const nowMs = Date.now() - offset * 60000;
+                const programs = await window.electron.getCurrentProgramsBatch(['example-hourly-cinema'], { sourceUrls: ['synthetic://on-screen-titles'], nowMs, displayOffsetMinutes: offset });
+                const guide = await window.electron.getEpgProgramsForChannels({ channelIds: ['example-hourly-cinema'], fromMs: nowMs, toMs: nowMs + 1800000, displayOffsetMinutes: offset });
+                return { programs, guide };
+            }, offset);
+            expect(current.programs['example-hourly-cinema']?.title).toBe('JOURNEY THROUGH THE VALLEY');
+            expect(current.guide['example-hourly-cinema'].some((program) => program.start === ordered[0].start)).toBe(true);
+        }
+        await app.mainWindow.evaluate(() => window.electron.setEpgEnabled(false));
+        const disabled = await app.mainWindow.evaluate(() => window.electron.scanOverlayTitles({ channels: [{ channelKey: 'example-disabled', displayName: 'Example Disabled', streamUrl: 'https://stream.example/disabled.m3u8' }] }));
+        expect(disabled).toMatchObject({ started: false, reason: 'epg-disabled' });
         expect(result.mapping).toMatchObject({
             epgChannelId: 'example-hourly-cinema',
         });

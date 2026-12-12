@@ -40,6 +40,7 @@ export class SettingsOverlayTitleFacade {
     readonly enabled = signal(false);
     readonly scanning = signal(false);
     readonly progress = signal<OverlayTitleScanProgress | null>(null);
+    readonly scanLog = signal<readonly string[]>([]);
     readonly previewUrl = signal<string | null>(null);
     readonly loadingPreview = signal(false);
     readonly captureFailed = signal(false);
@@ -73,6 +74,7 @@ export class SettingsOverlayTitleFacade {
             typeof subscribe === 'function'
                 ? subscribe.call(window.electron, (progress) => {
                       this.progress.set(progress);
+                      this.appendScanLog(progress);
                       this.scanning.set(
                           this.manualScanRunning ||
                               (this.scheduler?.scanning?.() ?? false) ||
@@ -131,6 +133,7 @@ export class SettingsOverlayTitleFacade {
 
     async scanNow(): Promise<void> {
         if (this.scanning()) return;
+        this.scanLog.set(['Scan started.']);
         this.manualScanRunning = true;
         this.scanning.set(true);
         try {
@@ -139,6 +142,22 @@ export class SettingsOverlayTitleFacade {
             this.manualScanRunning = false;
             this.scanning.set(false);
         }
+    }
+
+    private appendScanLog(progress: OverlayTitleScanProgress): void {
+        const detail = progress.currentTitle
+            ? ` — ${progress.currentTitle}`
+            : progress.failed > 0
+              ? ' — stream failed'
+              : progress.unreadable > 0
+                ? ' — no readable title'
+                : '';
+        const line = progress.done
+            ? progress.cancelled
+                ? `Scan cancelled after ${progress.scanned}/${progress.total}.`
+                : `Scan complete: ${progress.detected} detected, ${progress.unreadable} unreadable, ${progress.failed} failed.`
+            : `Scanned ${progress.scanned}/${progress.total}${detail}`;
+        this.scanLog.update((entries) => [...entries.slice(-199), line]);
     }
 
     /**
