@@ -192,6 +192,7 @@ export class AllChannelsViewComponent {
         });
     }
 
+    readonly playlistId = input<string | null>(null);
     readonly contextMenuChannel = signal<Channel | null>(null);
     readonly allChannelsSortMode = signal<PlaylistChannelSortMode>(
         restorePlaylistChannelSortMode(ALL_CHANNELS_SORT_STORAGE_KEY)

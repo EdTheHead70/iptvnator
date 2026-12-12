@@ -63,7 +63,7 @@ describe('collectScanCandidateChannels', () => {
     it('restricts candidates to the selected groups when any are chosen', () => {
         const channels = [
             channel('a', { group: { title: 'News' } }),
-            channel('b', { group: { title: 'Movies' } }),
+            channel('b', { group: { title: ' Movies ' } }),
             channel('c', { group: { title: '  ' } }),
         ];
         expect(

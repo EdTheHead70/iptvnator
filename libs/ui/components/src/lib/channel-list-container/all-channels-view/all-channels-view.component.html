@@ -2,20 +2,6 @@
     <header class="all-channels-header">
         <div class="all-channels-header__top">
             <h2>{{ 'CHANNELS.ALL_CHANNELS' | translate }}</h2>
-            @if (canRevealPlayingChannel()) {
-                <button
-                    type="button"
-                    mat-icon-button
-                    class="all-channels-reveal-button"
-                    [attr.aria-label]="
-                        'CHANNELS.SHOW_PLAYING_CHANNEL' | translate
-                    "
-                    [matTooltip]="'CHANNELS.SHOW_PLAYING_CHANNEL' | translate"
-                    (click)="revealPlayingChannel()"
-                >
-                    <mat-icon>list_alt</mat-icon>
-                </button>
-            }
             <button
                 type="button"
                 mat-icon-button
@@ -76,19 +62,15 @@
 
 <div id="all-channels" class="channel-list">
     @if (filteredChannels().length === 0 && searchTerm()) {
-        <app-state-view
-            variant="no-results"
-            size="panel"
-            [heading]="'CHANNELS.NO_SEARCH_RESULTS' | translate"
-            [description]="'CHANNELS.TRY_DIFFERENT_SEARCH' | translate"
-        />
-    } @else if (filteredChannels().length === 0) {
-        <app-state-view
-            variant="empty"
-            size="panel"
-            icon="folder_off"
-            [heading]="'CHANNELS.NO_VISIBLE_GROUPS' | translate"
-        />
+        <div class="no-results">
+            <mat-icon class="no-results-icon">search_off</mat-icon>
+            <div class="no-results-title">
+                {{ 'CHANNELS.NO_SEARCH_RESULTS' | translate }}
+            </div>
+            <div class="no-results-hint">
+                {{ 'CHANNELS.TRY_DIFFERENT_SEARCH' | translate }}
+            </div>
+        </div>
     } @else {
         <cdk-virtual-scroll-viewport
             appChannelScrollFocus
@@ -109,11 +91,10 @@
                     (channel?.name || 'CHANNELS.UNNAMED_CHANNEL' | translate)
                 "
                 [logo]="getLogoForChannel(channel)"
+                [logoFallback]="getPlaylistLogoForChannel(channel)"
                 [showEpg]="shouldShowEpg()"
                 [showDetailsContextMenu]="true"
-                [showContextMenuButton]="folderMenu?.available() ?? false"
                 [isRadio]="channel?.radio === 'true'"
-                [epgLookupKey]="getChannelEpgKey(channel)"
                 [epgProgram]="
                     $safeNavigationMigration(
                         epgMetadataMap().get(getChannelEpgKey(channel))
@@ -128,13 +109,9 @@
                 (activated)="onChannelActivate(channel)"
                 (keyboardActivated)="channelPlaybackRequested.emit(channel)"
                 (contextMenuRequested)="onChannelContextMenu(channel, $event)"
-                [selected]="activeChannelUrl() === channel?.url"
+                [selected]="isChannelActive(channel)"
                 [showFavoriteButton]="true"
-                [canFavorite]="canFavorite()"
-                [isFavorite]="
-                    favoriteIds().has(channel.url) ||
-                    favoriteIds().has(channel.id)
-                "
+                [isFavorite]="favoriteIds().has(channel?.url ?? '')"
                 (favoriteToggled)="onFavoriteToggle(channel, $event)"
             />
         </cdk-virtual-scroll-viewport>
@@ -142,8 +119,8 @@
 </div>
 
 <app-channel-context-menu
-    [favoriteFolderAction]="folderMenu?.action(contextMenuChannel()) ?? null"
-    (favoriteFolderRequested)="folderMenu?.open(contextMenuChannel(), $event)"
+    [capturePlaylistId]="playlistId()"
+    [captureChannel]="contextMenuChannel()"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     (mapEpg)="openEpgMapping()"

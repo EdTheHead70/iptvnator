@@ -125,6 +125,13 @@
                 "e2eTags": ["@playback", "@m3u", "@xtream", "@stalker"]
             },
             {
+                "name": "portal-title-capture",
+                "root": "libs/portal/shared/title-capture",
+                "sourceRoot": "libs/portal/shared/title-capture/src",
+                "validationCommand": "pnpm nx test portal-title-capture",
+                "e2eTags": ["@settings", "@epg", "@xtream", "@stalker"]
+            },
+            {
                 "name": "overlay-title",
                 "root": "libs/playback/overlay-title",
                 "sourceRoot": "libs/playback/overlay-title/src",

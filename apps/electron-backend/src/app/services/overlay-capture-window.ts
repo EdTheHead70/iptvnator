@@ -1,4 +1,7 @@
 import path from 'node:path';
+import { redactSensitiveData } from '@iptvnator/shared/logging';
+import { randomUUID } from 'node:crypto';
+import { installCaptureHeaders } from './overlay-capture-headers';
 import { BrowserWindow, ipcMain } from 'electron';
 import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
 import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
@@ -20,20 +23,39 @@ export function requestFrames(
     profile: OverlayTitleProfile,
     mode: 'band' | 'full' = 'band',
 ): Promise<readonly CapturedFrame[] | 'open-failed'> {
+    if (contents.isDestroyed()) return Promise.resolve('open-failed');
+    const url = new URL(channel.streamUrl);
+    if (!['http:', 'https:'].includes(url.protocol)) return Promise.resolve('open-failed');
+    const requestId = randomUUID();
+    const clearHeaders = installCaptureHeaders(contents, channel);
     return new Promise((resolve) => {
         const timer = setTimeout(() => {
             cleanup();
             resolve('open-failed');
         }, CHANNEL_TIMEOUT_MS);
         const onFrames = (
-            _event: Electron.IpcMainEvent,
-            reply: { frames?: CapturedFrame[]; error?: string },
+            event: Electron.IpcMainEvent,
+            reply: { requestId?: string; frames?: CapturedFrame[]; error?: string },
         ) => {
+            if (event.sender.id !== contents.id || reply.requestId !== requestId) return;
             cleanup();
-            if (reply.error || !reply.frames?.length) resolve('open-failed');
+            if (reply.error || !reply.frames?.length) {
+                // Allowlisted codes only: capture errors can otherwise contain provider URLs.
+                const code = [
+                    'capture-access-denied', 'capture-decode-failed',
+                    'capture-format-unsupported', 'capture-stream-load-failed',
+                    'capture-play-failed', 'capture-frame-timeout',
+                ].includes(reply.error ?? '') ? reply.error : 'capture-frame-transfer-failed';
+                console.warn('[title-capture]', redactSensitiveData({ code }));
+                resolve('open-failed');
+            }
             else resolve(reply.frames);
         };
+        const onDestroyed = () => { cleanup(); resolve('open-failed'); };
+        contents.once('destroyed', onDestroyed);
         const cleanup = () => {
+            clearHeaders();
+            contents.removeListener('destroyed', onDestroyed);
             clearTimeout(timer);
             ipcMain.removeListener(
                 CAPTURE_RESPONSE_CHANNEL,
@@ -43,6 +65,7 @@ export function requestFrames(
         };
         ipcMain.on(CAPTURE_RESPONSE_CHANNEL, onFrames);
         contents.send(CAPTURE_REQUEST_CHANNEL, {
+            requestId,
             streamUrl: channel.streamUrl,
             userAgent: channel.userAgent ?? null,
             referer: channel.referer ?? null,
@@ -58,6 +81,7 @@ export async function openCaptureWindow(): Promise<BrowserWindow> {
         show: false,
         webPreferences: {
             backgroundThrottling: false,
+            partition: 'overlay-title-capture',
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true,

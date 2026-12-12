@@ -200,6 +200,8 @@ export interface Settings {
      * window, so it only runs when the user opts in.
      */
     overlayTitleScanEnabled?: boolean;
+    /** Explicit channel selections; stream coordinates are resolved only at scan time. */
+    overlayTitleCaptureTargets?: import('./title-capture-target').TitleCaptureTarget[];
     /** Custom crop/pipeline profile written by the crop configurator. */
     overlayTitleProfile?: unknown;
     /**

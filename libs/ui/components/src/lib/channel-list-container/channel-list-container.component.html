@@ -1,6 +1,6 @@
 @if (channelsLoading()) {
     <app-channel-list-loading-state
-        [view]="activeView()"
+        [view]="renderView()"
         [showEpg]="shouldShowEpg()"
         [showHeader]="!compact()"
     />
@@ -8,7 +8,7 @@
     @if (
         !compact() &&
         viewTitle() &&
-        activeView() !== 'groups' &&
+        renderView() !== 'groups' &&
         activeView() !== 'all'
     ) {
         <header class="context-header">
@@ -19,40 +19,43 @@
         <div class="context-divider"></div>
     }
 
-    @switch (activeView()) {
+    @switch (renderView()) {
         @case ('all') {
             <app-all-channels-view
-                [canFavorite]="canFavorite()"
-                [channels]="allViewChannels()"
+                [playlistId]="activePlaylist()?._id ?? null"
+                [channels]="displayedChannels()"
                 [searchTerm]="workspaceSearchTerm()"
                 [showHeader]="!compact()"
                 [channelEpgMap]="channelEpgMap()"
                 [channelIconMap]="channelIconMap()"
+                [preferEpgIcons]="preferEpgIcons()"
                 [progressTick]="progressTick()"
                 [shouldShowEpg]="shouldShowEpg()"
                 [openOnDoubleClick]="openStreamOnDoubleClick()"
                 [itemSize]="itemSize()"
-                [activeChannelUrl]="activeChannelUrl()"
+                [activeChannel]="activeChannel()"
                 [favoriteIds]="favoriteIds()"
                 (channelSelected)="onChannelSelected($event)"
                 (channelPlaybackRequested)="onChannelPlaybackRequested($event)"
                 (favoriteToggled)="onFavoriteToggled($event)"
                 (sidebarToggleRequested)="sidebarToggleRequested.emit()"
-                (clearSearchRequested)="onClearSearchRequested()"
             />
         }
         @case ('groups') {
             <app-groups-view
-                [canFavorite]="canFavorite()"
+                [titleKey]="viewTitle()"
+                [probePlaylistHeaders]="activePlaylist()"
                 [groupedChannels]="groupedChannels()"
                 [searchTerm]="workspaceSearchTerm()"
                 [showHeader]="!compact()"
                 [compact]="compact()"
                 [channelEpgMap]="channelEpgMap()"
                 [channelIconMap]="channelIconMap()"
+                [preferEpgIcons]="preferEpgIcons()"
                 [progressTick]="progressTick()"
                 [shouldShowEpg]="shouldShowEpg()"
                 [openOnDoubleClick]="openStreamOnDoubleClick()"
+                [activeChannel]="activeChannel()"
                 [activeChannelUrl]="activeChannelUrl()"
                 [favoriteIds]="favoriteIds()"
                 [hiddenGroupTitles]="hiddenGroupTitles()"
@@ -71,23 +74,22 @@
                 (sidebarWidthRequestEnded)="onSidebarWidthRequestEnded($event)"
                 (sidebarToggleRequested)="sidebarToggleRequested.emit()"
                 (selectedGroupChange)="selectedGroupChange.emit($event)"
-                (clearSearchRequested)="onClearSearchRequested()"
             />
         }
         @case ('favorites') {
             @let favorites = favorites$ | async;
             @if (favorites) {
                 <app-favorites-view
-                    [canFavorite]="canFavorite()"
+                [playlistId]="activePlaylist()?._id ?? null"
                     [favorites]="favorites"
                     [searchTerm]="workspaceSearchTerm()"
                     [channelEpgMap]="channelEpgMap()"
                     [channelIconMap]="channelIconMap()"
+                    [preferEpgIcons]="preferEpgIcons()"
                     [progressTick]="progressTick()"
                     [shouldShowEpg]="shouldShowEpg()"
-                    [itemSize]="itemSize()"
                     [openOnDoubleClick]="openStreamOnDoubleClick()"
-                    [activeChannelUrl]="activeChannelUrl()"
+                    [activeChannel]="activeChannel()"
                     (channelSelected)="onChannelSelected($event)"
                     (channelPlaybackRequested)="
                         onChannelPlaybackRequested($event)
@@ -99,15 +101,16 @@
         }
         @case ('recent') {
             <app-recent-view
+                [playlistId]="activePlaylist()?._id ?? null"
                 [recentItems]="recentChannelItems()"
                 [searchTerm]="workspaceSearchTerm()"
                 [channelEpgMap]="channelEpgMap()"
                 [channelIconMap]="channelIconMap()"
+                [preferEpgIcons]="preferEpgIcons()"
                 [progressTick]="progressTick()"
                 [shouldShowEpg]="shouldShowEpg()"
-                [itemSize]="itemSize()"
                 [openOnDoubleClick]="openStreamOnDoubleClick()"
-                [activeChannelUrl]="activeChannelUrl()"
+                [activeChannel]="activeChannel()"
                 (channelSelected)="onChannelSelected($event)"
                 (channelPlaybackRequested)="onChannelPlaybackRequested($event)"
                 (removeRecent)="removeRecentChannel($event)"
@@ -115,8 +118,12 @@
         }
     }
 } @else {
-    <app-state-view
-        icon="folder_off"
-        [heading]="'CHANNELS.NO_CHANNELS_FOUND' | translate"
-    />
+    <div class="empty-source-state">
+        <div class="empty-source-state__icon-wrapper">
+            <mat-icon class="empty-source-state__icon">folder_off</mat-icon>
+        </div>
+        <h3 class="empty-source-state__title">
+            {{ 'CHANNELS.NO_CHANNELS_FOUND' | translate }}
+        </h3>
+    </div>
 }

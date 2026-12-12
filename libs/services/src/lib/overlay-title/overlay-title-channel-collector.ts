@@ -31,7 +31,7 @@ export function collectScanCandidateChannels(
         if (
             allowedGroups &&
             allowedGroups.size > 0 &&
-            !allowedGroups.has(channel.group?.title ?? '')
+            !allowedGroups.has(channel.group?.title?.trim() ?? '')
         ) {
             return false;
         }

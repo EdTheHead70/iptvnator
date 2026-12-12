@@ -7,13 +7,16 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslateModule } from '@ngx-translate/core';
-import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
+import {
+    titleCaptureTargetKey,
+    type OverlayTitleScanProgress,
+    type TitleCaptureTarget,
+} from '@iptvnator/shared/interfaces';
 
 /**
  * Settings section for the on-screen title scan: the opt-in toggle, the
@@ -27,7 +30,6 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
     imports: [
         FormsModule,
         MatButtonModule,
-        MatCheckboxModule,
         MatIconModule,
         MatProgressSpinnerModule,
         MatSlideToggleModule,
@@ -40,9 +42,7 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
                 [ngModel]="enabled()"
                 (ngModelChange)="toggleScan.emit($event)"
             >
-                {{
-                    'SETTINGS.OVERLAY_TITLE.ENABLED_LABEL' | translate
-                }}
+                {{ 'SETTINGS.OVERLAY_TITLE.ENABLED_LABEL' | translate }}
             </mat-slide-toggle>
             <p class="hint">
                 {{ 'SETTINGS.OVERLAY_TITLE.DESCRIPTION' | translate }}
@@ -65,7 +65,7 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
                     <button
                         mat-stroked-button
                         type="button"
-                        (click)="cancel.emit()"
+                        (click)="cancelScan.emit()"
                     >
                         <mat-icon>close</mat-icon>
                         {{ 'SETTINGS.OVERLAY_TITLE.CANCEL' | translate }}
@@ -97,26 +97,63 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
                 </div>
             }
 
-            @if (groups().length > 0) {
-                <div class="groups" data-testid="overlay-title-groups">
-                    <p class="groups-title">
-                        {{ 'SETTINGS.OVERLAY_TITLE.GROUPS_TITLE' | translate }}
-                    </p>
-                    <p class="hint">
-                        {{ 'SETTINGS.OVERLAY_TITLE.GROUPS_HINT' | translate }}
-                    </p>
-                    <div class="groups-list">
-                        @for (group of groups(); track group) {
-                            <mat-checkbox
-                                [checked]="selectedGroups().has(group)"
-                                (change)="toggleGroup.emit(group)"
+            <div class="groups" data-testid="title-capture-list">
+                <p class="groups-title">
+                    {{ 'SETTINGS.OVERLAY_TITLE.CAPTURE_LIST' | translate }}
+                </p>
+                <p class="hint">
+                    {{ 'SETTINGS.OVERLAY_TITLE.CAPTURE_LIST_HINT' | translate }}
+                </p>
+                <div class="groups-list">
+                    @for (target of targets(); track targetKey(target)) {
+                        <div>
+                            <button
+                                mat-button
+                                type="button"
+                                class="capture-target-button"
+                                [class.selected]="
+                                    selectedTargetKey() === targetKey(target)
+                                "
+                                (click)="selectTarget.emit(target)"
+                                [attr.aria-pressed]="
+                                    selectedTargetKey() === targetKey(target)
+                                "
                             >
-                                {{ group }}
-                            </mat-checkbox>
-                        }
-                    </div>
+                                @if (
+                                    selectedTargetKey() === targetKey(target)
+                                ) {
+                                    <mat-icon aria-hidden="true"
+                                        >check</mat-icon
+                                    >
+                                }
+                                {{ target.name }} ({{
+                                    target.reference.provider
+                                }})
+                            </button>
+                            <button
+                                mat-button
+                                type="button"
+                                (click)="removeTarget.emit(target)"
+                                [attr.aria-label]="
+                                    ('SETTINGS.OVERLAY_TITLE.REMOVE_TARGET'
+                                        | translate) +
+                                    ': ' +
+                                    target.name
+                                "
+                            >
+                                <mat-icon>remove_circle_outline</mat-icon>
+                            </button>
+                        </div>
+                    } @empty {
+                        <p>
+                            {{
+                                'SETTINGS.OVERLAY_TITLE.CAPTURE_LIST_EMPTY'
+                                    | translate
+                            }}
+                        </p>
+                    }
                 </div>
-            }
+            </div>
 
             <button
                 mat-button
@@ -170,6 +207,18 @@ import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
                 margin: 0;
                 font-weight: 600;
             }
+            app-settings-overlay-title-section .capture-target-button {
+                border: 1px solid transparent;
+                min-width: 0;
+                max-width: 100%;
+                justify-content: flex-start;
+            }
+            app-settings-overlay-title-section .capture-target-button.selected {
+                background: var(--app-selection-surface);
+                color: var(--app-selection-text-color);
+                border-color: var(--app-selection-border);
+                font-weight: 600;
+            }
             app-settings-overlay-title-section .groups-list {
                 display: flex;
                 flex-direction: column;
@@ -186,12 +235,14 @@ export class SettingsOverlayTitleSectionComponent {
     readonly scanning = input(false);
     readonly progress = input<OverlayTitleScanProgress | null>(null);
     readonly configuratorOpen = input(false);
-    readonly groups = input<string[]>([]);
-    readonly selectedGroups = input<ReadonlySet<string>>(new Set());
+    readonly targets = input<readonly TitleCaptureTarget[]>([]);
+    readonly selectedTargetKey = input<string | null>(null);
+    readonly targetKey = titleCaptureTargetKey;
+    readonly selectTarget = output<TitleCaptureTarget>();
+    readonly removeTarget = output<TitleCaptureTarget>();
 
     readonly toggleScan = output<boolean>();
     readonly scanNow = output<void>();
-    readonly cancel = output<void>();
+    readonly cancelScan = output<void>();
     readonly configuratorOpenChange = output<boolean>();
-    readonly toggleGroup = output<string>();
 }

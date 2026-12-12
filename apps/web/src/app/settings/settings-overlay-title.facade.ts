@@ -1,16 +1,17 @@
-import { inject, Injectable, signal } from '@angular/core';
-import { Store } from '@ngrx/store';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import type { OverlayTitleScanProgress } from '@iptvnator/shared/interfaces';
 import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
 import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
-import type { Channel } from '@iptvnator/shared/interfaces';
-import { selectChannels, selectPlaylistId } from '@iptvnator/m3u-state';
 import { SettingsStore } from '../services/settings-store.service';
-import { OverlayTitleScanScheduleService } from '@iptvnator/services/overlay-title';
 import {
-    collectScanCandidateChannels,
-    overlayTitleChannelKey,
-} from '@iptvnator/services/overlay-title';
+    titleCaptureTargetKey,
+    type TitleCaptureTarget,
+} from '@iptvnator/shared/interfaces';
+import {
+    RESOLVE_TITLE_CAPTURE,
+    TITLE_CAPTURE_SCHEDULER,
+} from '@iptvnator/services/overlay-title-tokens';
+import { TitleCaptureListService } from '@iptvnator/services/title-capture-list';
 
 /**
  * Renderer-side state for the on-screen title scan settings section.
@@ -20,8 +21,18 @@ import {
 @Injectable()
 export class SettingsOverlayTitleFacade {
     private readonly settingsStore = inject(SettingsStore);
-    private readonly scheduler = inject(OverlayTitleScanScheduleService);
-    private readonly store = inject(Store);
+    private readonly schedulerHandle = inject(TITLE_CAPTURE_SCHEDULER);
+    private get scheduler() {
+        return this.schedulerHandle.current;
+    }
+    private readonly resolve = inject(RESOLVE_TITLE_CAPTURE);
+    private readonly captureList = inject(TitleCaptureListService);
+    readonly captureTargets = computed(
+        () => this.settingsStore.getSettings().overlayTitleCaptureTargets ?? []
+    );
+    readonly selectedCaptureKey = signal<string | null>(null);
+    private sampleGeneration = 0;
+    private previewOperation = 0;
 
     /** First channel without EPG data, used for preview and test reads. */
     readonly sampleChannel = signal<OverlayTitleScanChannel | null>(null);
@@ -31,132 +42,79 @@ export class SettingsOverlayTitleFacade {
     readonly progress = signal<OverlayTitleScanProgress | null>(null);
     readonly previewUrl = signal<string | null>(null);
     readonly loadingPreview = signal(false);
+    readonly captureFailed = signal(false);
     readonly reading = signal(false);
+    readonly readFailed = signal(false);
     readonly readResult = signal<string | null>(null);
     /** The crop profile persisted by a previous configurator session. */
     readonly savedProfile = signal<OverlayTitleProfile | null>(null);
 
+    private manualScanRunning = false;
     private progressUnsubscribe: (() => void) | null = null;
+
+    constructor() {
+        effect(() => {
+            const running = this.scheduler?.scanning?.();
+            if (running !== undefined)
+                this.scanning.set(running || this.manualScanRunning);
+        });
+    }
 
     async init(): Promise<void> {
         this.enabled.set(
             this.settingsStore.getSettings().overlayTitleScanEnabled === true
         );
-        this.refreshGroups();
         this.savedProfile.set(
             (this.settingsStore.getSettings().overlayTitleProfile as
-                | OverlayTitleProfile
-                | undefined) ?? null
+                OverlayTitleProfile | undefined) ?? null
         );
         const subscribe = window.electron?.onOverlayTitleScanProgress;
         this.progressUnsubscribe ??=
             typeof subscribe === 'function'
                 ? subscribe.call(window.electron, (progress) => {
                       this.progress.set(progress);
-                      this.scanning.set(!progress.done);
+                      this.scanning.set(
+                          this.manualScanRunning ||
+                              (this.scheduler?.scanning?.() ?? false) ||
+                              !progress.done
+                      );
                   })
                 : null;
     }
 
-    /**
-     * Chooses the channel the crop configurator previews. Computed on
-     * demand (not at init): the playlist store may not be hydrated when
-     * settings open. Also refreshes the group picker for the playlist.
-     */
-    refreshSampleChannel(): void {
-        this.refreshGroups();
-        this.sampleChannel.set(this.pickSampleChannel());
+    async selectCaptureTarget(target: TitleCaptureTarget): Promise<void> {
+        this.selectedCaptureKey.set(titleCaptureTargetKey(target));
+        await this.refreshSampleChannel();
     }
 
-    /** Group titles of the active playlist's scan-eligible channels. */
-    readonly groups = signal<string[]>([]);
-    /** Groups the scan restricts itself to for the active playlist. */
-    readonly selectedGroups = signal<ReadonlySet<string>>(new Set());
-
-    private activePlaylistId(): string | null {
-        try {
-            return this.store.selectSignal(selectPlaylistId)() ?? null;
-        } catch {
-            return null;
-        }
+    async removeCaptureTarget(target: TitleCaptureTarget): Promise<void> {
+        await this.captureList.setSelected(target, false);
+        await this.refreshSampleChannel();
     }
 
-    private refreshGroups(): void {
-        try {
-            const playlistId = this.activePlaylistId();
-            const channels = this.store.selectSignal(selectChannels)() as
-                | Channel[]
-                | undefined;
-            if (!playlistId || !channels) {
-                this.groups.set([]);
-                this.selectedGroups.set(new Set());
-                return;
-            }
-            const titles = new Set<string>();
-            for (const channel of collectScanCandidateChannels(channels)) {
-                const title = channel.group?.title?.trim();
-                if (title) titles.add(title);
-            }
-            this.groups.set([...titles].sort());
-            const saved =
-                this.settingsStore.getSettings().overlayTitleScanGroups?.[
-                    playlistId
-                ] ?? [];
-            this.selectedGroups.set(new Set(saved));
-        } catch {
-            this.groups.set([]);
-        }
-    }
-
-    /** Adds or removes a group from the active playlist's scan scope. */
-    async toggleGroup(group: string): Promise<void> {
-        const playlistId = this.activePlaylistId();
-        if (!playlistId) {
-            return;
-        }
-        const next = new Set(this.selectedGroups());
-        if (next.has(group)) {
-            next.delete(group);
-        } else {
-            next.add(group);
-        }
-        this.selectedGroups.set(next);
-        const all = {
-            ...this.settingsStore.getSettings().overlayTitleScanGroups,
-        };
-        if (next.size === 0) {
-            delete all[playlistId];
-        } else {
-            all[playlistId] = [...next];
-        }
-        await this.settingsStore.updateSettings({
-            overlayTitleScanGroups: all,
-        });
-    }
-
-    private pickSampleChannel(): OverlayTitleScanChannel | null {
-        try {
-            const selected = this.selectedGroups();
-            const channels = collectScanCandidateChannels(
-                this.store.selectSignal(selectChannels)() as Channel[],
-                new Set(),
-                selected.size > 0 ? selected : undefined
-            );
-            const channel = channels[0];
-            if (!channel) {
-                return null;
-            }
-            return {
-                channelKey: overlayTitleChannelKey(channel),
-                displayName: channel.name,
-                streamUrl: channel.url,
-                userAgent: channel.http?.['user-agent'] ?? null,
-                referer: channel.http?.referrer ?? null,
-                origin: channel.http?.origin ?? null,
-            };
-        } catch {
-            return null;
-        }
+    /** Resolve fresh playback coordinates for the chosen preview channel. */
+    async refreshSampleChannel(): Promise<void> {
+        const generation = ++this.sampleGeneration;
+        ++this.previewOperation;
+        this.loadingPreview.set(false);
+        this.reading.set(false);
+        this.readFailed.set(false);
+        const target =
+            this.captureTargets().find(
+                (entry) =>
+                    titleCaptureTargetKey(entry) === this.selectedCaptureKey()
+            ) ?? this.captureTargets()[0];
+        this.sampleChannel.set(null);
+        this.previewUrl.set(null);
+        this.readResult.set(null);
+        this.captureFailed.set(false);
+        this.selectedCaptureKey.set(
+            target ? titleCaptureTargetKey(target) : null
+        );
+        if (!target) return;
+        const channel = await this.resolve(target).catch(() => null);
+        if (generation === this.sampleGeneration)
+            this.sampleChannel.set(channel);
     }
 
     async toggle(enabled: boolean): Promise<void> {
@@ -172,7 +130,15 @@ export class SettingsOverlayTitleFacade {
     }
 
     async scanNow(): Promise<void> {
-        await this.scheduler.runNow();
+        if (this.scanning()) return;
+        this.manualScanRunning = true;
+        this.scanning.set(true);
+        try {
+            await this.scheduler?.runNow();
+        } finally {
+            this.manualScanRunning = false;
+            this.scanning.set(false);
+        }
     }
 
     /**
@@ -181,13 +147,17 @@ export class SettingsOverlayTitleFacade {
      * another listener that keeps the destroyed facade alive.
      */
     dispose(): void {
+        ++this.sampleGeneration;
+        ++this.previewOperation;
         this.progressUnsubscribe?.();
         this.progressUnsubscribe = null;
     }
 
     async cancel(): Promise<void> {
         // Stop the multi-playlist pass too, not only the current channel.
-        this.scheduler.stopScanPass();
+        this.scheduler?.stopScanPass();
+        this.manualScanRunning = false;
+        this.scanning.set(false);
         const cancel = window.electron?.cancelOverlayTitleScan;
         if (typeof cancel === 'function') {
             await cancel.call(window.electron);
@@ -204,40 +174,91 @@ export class SettingsOverlayTitleFacade {
         this.savedProfile.set(profile);
     }
 
-    async grabPreview(channel: OverlayTitleScanChannel): Promise<void> {
+    /** Snapshot the selected identity; never reuse an expiring playback URL. */
+    private async resolvePreviewChannel(
+        operation: number
+    ): Promise<OverlayTitleScanChannel | null> {
+        const target = this.captureTargets().find(
+            (entry) =>
+                titleCaptureTargetKey(entry) === this.selectedCaptureKey()
+        );
+        if (!target) return null;
+        const channel = await this.resolve(target).catch(() => null);
+        if (
+            operation !== this.previewOperation ||
+            this.selectedCaptureKey() !== titleCaptureTargetKey(target)
+        )
+            return null;
+        this.sampleChannel.set(channel);
+        return channel;
+    }
+
+    async grabPreview(): Promise<void> {
         const preview = window.electron?.previewOverlayTitleFrame;
-        if (typeof preview !== 'function') {
-            return;
-        }
+        if (typeof preview !== 'function') return;
+        const operation = ++this.previewOperation;
         this.loadingPreview.set(true);
+        this.previewUrl.set(null);
+        this.captureFailed.set(false);
         try {
-            const frame = await preview.call(window.electron, {
-                channel,
-            });
-            this.previewUrl.set(frame.image);
+            const channel = await this.resolvePreviewChannel(operation);
+            if (!channel) {
+                if (operation === this.previewOperation)
+                    this.captureFailed.set(true);
+                return;
+            }
+            const frame = await preview.call(window.electron, { channel });
+            if (operation === this.previewOperation) {
+                if (
+                    typeof frame?.image === 'string' &&
+                    frame.image.startsWith('data:image/png;base64,') &&
+                    frame.width > 0 &&
+                    frame.height > 0
+                )
+                    this.previewUrl.set(frame.image);
+                else this.captureFailed.set(true);
+            }
+        } catch {
+            if (operation === this.previewOperation)
+                this.captureFailed.set(true);
         } finally {
-            this.loadingPreview.set(false);
+            if (operation === this.previewOperation)
+                this.loadingPreview.set(false);
         }
     }
 
-    async testRead(
-        channel: OverlayTitleScanChannel,
-        profile: OverlayTitleProfile
-    ): Promise<void> {
+    async testRead(profile: OverlayTitleProfile): Promise<void> {
         const testRead = window.electron?.testReadOverlayTitle;
-        if (typeof testRead !== 'function') {
-            return;
-        }
+        if (typeof testRead !== 'function') return;
+        const operation = ++this.previewOperation;
         this.reading.set(true);
         this.readResult.set(null);
+        this.readFailed.set(false);
+        this.captureFailed.set(false);
         try {
+            const channel = await this.resolvePreviewChannel(operation);
+            if (!channel) {
+                if (operation === this.previewOperation)
+                    this.readFailed.set(true);
+                return;
+            }
             const result = await testRead.call(window.electron, {
                 channel,
                 profile,
             });
-            this.readResult.set(result.title ?? '');
+            if (operation === this.previewOperation) {
+                if (
+                    result &&
+                    (typeof result.title === 'string' || result.title === null)
+                )
+                    this.readResult.set(result.title ?? '');
+                else this.readFailed.set(true);
+            }
+        } catch {
+            if (operation === this.previewOperation)
+                this.readFailed.set(true);
         } finally {
-            this.reading.set(false);
+            if (operation === this.previewOperation) this.reading.set(false);
         }
     }
 }

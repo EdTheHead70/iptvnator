@@ -43,6 +43,9 @@ interface CropBox {
     ],
     template: `
         <div class="configurator">
+            @if (channel(); as selectedChannel) {
+                <p class="preview-channel" data-test-id="title-preview-channel">{{ selectedChannel.displayName }}</p>
+            }
             <div #frameWrap class="frame-wrap">
                 @if (previewUrl(); as url) {
                     <img class="frame" [src]="url" alt="" draggable="false" />
@@ -77,7 +80,7 @@ interface CropBox {
                 <button
                     mat-stroked-button
                     type="button"
-                    [disabled]="!channel()"
+                    [disabled]="loadingPreview() || reading() || !channel()"
                     (click)="grab.emit()"
                 >
                     <mat-icon>image</mat-icon>
@@ -86,7 +89,7 @@ interface CropBox {
                 <button
                     mat-stroked-button
                     type="button"
-                    [disabled]="reading() || !channel()"
+                    [disabled]="loadingPreview() || reading() || !channel()"
                     (click)="testRead.emit(currentProfile())"
                 >
                     <mat-icon>visibility</mat-icon>
@@ -102,9 +105,25 @@ interface CropBox {
                 </button>
             </div>
 
-            @if (readResult(); as title) {
-                <p class="read-result" data-testid="overlay-title-read-result">
-                    {{ title }}
+            @if (captureFailed()) {
+                <p role="alert" data-test-id="title-capture-error">{{ 'SETTINGS.OVERLAY_TITLE.CAPTURE_FAILED' | translate }}</p>
+            }
+            @if (reading()) {
+                <p role="status" aria-live="polite" data-test-id="title-read-progress">
+                    {{ 'SETTINGS.OVERLAY_TITLE.READ_RUNNING' | translate }}
+                </p>
+            }
+            @if (readFailed()) {
+                <p role="alert" data-test-id="title-read-error">
+                    {{ 'SETTINGS.OVERLAY_TITLE.READ_FAILED' | translate }}
+                </p>
+            }
+            @if (readResult() !== null) {
+                <p class="read-result" role="status" aria-live="polite" data-test-id="title-read-result">
+                    @if (readResult()) {
+                        {{ 'SETTINGS.OVERLAY_TITLE.READ_SUCCESS' | translate }}:
+                    }
+                    {{ readResult() || ('SETTINGS.OVERLAY_TITLE.READ_EMPTY' | translate) }}
                 </p>
             }
         </div>
@@ -175,6 +194,8 @@ export class OverlayTitleConfiguratorComponent {
     readonly previewUrl = input<string | null>(null);
     readonly loadingPreview = input(false);
     readonly reading = input(false);
+    readonly readFailed = input(false);
+    readonly captureFailed = input(false);
     readonly profile = input<OverlayTitleProfile | null>(null);
     readonly readResult = input<string | null>(null);
 

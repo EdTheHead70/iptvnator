@@ -1,35 +1,8 @@
 import { InjectionToken } from '@angular/core';
-import { Channel } from '@iptvnator/shared/interfaces';
-
-/** Playlist enumeration seam, provided by the consuming shell. */
-export type PlaylistsProvider = () => Promise<
-    readonly { id: string; serverUrl?: string }[]
->;
-
-/** Playlist's channels seam, provided by the consuming shell. */
-export type ChannelsProvider = (
-    playlistId: string
-) => Promise<readonly Channel[]>;
-
-/**
- * Defaults return empty results so the scheduler is a harmless no-op until
- * the shell overrides the tokens with real store-backed implementations.
- */
-export const PLAYLISTS_PROVIDER = new InjectionToken<PlaylistsProvider>(
-    'OVERLAY_TITLE_PLAYLISTS_PROVIDER',
-    {
-        providedIn: 'root',
-        factory: () => () => Promise.resolve([]),
-    },
-);
-
-export const CHANNELS_PROVIDER = new InjectionToken<ChannelsProvider>(
-    'OVERLAY_TITLE_CHANNELS_PROVIDER',
-    {
-        providedIn: 'root',
-        factory: () => () => Promise.resolve([]),
-    },
-);
+import {
+    type TitleCaptureTarget,
+    type OverlayTitleScanChannel,
+} from '@iptvnator/shared/interfaces';
 
 /**
  * The scan's persisted settings, read fresh on every tick: whether the scan
@@ -41,13 +14,34 @@ export const CHANNELS_PROVIDER = new InjectionToken<ChannelsProvider>(
  */
 export interface OverlayTitleScanSettings {
     readonly enabled: boolean;
+    readonly epgEnabled?: boolean;
     readonly profile: unknown;
-    readonly groups: Record<string, string[]>;
+    readonly targets?: readonly TitleCaptureTarget[];
 }
 
 export const SCAN_SETTINGS_PROVIDER = new InjectionToken<
     () => OverlayTitleScanSettings
 >('OVERLAY_TITLE_SCAN_SETTINGS_PROVIDER', {
     providedIn: 'root',
-    factory: () => () => ({ enabled: false, profile: null, groups: {} }),
+    factory: () => () => ({ enabled: false, profile: null, targets: [] }),
+});
+
+/** Resolve fresh coordinates for one selection immediately before capture. */
+export const RESOLVE_TITLE_CAPTURE = new InjectionToken<
+    (target: TitleCaptureTarget) => Promise<OverlayTitleScanChannel | null>
+>('RESOLVE_TITLE_CAPTURE', {
+    providedIn: 'root',
+    factory: () => async () => null,
+});
+
+/** The lazy scheduler registers here without a static import from settings. */
+export const TITLE_CAPTURE_SCHEDULER = new InjectionToken<{
+    current: {
+        runNow(): Promise<void>;
+        readonly scanning?: () => boolean;
+        stopScanPass(): void;
+    } | null;
+}>('TITLE_CAPTURE_SCHEDULER', {
+    providedIn: 'root',
+    factory: () => ({ current: null }),
 });

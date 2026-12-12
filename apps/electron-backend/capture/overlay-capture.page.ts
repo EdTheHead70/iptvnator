@@ -1,12 +1,13 @@
 // Hidden capture page for on-screen title scanning.
 //
 // The main process sends a capture request per channel; this page attaches
-// hls.js to a muted video element, waits for the first decodable frame, and
+// the matching decoder to a muted video element, waits for the first decodable frame, and
 // returns the profile's crop band as raw RGBA (upscaled). Kept deliberately
 // tiny: no player UI, no settings — the main process owns the scan policy
 // and does the OCR.
 
-import Hls from 'hls.js';
+import { createCaptureEngine, type CaptureEngine } from './overlay-capture-engine';
+import { loadCaptureStream } from './overlay-capture-stream';
 
 interface OverlayTitleProfile {
     readonly id: string;
@@ -24,6 +25,7 @@ interface OverlayTitleProfile {
 }
 
 interface CaptureRequest {
+    readonly requestId: string;
     readonly streamUrl: string;
     readonly profile: OverlayTitleProfile;
     /** 'full' returns the whole (downscaled) frame for the crop configurator. */
@@ -31,6 +33,7 @@ interface CaptureRequest {
 }
 
 interface CaptureReply {
+    readonly requestId?: string;
     readonly frames: readonly {
         readonly data: Uint8ClampedArray;
         readonly width: number;
@@ -52,6 +55,7 @@ declare global {
 
 const video = document.createElement('video');
 video.muted = true;
+video.crossOrigin = 'anonymous';
 video.playsInline = true;
 document.body.append(video);
 
@@ -59,7 +63,7 @@ const METADATA_TIMEOUT_MS = 15_000;
 const FIRST_FRAME_DELAY_MS = 500; // let the first frames settle after play
 
 /** The loaded engine; destroyed before (and after) the next load. */
-let engine: Hls | undefined;
+let engine: CaptureEngine | undefined;
 
 function destroyEngine(): void {
     engine?.destroy();
@@ -68,29 +72,9 @@ function destroyEngine(): void {
 
 /** Attaches the stream and resolves once it is playing. */
 function loadStream(streamUrl: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        destroyEngine();
-        const next = new Hls({
-            enableWorker: false,
-            backBufferLength: 0,
-        });
-        engine = next;
-        const fail = (details: string) => {
-            destroyEngine();
-            reject(new Error(`hls: ${details}`));
-        };
-        next.on(Hls.Events.ERROR, (_e, data) => {
-            if (data.fatal) fail(data.details ?? 'fatal load error');
-        });
-        next.on(Hls.Events.MANIFEST_PARSED, () => {
-            video.play().catch(() => {
-                /* muted autoplay is permitted; keep going regardless */
-            });
-            resolve();
-        });
-        next.loadSource(streamUrl);
-        next.attachMedia(video);
-    });
+    destroyEngine();
+    engine = createCaptureEngine(streamUrl);
+    return loadCaptureStream(video, engine, streamUrl);
 }
 
 /** Grabs one full frame, then cuts and scales the profile's crop band. */
@@ -147,7 +131,8 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
         width,
         height,
     );
-    return bandCtx.getImageData(0, 0, width, height);
+    const frame = bandCtx.getImageData(0, 0, width, height);
+    return { data: frame.data, width: frame.width, height: frame.height };
 }
 
 let current: AbortController | undefined;
@@ -156,6 +141,7 @@ const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
 window.overlayCapture.onRequest(async (request) => {
+    const reply = (value: CaptureReply) => window.overlayCapture.sendFrames({ ...value, requestId: request.requestId });
     current?.abort();
     const controller = new AbortController();
     current = controller;
@@ -166,7 +152,7 @@ window.overlayCapture.onRequest(async (request) => {
         if (request.mode === 'full') {
             const frame = await grabFullFrame();
             if (controller.signal.aborted) return;
-            window.overlayCapture.sendFrames({ frames: [frame] });
+            reply({ frames: [frame] });
             return;
         }
         // The stability vote needs several grabs of the same band, spread
@@ -180,10 +166,10 @@ window.overlayCapture.onRequest(async (request) => {
             frames.push(await grabBand(request.profile));
         }
         if (controller.signal.aborted) return;
-        window.overlayCapture.sendFrames({ frames });
+        reply({ frames });
     } catch (error) {
         if (!controller.signal.aborted) {
-            window.overlayCapture.sendFrames({
+            reply({
                 frames: [],
                 error:
                     error instanceof Error ? error.message : String(error),
@@ -232,5 +218,6 @@ async function grabFullFrame(): Promise<{
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('canvas unavailable');
     ctx.drawImage(video, 0, 0, width, height);
-    return ctx.getImageData(0, 0, width, height);
+    const frame = ctx.getImageData(0, 0, width, height);
+    return { data: frame.data, width: frame.width, height: frame.height };
 }
