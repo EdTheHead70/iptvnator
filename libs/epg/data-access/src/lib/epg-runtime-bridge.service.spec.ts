@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { RuntimeCapabilitiesService } from '@iptvnator/services';
+import { EpgPreferencesService, RuntimeCapabilitiesService } from '@iptvnator/services';
 import { EpgRuntimeBridgeService } from './epg-runtime-bridge.service';
 
 /** Spec-only double: capability flags are read-only getters on the real class. */
@@ -41,6 +41,35 @@ describe('EpgRuntimeBridgeService', () => {
         window.electron = originalElectron;
         TestBed.resetTestingModule();
         jest.restoreAllMocks();
+    });
+
+    it('adapts generated programmes to the display clock without moving their stored capture times', async () => {
+        runtimeCapabilities.supportsEpgProgramLookup = true;
+        const getChannelPrograms = jest.fn().mockResolvedValue([{ channel: 'example', title: 'Example Film', start: '2026-01-01T12:00:00.000Z', stop: '2026-01-01T13:00:00.000Z', sourceUrl: 'synthetic://on-screen-titles' }]);
+        window.electron = { getChannelPrograms } as unknown as typeof window.electron;
+        TestBed.inject(EpgPreferencesService).setDisplayOffset(60);
+        const programs = await service.getChannelPrograms('example', { nowMs: Date.parse('2026-01-01T11:30:00Z') });
+        expect(getChannelPrograms).toHaveBeenCalledWith('example', { nowMs: Date.parse('2026-01-01T11:30:00Z'), displayOffsetMinutes: 60 });
+        expect(programs?.[0].start).toBe('2026-01-01T11:00:00.000Z');
+    });
+
+    it('waits for saved time-correction hydration before preparing native query clocks', async () => {
+        runtimeCapabilities.supportsEpgProgramLookup = true;
+        const getChannelPrograms = jest.fn().mockResolvedValue([{ channel: 'example', title: 'Example Film', start: '2026-01-01T12:00:00.000Z', stop: '2026-01-01T13:00:00.000Z', sourceUrl: 'synthetic://on-screen-titles' }]);
+        window.electron = { getChannelPrograms } as unknown as typeof window.electron;
+        await service.getChannelPrograms('example');
+        getChannelPrograms.mockClear();
+        const preferences = TestBed.inject(EpgPreferencesService);
+        preferences.beginLoad();
+        const pending = service.getChannelPrograms('example');
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(getChannelPrograms).not.toHaveBeenCalled();
+        preferences.setDisplayOffset(60);
+        await preferences.apply(true);
+        const programs = await pending;
+        expect(getChannelPrograms).toHaveBeenCalledWith('example', { displayOffsetMinutes: 60 });
+        expect(programs?.[0].start).toBe('2026-01-01T11:00:00.000Z');
     });
 
     it('opens the native XMLTV picker only when the capability is available', async () => {

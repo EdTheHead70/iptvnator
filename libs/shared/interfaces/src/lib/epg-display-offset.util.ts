@@ -4,7 +4,9 @@
  * Some XMLTV and portal feeds label programme times with the wrong timezone.
  * The offset corrects that on the DISPLAY side only: parsed XMLTV values,
  * SQLite rows, catch-up URLs and recording snapshots keep the provider's own
- * times, so changing the value never requires a guide refresh.
+ * times, so changing the value never requires a guide refresh. Generated
+ * capture programmes retain capture-time storage instead; their runtime bridge
+ * projects them into this provider-clock contract without moving capture time.
  *
  * The correction has exactly two equivalent forms, and every consumer must
  * apply ONE of them per comparison — never both, or the shift doubles:

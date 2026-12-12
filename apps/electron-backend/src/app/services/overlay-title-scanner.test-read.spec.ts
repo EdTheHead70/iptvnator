@@ -40,9 +40,12 @@ describe('OverlayTitleScanner Test read retries', () => {
                 height: 2,
             }))
         );
-        scanner = new OverlayTitleScanner(openDatabase, {
-            recognize,
-        } as unknown as OverlayOcrRunner);
+        scanner = new OverlayTitleScanner(
+            openDatabase,
+            { recognize } as unknown as OverlayOcrRunner,
+            LOWER_LEFT_BAND_PROFILE,
+            () => ({ recognize, dispose: jest.fn().mockResolvedValue(undefined) } as unknown as OverlayOcrRunner)
+        );
     });
     afterEach(() => jest.useRealTimers());
 

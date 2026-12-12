@@ -1672,6 +1672,18 @@ for the next 24 hours, starting at capture time. These are placeholder guide
 slots; OCR does not determine actual programme times. Rescans atomically replace
 only the channel's active/future synthetic entries, preserving finished entries,
 other channels, XMLTV data and existing manual guide mappings.
+Generated entries remain a final fallback after playlist and global guides.
+Xtream candidates retain their advertised EPG ID so existing XMLTV coverage is
+checked before a synthetic self-mapping can be created. Committed title writes
+broadcast `EPG_DATA_CHANGED`; the shared source revision retires mappings and
+programme caches and refills active guides, including Stalker bulk rows.
+Stored generated times are capture instants. Source-aware native predicates use
+that clock, and the runtime bridge adapts only generated rows to the existing
+provider-clock/display-offset API; changing the offset never moves their actual
+screen time or rewrites their stored timestamps. Native query implementation and
+clock conversion load on demand rather than on the startup path. Global EPG opt-out cancels the
+native scanner and drains its queued writer barrier before acknowledgement.
+
 Title-sized OCR words below the confidence threshold reject the entire read,
 rather than being dropped from its text. A repeated phrase also fails the
 stability vote when another frame contains that phrase with additional words.
@@ -1693,7 +1705,9 @@ cached temporary URL; responses from older selections or requests are ignored.
 The hidden capture player clears its previous source and waits for decoded
 frame data from the new stream, not just its manifest. Canvas ImageData is
 converted to a plain `{ data, width, height }` frame before crossing the preload
-bridge; full-frame and multi-frame replies both echo their request ID. The
+bridge; full-frame and multi-frame replies both echo their request ID.
+Configurator previews own their windows and Test read owns its OCR worker, so a
+finishing background scan cannot dispose resources a preview still needs. The
 configurator validates preview replies and displays failures without exposing
 stream URLs or provider errors. Test read announces progress and distinguishes detected
 text, no title found and read failures. OCR initialization errors reject the waiting

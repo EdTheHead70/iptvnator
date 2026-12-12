@@ -9,12 +9,13 @@
 
 import { sql } from 'drizzle-orm';
 import { ipcMain } from 'electron';
-import type { ElectronBridgeEpgSearchProgram } from '@iptvnator/shared/interfaces';
+import { epgOffsetMs, SYNTHETIC_EPG_SOURCE_URL, type ElectronBridgeEpgSearchProgram } from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../../database/connection';
 
 /** Raw `epg_programs` columns as `db.all` returns them, plus the joined channel name. */
 interface EpgSearchRow {
     channel_id: string;
+    source_url?: string | null;
     start: string;
     stop: string;
     title: string;
@@ -35,6 +36,7 @@ export function toSearchProgram(
     row: EpgSearchRow
 ): ElectronBridgeEpgSearchProgram {
     return {
+        ...(row.source_url === SYNTHETIC_EPG_SOURCE_URL ? { sourceUrl: SYNTHETIC_EPG_SOURCE_URL } : {}),
         start: row.start,
         stop: row.stop,
         channel: row.channel_id,
@@ -61,7 +63,7 @@ const loggerLabel = '[EPG DB]';
  */
 ipcMain.handle(
     'EPG_DB_SEARCH_PROGRAMS',
-    async (_event, searchTerm: string, limit = 50, fromMs?: number) => {
+    async (_event, searchTerm: string, limit = 50, fromMs?: number, displayOffsetMinutes = 0) => {
         try {
             const db = await getDatabase();
             const trimmedTerm = searchTerm.trim();
@@ -81,6 +83,11 @@ ipcMain.handle(
             const fromIso = Number.isFinite(fromMs)
                 ? new Date(fromMs as number).toISOString()
                 : null;
+            const offset = epgOffsetMs(displayOffsetMinutes);
+            const capturedFrom = fromIso && offset ? new Date(Date.parse(fromIso) + offset).toISOString() : fromIso;
+            const cutoff = fromIso && capturedFrom && offset
+                ? sql`AND ((coalesce(p.source_url, '') <> ${SYNTHETIC_EPG_SOURCE_URL} AND datetime(p.stop) >= datetime(${fromIso})) OR (p.source_url = ${SYNTHETIC_EPG_SOURCE_URL} AND datetime(p.stop) >= datetime(${capturedFrom})))`
+                : fromIso ? sql`AND datetime(p.stop) >= datetime(${fromIso})` : sql``;
             const results = (await db.all(sql`
                 SELECT
                     p.*,
@@ -92,11 +99,7 @@ ipcMain.handle(
                     OR p.description LIKE ${likePattern}
                     OR p.category LIKE ${likePattern}
                 )
-                ${
-                    fromIso
-                        ? sql`AND datetime(p.stop) >= datetime(${fromIso})`
-                        : sql``
-                }
+                ${cutoff}
                 ORDER BY p.start
                 LIMIT ${limit}
             `)) as EpgSearchRow[];

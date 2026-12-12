@@ -15,6 +15,12 @@ describe('isTitleWord', () => {
     it.each([
         ['EXAMPLE', true],
         ['THE', true],
+        ['EXAMPLE:', true],
+        ['(EXAMPLE)', true],
+        ['EXÉMPLE', true],
+        ['&', true],
+        ['STORY!', true],
+        ['EXAMPLE/STORY', true],
         ['40-YEAR-OLD', true],
         ['2012', true],
         ["O'BRIEN", true],
@@ -75,6 +81,16 @@ describe('selectTitleWords', () => {
                 options
             )
         ).toEqual([]);
+    });
+
+    it('preserves confidently read words with ordinary title punctuation', () => {
+        expect(selectTitleWords([
+            word('EXAMPLE:', 99, 0, 40), word('STORY!', 99, 0, 40),
+        ], options)).toEqual(['EXAMPLE:', 'STORY!']);
+    });
+
+    it('does not turn a malformed confident title word into a shorter title', () => {
+        expect(selectTitleWords([word('EXAMPLE(', 99, 0, 40), word('STORY', 99, 0, 40)], options)).toEqual([]);
     });
 
     it('returns nothing for an empty word list', () => {

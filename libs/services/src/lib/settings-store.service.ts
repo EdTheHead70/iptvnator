@@ -141,9 +141,10 @@ export const SettingsStore = signalStore(
                         // so the settings UI can warn about it.
                         patchState(store, { storageFailure: 'load' });
                     })
-                    .finally(() =>
-                        epgPreferences.apply(store.epgEnabled?.() !== false)
-                    );
+                    .finally(() => {
+                        epgPreferences.setDisplayOffset?.(this.getSettings().epgOffsetMinutes);
+                        return epgPreferences.apply(store.epgEnabled?.() !== false);
+                    });
 
                 return settingsLoadPromise;
             },
@@ -154,6 +155,7 @@ export const SettingsStore = signalStore(
             ) {
                 const previousEpgUrls = store.epgUrl();
                 const previousEpgEnabled = store.epgEnabled?.();
+                const previousEpgOffsetMinutes = store.epgOffsetMinutes?.();
                 patchState(store, {
                     ...normalizeSettingsPatch(settings),
                     ...(settings.tmdb && {
@@ -189,6 +191,7 @@ export const SettingsStore = signalStore(
                         storageFailure: 'save',
                         epgUrl: previousEpgUrls,
                         epgEnabled: previousEpgEnabled,
+                        epgOffsetMinutes: previousEpgOffsetMinutes,
                     });
                     throw error;
                 }
@@ -200,6 +203,7 @@ export const SettingsStore = signalStore(
                 // Failed writes cannot retire an earlier committed preference.
                 const epgSave = ++epgSaveRevision;
                 committedEpgUrls = completeSettings.epgUrl;
+                epgPreferences.setDisplayOffset?.(completeSettings.epgOffsetMinutes);
                 const enableEpg = completeSettings.epgEnabled !== false;
                 const wasEpgEnabled = epgPreferences.enabled();
                 if (!enableEpg) await epgPreferences.apply(false);

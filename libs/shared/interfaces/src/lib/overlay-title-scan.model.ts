@@ -17,6 +17,8 @@ export interface OverlayTitleScanChannel {
      */
     readonly channelKey: string;
     readonly displayName: string;
+    /** Advertised guide identity used to protect existing XMLTV coverage. */
+    readonly epgChannelId?: string;
     readonly streamUrl: string;
     /** Playback headers the owning playlist requires, when it has any. */
     readonly userAgent?: string | null;

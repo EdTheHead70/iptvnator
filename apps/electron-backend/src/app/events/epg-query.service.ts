@@ -1,3 +1,4 @@
+import { airingAtSourceClock } from './epg-capture-clock';
 import { epgLogger } from '../util/epg-logger';
 import {
     and,
@@ -191,8 +192,10 @@ export class EpgQueryService {
 
     async getCurrentProgramsBatch(
         channelIds: string[],
-        options: { sourceUrls?: string[]; nowMs?: number } = {}
+        options: ElectronBridgeEpgLookupOptions = {}
     ): Promise<Record<string, EpgProgram | null>> {
+        const selectCurrent = (db: EpgDatabase, ids: string[], now: string, sources: string[], queryOptions: { legacyOnly?: boolean } = {}) =>
+            this.selectCurrentProgramsForChannelIds(db, ids, now, sources, queryOptions, options.displayOffsetMinutes);
         const result: Record<string, EpgProgram | null> = {};
         if (!Array.isArray(channelIds) || channelIds.length === 0) {
             return result;
@@ -216,7 +219,7 @@ export class EpgQueryService {
 
             this.assignCurrentProgramRows(
                 result,
-                await this.selectCurrentProgramsForChannelIds(
+                await selectCurrent(
                     db,
                     validIds,
                     now,
@@ -228,7 +231,7 @@ export class EpgQueryService {
             if (unmatchedIds.length > 0) {
                 this.assignCurrentProgramRows(
                     result,
-                    await this.selectCurrentProgramsForChannelIds(
+                    await selectCurrent(
                         db,
                         unmatchedIds,
                         now,
@@ -281,7 +284,7 @@ export class EpgQueryService {
                     this.assignCandidateCurrentProgramRows(
                         result,
                         candidateIdsByRequestedId,
-                        await this.selectCurrentProgramsForChannelIds(
+                        await selectCurrent(
                             db,
                             candidateIds,
                             now,
@@ -294,7 +297,7 @@ export class EpgQueryService {
                 this.assignCandidateCurrentProgramRows(
                     result,
                     candidateIdsByRequestedId,
-                    await this.selectCurrentProgramsForChannelIds(
+                    await selectCurrent(
                         db,
                         unresolvedCandidateIds,
                         now,
@@ -319,7 +322,7 @@ export class EpgQueryService {
                         this.assignCandidateCurrentProgramRows(
                             result,
                             candidateIdsByRequestedId,
-                            await this.selectCurrentProgramsForChannelIds(
+                            await selectCurrent(
                                 db,
                                 pendingCandidateIds,
                                 now,
@@ -602,7 +605,8 @@ export class EpgQueryService {
         channelIds: string[],
         now: string,
         sourceUrls: string[],
-        options: { legacyOnly?: boolean } = {}
+        options: { legacyOnly?: boolean } = {},
+        displayOffsetMinutes = 0
     ): Promise<EpgProgramSelectRow[]> {
         if (channelIds.length === 0) {
             return [];
@@ -618,7 +622,7 @@ export class EpgQueryService {
         const chunkSize = Math.max(
             1,
             SQLITE_MAX_BOUND_PARAMETERS -
-                CURRENT_PROGRAM_FIXED_PARAMETERS -
+                CURRENT_PROGRAM_FIXED_PARAMETERS - (displayOffsetMinutes ? 12 : 0) -
                 scopeParameters
         );
         const chunkRows: EpgProgramSelectRow[][] = [];
@@ -631,7 +635,7 @@ export class EpgQueryService {
                         this.withProgramSourceScope(
                             and(
                                 inArray(schema.epgPrograms.channelId, chunk),
-                                this.isAiringAt(now)
+                                airingAtSourceClock(now, displayOffsetMinutes)
                             ) as SQL,
                             sourceUrls,
                             options
@@ -661,20 +665,6 @@ export class EpgQueryService {
             Number.isFinite(nowMs) &&
             Math.abs(nowMs) <= 8.64e15;
         return new Date(usable ? nowMs : this.nowMs()).toISOString();
-    }
-
-    /**
-     * Timezone-aware "currently airing at `now`" predicate. EPG start/stop are
-     * stored as ISO strings that often carry a UTC offset (e.g. `+03:00`) while
-     * `now` is built as UTC (`new Date().toISOString()`, `…Z`). A raw string
-     * comparison is lexical and therefore wrong by the offset, so we normalize
-     * both sides with SQLite `datetime()` (which converts every form to UTC).
-     */
-    private isAiringAt(now: string): SQL {
-        return and(
-            sql`datetime(${schema.epgPrograms.start}) <= datetime(${now})`,
-            sql`datetime(${schema.epgPrograms.stop}) >= datetime(${now})`
-        ) as SQL;
     }
 
     private async selectChannelById(

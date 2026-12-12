@@ -13,7 +13,7 @@ import {
     signal,
     viewChild,
 } from '@angular/core';
-import { ScrollingModule } from '@angular/cdk/scrolling';
+import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -76,6 +76,7 @@ import { createGroupsRailReveal } from './groups-rail-reveal';
 
 const GROUP_SORT_STORAGE_KEY = 'm3u-groups-sort-mode';
 const GROUP_CHANNEL_SORT_STORAGE_KEY = 'm3u-groups-channel-sort-mode';
+const GROUP_POSITION_STORAGE_KEY = 'm3u-groups-position';
 /** Rail width inside the fullscreen channel panel; see the `compact` input. */
 const COMPACT_GROUPS_NAV_WIDTH = 148;
 
@@ -293,6 +294,7 @@ export class GroupsViewComponent {
     readonly isGroupSearchOpen = signal(false);
     readonly localGroupSearchTerm = signal('');
     readonly selectedGroupKey = signal<string | null>(null);
+    readonly channelsViewport = viewChild(CdkVirtualScrollViewport);
     readonly groupChannelSortMode = signal<PlaylistChannelSortMode>(
         restorePlaylistChannelSortMode(GROUP_CHANNEL_SORT_STORAGE_KEY)
     );
@@ -344,6 +346,8 @@ export class GroupsViewComponent {
                 visibleGroupKeys.has(currentSelection)
             ) {
                 nextSelection = currentSelection;
+            } else if (this.restoreGroup(visibleGroupKeys)) {
+                nextSelection = this.restoreGroup(visibleGroupKeys);
             } else if (activeGroupKey && visibleGroupKeys.has(activeGroupKey)) {
                 nextSelection = activeGroupKey;
             } else {
@@ -359,7 +363,15 @@ export class GroupsViewComponent {
         // this emits once per selection — `selectGroup()` included, since it
         // writes the same signal.
         effect(() => {
-            this.selectedGroupChange.emit(this.selectedGroupKey());
+            const group = this.selectedGroupKey();
+            this.selectedGroupChange.emit(group);
+            if (group) {
+                this.persistPosition(group, this.restoreChannelIndex(group));
+                queueMicrotask(() => {
+                    const index = this.restoreChannelIndex(group);
+                    if (index > 0) this.channelsViewport()?.scrollToIndex(index);
+                });
+            }
         });
 
         // Reveal lifecycle lives in its own controller: this component
@@ -588,6 +600,44 @@ export class GroupsViewComponent {
 
     selectGroup(groupKey: string): void {
         this.selectedGroupKey.set(groupKey);
+    }
+
+    saveChannelScroll(index: number): void {
+        const group = this.selectedGroupKey();
+        if (group) this.persistPosition(group, index);
+    }
+
+    private positionStorageKey(): string {
+        return `${GROUP_POSITION_STORAGE_KEY}:${this.playlistId() ?? 'default'}`;
+    }
+
+    private readPositions(): Record<string, number> {
+        try {
+            return JSON.parse(localStorage.getItem(this.positionStorageKey()) ?? '{}') as Record<string, number>;
+        } catch {
+            return {};
+        }
+    }
+
+    private restoreGroup(visible: Set<string>): string | null {
+        const positions = this.readPositions();
+        return Object.keys(positions).find((key) => visible.has(key)) ?? null;
+    }
+
+    private restoreChannelIndex(group: string): number {
+        const value = this.readPositions()[group];
+        return Number.isFinite(value) ? Math.max(0, value) : 0;
+    }
+
+    private persistPosition(group: string, index: number): void {
+        try {
+            localStorage.setItem(
+                this.positionStorageKey(),
+                JSON.stringify({ ...this.readPositions(), [group]: index }),
+            );
+        } catch {
+            // Position restoration is best-effort when storage is unavailable.
+        }
     }
 
     closeGroupSearch(): void {

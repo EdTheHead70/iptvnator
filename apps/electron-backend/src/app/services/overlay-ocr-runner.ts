@@ -129,6 +129,8 @@ async function createOcrWorker(onError: (error: unknown) => void) {
     return createWorker('eng', 1, {
         langPath: trainedDataDir(),
         gzip: false,
+        // Self-hosted data is already local; concurrent readers need no shared cwd cache.
+        cacheMethod: 'none',
         errorHandler: onError,
     });
 }

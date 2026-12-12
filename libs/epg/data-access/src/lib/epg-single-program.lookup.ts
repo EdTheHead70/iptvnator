@@ -1,6 +1,6 @@
 import { Observable, from, of } from 'rxjs';
 import { catchError, map, switchMap, timeout } from 'rxjs/operators';
-import { EpgProgram } from '@iptvnator/shared/interfaces';
+import { SYNTHETIC_EPG_SOURCE_URL, EpgProgram } from '@iptvnator/shared/interfaces';
 import { EpgLookupOptions } from './epg-runtime-bridge.service';
 import { normalizeEpgPrograms } from './epg-program-normalization.util';
 import { normalizeLookupSourceUrls } from './epg-lookup-normalization.util';
@@ -28,21 +28,19 @@ export class EpgSingleProgramLookup {
             return of(null);
         }
 
-        const sourceUrls = normalizeLookupSourceUrls(options);
-        if (sourceUrls.length > 0) {
-            return this.scoped(
-                channelId,
-                sourceUrls,
-                this.ctx.globalSourceUrls(sourceUrls)
-            );
-        }
-
-        const globalSourceUrls = this.ctx.globalSourceUrls();
-        if (globalSourceUrls.length > 0) {
-            return this.scoped(channelId, globalSourceUrls, []);
-        }
-
-        return this.unscoped(channelId);
+        const requested = normalizeLookupSourceUrls(options);
+        const syntheticFallback = requested.includes(SYNTHETIC_EPG_SOURCE_URL);
+        const sourceUrls = requested.filter((url) => url !== SYNTHETIC_EPG_SOURCE_URL);
+        const globalSourceUrls = this.ctx.globalSourceUrls(sourceUrls);
+        const primary$ = sourceUrls.length > 0
+            ? this.scoped(channelId, sourceUrls, globalSourceUrls)
+            : globalSourceUrls.length > 0
+              ? this.scoped(channelId, globalSourceUrls, [])
+              : syntheticFallback ? of(null) : this.unscoped(channelId);
+        if (!syntheticFallback) return primary$;
+        return primary$.pipe(switchMap((program) => program
+            ? of(program)
+            : this.scoped(channelId, [SYNTHETIC_EPG_SOURCE_URL], [])));
     }
 
     /**

@@ -382,6 +382,11 @@ const electronApi: ElectronBridgeApi = {
         return () => ipcRenderer.off(PORTAL_DEBUG_EVENT, handler);
     },
     // EPG progress listener
+    onEpgDataChanged: (callback: () => void) => {
+        const handler = () => callback();
+        ipcRenderer.on('EPG_DATA_CHANGED', handler);
+        return () => ipcRenderer.off('EPG_DATA_CHANGED', handler);
+    },
     onEpgProgress: (callback: (data: ElectronBridgeEpgProgress) => void) => {
         ipcRenderer.on('EPG_PROGRESS_UPDATE', (_event, data) => callback(data));
     },
@@ -791,8 +796,10 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('EPG_CLEAR_SOURCE', { sourceUrl }),
     checkEpgFreshness: (urls: string[], maxAgeHours?: number) =>
         ipcRenderer.invoke('EPG_CHECK_FRESHNESS', { urls, maxAgeHours }),
-    searchEpgPrograms: (searchTerm: string, limit?: number, fromMs?: number) =>
-        ipcRenderer.invoke('EPG_DB_SEARCH_PROGRAMS', searchTerm, limit, fromMs),
+    searchEpgPrograms: (searchTerm: string, limit?: number, fromMs?: number, displayOffsetMinutes?: number) =>
+        displayOffsetMinutes
+            ? ipcRenderer.invoke('EPG_DB_SEARCH_PROGRAMS', searchTerm, limit, fromMs, displayOffsetMinutes)
+            : ipcRenderer.invoke('EPG_DB_SEARCH_PROGRAMS', searchTerm, limit, fromMs),
     getEpgMapping: (channelKey: string) =>
         ipcRenderer.invoke('EPG_MAPPING_GET', { channelKey }),
     getEpgMappingsBatch: (channelKeys: string[]) =>

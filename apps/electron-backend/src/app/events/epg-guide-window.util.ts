@@ -1,3 +1,4 @@
+import { normalizeEpgOffsetMinutes } from '@iptvnator/shared/interfaces';
 /** The renderer splits larger channel batches; anything beyond this is dropped. */
 export const EPG_GUIDE_MAX_CHANNELS_PER_REQUEST = 100;
 
@@ -37,9 +38,11 @@ export interface EpgGuideWindowRequest {
     fromMs: number;
     toMs: number;
     sourceUrls?: string[];
+    displayOffsetMinutes?: number;
 }
 
 export interface NormalizedGuideWindow {
+    displayOffsetMinutes?: number;
     channelIds: string[];
     fromIso: string;
     toIso: string;
@@ -113,7 +116,9 @@ export function normalizeGuideWindow(
         request.sourceUrls ?? [],
         MAX_SOURCE_URLS_PER_REQUEST
     );
+    const displayOffsetMinutes = normalizeEpgOffsetMinutes(request.displayOffsetMinutes);
     return {
+        ...(displayOffsetMinutes ? { displayOffsetMinutes } : {}),
         channelIds,
         fromIso: new Date(request.fromMs).toISOString(),
         toIso: new Date(request.toMs).toISOString(),

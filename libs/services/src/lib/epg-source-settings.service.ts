@@ -46,7 +46,7 @@ export function epgSourceUrlsChanged(
     );
 }
 
-/** Synchronizes committed global XMLTV settings, never unsaved form edits. */
+/** Synchronizes committed EPG source settings and guide-data invalidations. */
 @Injectable({ providedIn: 'root' })
 export class EpgSourceSettingsService {
     private readonly injector = inject(Injector);
@@ -59,8 +59,16 @@ export class EpgSourceSettingsService {
     readonly changed$ = new Subject<void>();
 
     constructor() {
+        const destroyRef = inject(DestroyRef);
+        if (typeof window !== 'undefined') {
+            const unsubscribe = window.electron?.onEpgDataChanged?.(() => {
+                this.revision.update((revision) => revision + 1);
+                this.changed$.next();
+            });
+            if (unsubscribe) destroyRef.onDestroy(unsubscribe);
+        }
         this.preferences.changed$
-            .pipe(takeUntilDestroyed(inject(DestroyRef)))
+            .pipe(takeUntilDestroyed(destroyRef))
             .subscribe(() => {
                 this.revision.update((revision) => revision + 1);
                 this.changed$.next();

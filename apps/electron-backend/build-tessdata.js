@@ -8,7 +8,7 @@
  * OCR asset still succeed; the scan feature then reports unavailable
  * traineddata at runtime instead of failing the packaging step.
  */
-const { copyFileSync, existsSync, mkdirSync, readdirSync } = require('fs');
+const { copyFileSync, existsSync, mkdirSync, readdirSync, statSync } = require('fs');
 const { join, resolve } = require('path');
 
 const OUT_DIR = resolve('dist/apps/electron-backend/tessdata');
@@ -19,6 +19,7 @@ const CANDIDATE_ROOTS = [
 
 function findTraineddata() {
     for (const root of CANDIDATE_ROOTS) {
+        if (existsSync(root) && statSync(root).isFile()) return root;
         const direct = join(root, 'eng.traineddata');
         if (existsSync(direct)) return direct;
         if (existsSync(root)) {

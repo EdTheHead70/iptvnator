@@ -9,7 +9,7 @@ import {
     sql,
     type SQL,
 } from 'drizzle-orm';
-import { EpgProgram } from '@iptvnator/shared/interfaces';
+import { epgOffsetMs, SYNTHETIC_EPG_SOURCE_URL, EpgProgram } from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../database/connection';
 import * as schema from '../database/schema';
 import { epgLogger } from '../util/epg-logger';
@@ -75,13 +75,19 @@ export function guideWindowCondition(
     epgIds: string[],
     window: NormalizedGuideWindow
 ): SQL {
-    const overlap = and(
+    const rawOverlap = (bounds: NormalizedGuideWindow) => and(
         inArray(schema.epgPrograms.channelId, epgIds),
-        lt(schema.epgPrograms.start, window.toSlackIso),
-        gt(schema.epgPrograms.stop, window.fromSlackIso),
-        sql`datetime(${schema.epgPrograms.start}) < datetime(${window.toIso})`,
-        sql`datetime(${schema.epgPrograms.stop}) > datetime(${window.fromIso})`
+        lt(schema.epgPrograms.start, bounds.toSlackIso),
+        gt(schema.epgPrograms.stop, bounds.fromSlackIso),
+        sql`datetime(${schema.epgPrograms.start}) < datetime(${bounds.toIso})`,
+        sql`datetime(${schema.epgPrograms.stop}) > datetime(${bounds.fromIso})`
     ) as SQL;
+    const offset = epgOffsetMs(window.displayOffsetMinutes ?? 0);
+    const shifted = offset ? normalizeGuideWindow({ channelIds: window.channelIds, fromMs: Date.parse(window.fromIso) + offset, toMs: Date.parse(window.toIso) + offset }) : null;
+    const overlap = shifted ? or(
+        and(or(isNull(schema.epgPrograms.sourceUrl), sql`${schema.epgPrograms.sourceUrl} <> ${SYNTHETIC_EPG_SOURCE_URL}`), rawOverlap(window)),
+        and(eq(schema.epgPrograms.sourceUrl, SYNTHETIC_EPG_SOURCE_URL), rawOverlap(shifted))
+    ) as SQL : rawOverlap(window);
     if (window.sourceUrls.length === 0) {
         return overlap;
     }
@@ -141,6 +147,7 @@ export class EpgGuideQueryService {
             const rows: EpgProgramRow[] = await db
                 .select({
                     channelId: schema.epgPrograms.channelId,
+                    sourceUrl: schema.epgPrograms.sourceUrl,
                     start: schema.epgPrograms.start,
                     stop: schema.epgPrograms.stop,
                     title: schema.epgPrograms.title,

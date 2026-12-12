@@ -174,7 +174,7 @@ export class SyntheticEpgWriter {
      * large guides never materialize into memory.
      */
     async coveredChannelKeys(
-        channels: readonly { channelKey: string; displayName: string }[],
+        channels: readonly { channelKey: string; displayName: string; epgChannelId?: string }[],
         _nowIso: string,
     ): Promise<Set<string>> {
         if (channels.length === 0) {
@@ -184,7 +184,7 @@ export class SyntheticEpgWriter {
         const CHUNK = 400;
         for (let offset = 0; offset < channels.length; offset += CHUNK) {
             const chunk = channels.slice(offset, offset + CHUNK);
-            const keys = chunk.map((c) => c.channelKey);
+            const keys = [...new Set(chunk.flatMap((c) => [c.channelKey, ...(c.epgChannelId ? [c.epgChannelId] : [])]))];
 
             const guided = await this.db
                 .selectDistinct({ id: schema.epgPrograms.channelId })
@@ -198,7 +198,12 @@ export class SyntheticEpgWriter {
                         inArray(schema.epgPrograms.channelId, keys),
                     ),
                 );
-            guided.forEach((row) => covered.add(row.id));
+            const guidedIds = new Set(guided.map((row) => row.id));
+            for (const candidate of chunk) {
+                if (guidedIds.has(candidate.channelKey) || (candidate.epgChannelId && guidedIds.has(candidate.epgChannelId))) {
+                    covered.add(candidate.channelKey);
+                }
+            }
 
             // Display-name matches: only guide channels that are not the
             // candidate's own synthetic row cover it.

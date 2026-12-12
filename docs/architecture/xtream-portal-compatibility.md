@@ -1521,6 +1521,10 @@ newer archived entries outside UTC; local Stalker archive/import uses the same r
 
 ## On-screen title captures
 
+Capture resolution reads the current catalog's `epg_channel_id` and checks it
+for imported coverage before creating a generated guide mapping. Missing catalog
+identity is not replaced with a guessed guide ID.
+
 Electron live-channel context menus can add or remove a playlist-scoped entry
 from the explicit title-capture list. The scanner resolves current playback
 through the shared collection resolver just before opening each selected stream;

@@ -1,4 +1,4 @@
-import { EpgProgram } from '@iptvnator/shared/interfaces';
+import { SYNTHETIC_EPG_SOURCE_URL, EpgProgram } from '@iptvnator/shared/interfaces';
 
 /**
  * Shared shape for a raw `epg_programs` row as read by both
@@ -7,6 +7,7 @@ import { EpgProgram } from '@iptvnator/shared/interfaces';
  */
 export interface EpgProgramRow {
     channelId: string;
+    sourceUrl?: string | null;
     start: string;
     stop: string;
     title: string;
@@ -20,6 +21,7 @@ export interface EpgProgramRow {
 /** Maps a raw DB row onto the public `EpgProgram` shape. No validation. */
 export function toEpgProgramFromRow(row: EpgProgramRow): EpgProgram {
     return {
+        ...(row.sourceUrl === SYNTHETIC_EPG_SOURCE_URL ? { sourceUrl: SYNTHETIC_EPG_SOURCE_URL } : {}),
         start: row.start,
         stop: row.stop,
         channel: row.channelId,

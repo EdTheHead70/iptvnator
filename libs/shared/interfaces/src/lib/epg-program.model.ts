@@ -6,6 +6,8 @@ export interface EpgProgram {
     stop: string; // ISO string
     channel: string;
     title: string;
+    /** Present for generated programmes whose stored clock is capture time. */
+    sourceUrl?: string;
     desc: string | null;
     category: string | null;
     startTimestamp?: number | null;

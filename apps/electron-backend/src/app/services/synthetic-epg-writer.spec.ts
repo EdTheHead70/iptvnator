@@ -244,6 +244,13 @@ describe('SyntheticEpgWriter against a real SQLite database', () => {
         expect(covered.has('uncovered')).toBe(false);
     });
 
+    it('recognizes Xtream XMLTV coverage through its advertised EPG id even when the display name differs', async () => {
+        const covered = await writer.coveredChannelKeys([
+            { channelKey: 'xtream:example:42', displayName: 'Different Example Name', epgChannelId: 'xmltv-covered' },
+        ], '2026-12-11T12:00:00.000Z');
+        expect(covered.has('xtream:example:42')).toBe(true);
+    });
+
     it('reports display-name guide matches as covered', async () => {
         // The lookup ladder resolves by display name when no mapping or id
         // match exists; a scan must not self-map over that resolution.

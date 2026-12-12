@@ -1,6 +1,6 @@
 import { Observable, forkJoin, from, of } from 'rxjs';
 import { catchError, map, switchMap, timeout } from 'rxjs/operators';
-import { EpgProgram } from '@iptvnator/shared/interfaces';
+import { SYNTHETIC_EPG_SOURCE_URL, EpgProgram } from '@iptvnator/shared/interfaces';
 import { EpgLookupOptions } from './epg-runtime-bridge.service';
 import {
     normalizeLookupChannelIds,
@@ -43,22 +43,26 @@ export class EpgCurrentProgramsLookup {
             return of(new Map());
         }
 
-        const scoped$ = this.getSourceScopedCurrentProgramsForChannels(
-            channelIds,
-            options
-        );
-        if (!scoped$) {
-            // Nothing declares a scope — neither the caller nor Settings — so
-            // the pool of every imported source is the only answer there is.
-            return this.getUnscopedCurrentProgramsForChannels(channelIds);
+        const requestedSources = normalizeLookupSourceUrls(options);
+        const syntheticFallback = requestedSources.includes(SYNTHETIC_EPG_SOURCE_URL);
+        const primaryOptions = syntheticFallback
+            ? { ...options, sourceUrls: requestedSources.filter((url) => url !== SYNTHETIC_EPG_SOURCE_URL) }
+            : options;
+        const scoped$ = this.getSourceScopedCurrentProgramsForChannels(channelIds, primaryOptions);
+        let result$ = scoped$ ?? (syntheticFallback
+            ? of(new Map<string, EpgProgram | null>(channelIds.map((id) => [id, null])))
+            : this.getUnscopedCurrentProgramsForChannels(channelIds));
+        if (options?.anySourceFallback) {
+            result$ = result$.pipe(switchMap((programs) => this.fillFromAnySource(programs)));
         }
-        if (!options?.anySourceFallback) {
-            return scoped$;
-        }
-
-        return scoped$.pipe(
-            switchMap((scopedMap) => this.fillFromAnySource(scopedMap))
-        );
+        if (!syntheticFallback) return result$;
+        return result$.pipe(switchMap((programs) => {
+            const missing = channelIds.filter((id) => !programs.get(id));
+            if (!missing.length) return of(programs);
+            return this.scopedCurrentProgramsForChannels(missing, [SYNTHETIC_EPG_SOURCE_URL], []).pipe(
+                map((generated) => new Map([...programs, ...generated]))
+            );
+        }));
     }
 
     /**

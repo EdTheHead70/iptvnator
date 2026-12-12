@@ -708,6 +708,21 @@ describe('SettingsStore dashboard rail settings', () => {
         );
     });
 
+    it('keeps the display clock consistent when an offset save fails', async () => {
+        storedSettings = { epgOffsetMinutes: 0 };
+        const store = injector.get(SettingsStore);
+        await store.loadSettings();
+        const writing = new Subject<void>();
+        storage.set.mockReturnValueOnce(writing);
+        const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        try {
+            const pending = store.updateSettings({ epgOffsetMinutes: 60 });
+            writing.error(new Error('Synthetic offset save failure'));
+            await expect(pending).rejects.toThrow('Synthetic offset save failure');
+            expect(store.resolvedEpgOffsetMinutes()).toBe(0);
+        } finally { error.mockRestore(); }
+    });
+
     it('defaults ambient player mode to false when the stored field is missing', async () => {
         storedSettings = {};
         const store = injector.get(SettingsStore);

@@ -1,3 +1,4 @@
+import { normalizeEpgOffsetMinutes } from '@iptvnator/shared/interfaces';
 import { Injectable, signal } from '@angular/core';
 import { filter, MonoTypeOperatorFunction, Subject, takeUntil } from 'rxjs';
 
@@ -6,6 +7,16 @@ import { filter, MonoTypeOperatorFunction, Subject, takeUntil } from 'rxjs';
 export class EpgPreferencesService {
     private readonly active = signal(true);
     readonly enabled = this.active.asReadonly();
+    private readonly displayOffset = signal(0);
+    readonly displayOffsetMinutes = this.displayOffset.asReadonly();
+
+    setDisplayOffset(value: unknown): void {
+        const offset = normalizeEpgOffsetMinutes(value);
+        if (offset === this.displayOffset()) return;
+        this.displayOffset.set(offset);
+        this.revision++;
+        this.changed$.next();
+    }
     readonly changed$ = new Subject<void>();
     private revision = 0;
     private applicationRevision = 0;

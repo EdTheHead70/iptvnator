@@ -10,6 +10,10 @@ Related architecture docs:
 
 ## Overview
 
+Captured-title commits emit the shared EPG data-change event. Its source revision
+invalidates memoized mapping checks and refills the bulk cache, so active rows
+pick up newly generated programmes without reopening the portal.
+
 All paths below honor the global `Settings.epgEnabled` opt-out. When off, bulk
 and short guide requests, mappings and previews are skipped and programme UI is
 hidden. Preference changes retire cached/pending answers; channel artwork from

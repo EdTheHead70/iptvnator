@@ -7,14 +7,15 @@ export interface OcrWord {
     readonly y1: number;
 }
 
-const TITLE_WORD_PATTERN = /^[A-Za-z0-9'’.-]+$/u;
+const TITLE_WORD_PATTERN = /^[\p{L}\p{N}'’.,:;!?/&-]+$/u;
 
 /**
  * True when a token looks like part of a title: letters/digits with only
  * title-typical punctuation. Drops OCR debris such as unmatched brackets.
  */
 export function isTitleWord(text: string): boolean {
-    return TITLE_WORD_PATTERN.test(text) && /[A-Za-z0-9]/.test(text);
+    const core = text.replace(/^\((.+)\)$/u, '$1').replace(/^"(.+)"$/u, '$1').replace(/^“(.+)”$/u, '$1');
+    return text === '&' || (TITLE_WORD_PATTERN.test(core) && /[\p{L}\p{N}]/u.test(core));
 }
 
 /**
@@ -32,6 +33,9 @@ export function selectTitleWords(
         return [];
     }
     const tallest = Math.max(...words.map((w) => w.y1 - w.y0));
+    // A malformed but confidently recognized word must not silently disappear.
+    if (words.some((w) => w.y1 - w.y0 >= options.minHeightRatio * tallest &&
+        w.confidence >= options.minConfidence && /[\p{L}]/u.test(w.text) && !isTitleWord(w.text))) return [];
     const candidates = words.filter(
         (w) =>
             w.y1 - w.y0 >= options.minHeightRatio * tallest &&
@@ -48,7 +52,7 @@ export function selectTitleWords(
     ) {
         return [];
     }
-    return candidates.map((w) => w.text);
+    return candidates.some((w) => /[\p{L}\p{N}]/u.test(w.text)) ? candidates.map((w) => w.text) : [];
 }
 
 /** Normalizes raw OCR text into title-like tokens (text-only fallback path). */
