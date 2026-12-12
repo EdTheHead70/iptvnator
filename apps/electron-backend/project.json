@@ -202,6 +202,7 @@
         "serve-electron": {
             "dependsOn": [
                 "electron-backend:build-worker",
+                "electron-backend:build-capture",
                 "electron-backend:build-embedded-mpv"
             ],
             "executor": "nx-electron:execute",
