@@ -3,8 +3,8 @@ import { agreeOnTitle } from './overlay-title-reader';
 describe('agreeOnTitle', () => {
     it('accepts a read repeated on the required number of grabs', () => {
         expect(
-            agreeOnTitle(['HEART OF THE BEAST', 'HEART OF THE BEAST', ''], 2),
-        ).toBe('HEART OF THE BEAST');
+            agreeOnTitle(['EXAMPLE OF THE VALLEY', 'EXAMPLE OF THE VALLEY', ''], 2),
+        ).toBe('EXAMPLE OF THE VALLEY');
     });
 
     it('rejects unstable frames such as credits rolls', () => {
@@ -17,7 +17,7 @@ describe('agreeOnTitle', () => {
     });
 
     it('rejects when fewer grabs agree than required', () => {
-        expect(agreeOnTitle(['CLAYFACE', 'CLAYFACE X', 'OTHER'], 2)).toBeNull();
+        expect(agreeOnTitle(['EXAMPLE TITLE', 'EXAMPLE TITLE X', 'OTHER'], 2)).toBeNull();
     });
 
     it('retries when the repeated candidate is missing words seen in another frame', () => {
