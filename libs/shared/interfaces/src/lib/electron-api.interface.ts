@@ -473,6 +473,9 @@ export interface ElectronBridgeEpgProgress {
     errorCode?: ElectronBridgeSecurityErrorCode;
     errorHost?: string;
     queuePosition?: number;
+    importId?: string;
+    committedPrograms?: number;
+    phase?: 'fetching' | 'parsing' | 'saving' | 'complete';
 }
 
 export interface ElectronBridgeEpgChannelSummary {
