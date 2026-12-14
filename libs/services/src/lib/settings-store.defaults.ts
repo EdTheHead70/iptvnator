@@ -16,6 +16,7 @@ import {
     Theme,
     VideoPlayer,
 } from '@iptvnator/shared/interfaces';
+import { DEFAULT_STREAM_TESTING_SETTINGS, normalizeStreamTestingSettings } from '@iptvnator/shared/interfaces/lib/stream-testing-settings';
 import {
     coerceProvidedDefaultOnSettings,
     resolveDefaultOnSettings,

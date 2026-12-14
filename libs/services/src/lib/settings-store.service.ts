@@ -19,7 +19,6 @@ import { StorageMap } from '@ngx-pwa/local-storage';
 import { firstValueFrom } from 'rxjs';
 import {
     DEFAULT_TMDB_SETTINGS,
-    normalizeStreamTestingSettings,
     ElectronBridgeTrustOptions,
     EpgViewMode,
     Settings,
@@ -31,6 +30,7 @@ import {
     normalizeDashboardRailsSettings,
     normalizeParentalLockRelockMinutes,
 } from '@iptvnator/shared/interfaces';
+import { normalizeStreamTestingSettings } from '@iptvnator/shared/interfaces/lib/stream-testing-settings';
 
 import {
     DEFAULT_SETTINGS,
