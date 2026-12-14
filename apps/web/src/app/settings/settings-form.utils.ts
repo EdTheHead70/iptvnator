@@ -184,6 +184,9 @@ export function createSettingsForm(
                   overlayTitleProfile: formBuilder.group({
                       minConfidence: [50, [Validators.min(0), Validators.max(100)]],
                       retryCount: [2, [Validators.min(0), Validators.max(5)]],
+                      crop: formBuilder.group({
+                          xFrac: [0], yFrac: [0.08], wFrac: [0.175], hFrac: [0.2],
+                      }),
                   }),
               }
             : {}),
@@ -313,6 +316,7 @@ export function createSettingsFromFormValue(
             value.overlayTitleProfile ?? currentSettings.overlayTitleProfile ?? {
                 minConfidence: 50,
                 retryCount: 2,
+                crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
             },
         trustedPrivateNetworkEpgUrls:
             currentSettings.trustedPrivateNetworkEpgUrls ?? [],

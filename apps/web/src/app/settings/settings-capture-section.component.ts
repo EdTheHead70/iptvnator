@@ -37,6 +37,13 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
                         </div>
                         <input type="number" min="0" max="5" formControlName="retryCount" />
                     </div>
+                    <div formGroupName="crop">
+                        <p>Capture region (fractions of the video frame)</p>
+                        <label>X <input type="range" min="0" max="1" step="0.01" formControlName="xFrac" /></label>
+                        <label>Y <input type="range" min="0" max="1" step="0.01" formControlName="yFrac" /></label>
+                        <label>Width <input type="range" min="0.02" max="1" step="0.01" formControlName="wFrac" /></label>
+                        <label>Height <input type="range" min="0.02" max="1" step="0.01" formControlName="hFrac" /></label>
+                    </div>
                     </div>
                     <p>Use a channel’s context menu to start a scan. Results are written as repeated hourly EPG entries.</p>
                 </div>
