@@ -3,7 +3,6 @@ import type { PortalPlaybackPositions } from '@iptvnator/portal/shared/util';
 import type { PlaybackPositionData } from '@iptvnator/shared/interfaces';
 
 export class StalkerSeriesPositionPartialSaveError extends Error {
-    readonly cause: unknown;
     readonly scopedPositionSaved = true as const;
 
     constructor(cause: unknown) {
@@ -11,7 +10,7 @@ export class StalkerSeriesPositionPartialSaveError extends Error {
             'Scoped Stalker series position was saved, but legacy cleanup failed'
         );
         this.name = 'StalkerSeriesPositionPartialSaveError';
-        this.cause = cause;
+        (this as Error & { cause: unknown }).cause = cause;
     }
 }
 
