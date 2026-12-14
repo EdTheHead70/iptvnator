@@ -25,7 +25,6 @@ allowBuilds:
     'tesseract.js': false
     'unrs-resolver': false
 
->>>>>>> cf3507b6b (feat(epg): add selected-channel title capture and hourly guide entries)
 # Runtime imports omitted from these packages' dependency manifests.
 packageExtensions:
     'nx-electron@22.0.0':
