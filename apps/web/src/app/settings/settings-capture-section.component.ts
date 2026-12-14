@@ -24,7 +24,7 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         </div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
-                    <app-settings-capture-region [profile]="form().get('overlayTitleProfile')!" (grab)="grab.emit()" />
+                    <app-settings-capture-region [profile]="form().get('overlayTitleProfile')!" [previewUrl]="previewUrl()" (grab)="grab.emit()" />
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
@@ -56,5 +56,6 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
 })
 export class SettingsCaptureSectionComponent {
     readonly form = input.required<FormGroup>();
+    readonly previewUrl = input<string | null>(null);
     readonly grab = output<void>();
 }

@@ -119,7 +119,7 @@
                         />
                     }
                     @case ('capture') {
-                        <app-settings-capture-section [form]="settingsForm" />
+                        <app-settings-capture-section [form]="settingsForm" [previewUrl]="capture.previewUrl()" (grab)="capture.grab(settingsForm.get('overlayTitleProfile')?.value)" />
                     }
                     @case ('dashboard') {
                         <app-settings-dashboard-section [form]="settingsForm" />

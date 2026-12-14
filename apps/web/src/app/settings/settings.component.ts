@@ -52,6 +52,7 @@ import { SettingsEmbeddedMpvFacade } from './settings-embedded-mpv.facade';
 import { SettingsEpgFacade } from './settings-epg.facade';
 import { SettingsEpgSectionComponent } from './settings-epg-section.component';
 import { SettingsCaptureSectionComponent } from './settings-capture-section.component';
+import { SettingsCaptureFacade } from './settings-capture.facade';
 import {
     SettingsFormFacade,
     SettingsRuntimeUpdateError,
@@ -132,6 +133,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsBackupFacade,
         SettingsEmbeddedMpvFacade,
         SettingsEpgFacade,
+        SettingsCaptureFacade,
         SettingsFormFacade,
         SettingsParentalLockFacade,
         SettingsPlaylistResetFacade,
@@ -148,6 +150,7 @@ export class SettingsComponent
     readonly backup = inject(SettingsBackupFacade);
     readonly embeddedMpv = inject(SettingsEmbeddedMpvFacade);
     readonly epg = inject(SettingsEpgFacade);
+    readonly capture = inject(SettingsCaptureFacade);
     private readonly libraryStore = inject(Store);
     readonly libraryReady = this.libraryStore.selectSignal(
         selectPlaylistsLoadingFlag

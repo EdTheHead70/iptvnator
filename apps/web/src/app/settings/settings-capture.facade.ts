@@ -1,0 +1,26 @@
+import { Injectable, inject, signal } from '@angular/core';
+import { Store } from '@ngrx/store';
+import { selectChannels } from '@iptvnator/m3u-state';
+
+@Injectable()
+export class SettingsCaptureFacade {
+    private readonly store = inject(Store);
+    private readonly channels = this.store.selectSignal(selectChannels);
+    readonly previewUrl = signal<string | null>(null);
+
+    async grab(profile: unknown): Promise<void> {
+        const channel = (this.channels() as Array<{ name?: string; url?: string }>).find((item) => item.url);
+        const capture = window.electron?.captureOverlayTitleFrame;
+        if (!channel?.url || !capture) return;
+        const result = await capture({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile, mode: 'full' });
+        const frame = Array.isArray(result) ? result[0] : null;
+        if (!frame || typeof frame !== 'object') return;
+        const value = frame as { data: Uint8ClampedArray; width: number; height: number };
+        const canvas = document.createElement('canvas'); canvas.width = value.width; canvas.height = value.height;
+        const context = canvas.getContext('2d'); if (!context) return;
+        const rgba = new Uint8ClampedArray(value.width * value.height * 4);
+        for (let index = 0; index < value.width * value.height; index++) { const pixel = value.data[index]; rgba[index * 4] = pixel; rgba[index * 4 + 1] = pixel; rgba[index * 4 + 2] = pixel; rgba[index * 4 + 3] = 255; }
+        context.putImageData(new ImageData(rgba, value.width, value.height), 0, 0);
+        this.previewUrl.set(canvas.toDataURL('image/png'));
+    }
+}
