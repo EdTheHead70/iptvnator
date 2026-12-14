@@ -52,9 +52,15 @@ import {
     stopHostedServerOnQuit,
 } from './app/services/hosted-server.service';
 import { registerOverlayCaptureHandler } from './app/services/overlay-capture-window';
+import { registerOverlayTitleScanIpc } from './app/services/overlay-title-scan-ipc';
+import { createOverlayTitleScanService } from './app/services/overlay-title-scan-runtime';
 
 app.setName('iptvnator');
 registerOverlayCaptureHandler();
+let overlayTitleScanServicePromise: ReturnType<typeof createOverlayTitleScanService> | undefined;
+registerOverlayTitleScanIpc(() =>
+    (overlayTitleScanServicePromise ??= createOverlayTitleScanService())
+);
 
 traceStartupPhase('compile-cache', () => readCompileCacheOutcome());
 // Before anything can open the shared database connection.

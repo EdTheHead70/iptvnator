@@ -11,11 +11,12 @@ export const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
 export interface OverlayTitleScanRequest {
     channels: readonly OverlayTitleScanChannel[];
     operationId?: string;
+    profile?: unknown;
 }
 
 /** Registers the cancellable scan lifecycle without coupling it to storage. */
 export function registerOverlayTitleScanIpc(
-    service: OverlayTitleScanService,
+    service: OverlayTitleScanService | Promise<OverlayTitleScanService> | (() => Promise<OverlayTitleScanService>),
     readTestTitle?: (request: unknown, signal: AbortSignal) => Promise<unknown>,
 ): void {
     const operations = new Map<string, AbortController>();
@@ -34,7 +35,8 @@ export function registerOverlayTitleScanIpc(
         };
         send('started', { total: request.channels.length });
         try {
-            const detected = await service.scan(request.channels, controller.signal);
+            const resolved = typeof service === 'function' ? await service() : await service;
+            const detected = await resolved.scan(request.channels, controller.signal);
             send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
             return { operationId, detected, cancelled: controller.signal.aborted };
         } catch (error) {
