@@ -29,4 +29,15 @@ describe('ElectronServerConnectionService', () => {
         await service.connect(jest.fn().mockRejectedValue(new Error('offline')));
         expect(service.state()).toBe('offline');
     });
+
+    it('sends an in-memory access token without persisting it', async () => {
+        const service = new ElectronServerConnectionService();
+        service.configure({ enabled: true, baseUrl: 'https://server.test' });
+        service.setAccessToken('secret');
+        const fetchFn = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => instance });
+        await service.connect(fetchFn);
+        expect(fetchFn.mock.calls[0][1].headers).toEqual({ Authorization: 'Bearer secret' });
+        service.disconnect();
+        expect(service.state()).toBe('disconnected');
+    });
 });

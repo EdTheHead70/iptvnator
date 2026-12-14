@@ -18,6 +18,7 @@ export class ElectronServerConnectionService {
     private readonly stateSignal = signal<ElectronServerConnectionState>('disconnected');
     private readonly instanceSignal = signal<ServerInstanceInfo | null>(null);
     private settings: ServerConnectionSettings = { enabled: false, baseUrl: '' };
+    private accessTokenValue: string | null = null;
 
     readonly state = this.stateSignal.asReadonly();
     readonly instance = this.instanceSignal.asReadonly();
@@ -27,12 +28,20 @@ export class ElectronServerConnectionService {
         if (!this.settings.enabled) this.disconnect();
     }
 
+    /** Token is kept in memory until an OS-keychain bridge is available. */
+    setAccessToken(token: string | null): void {
+        this.accessTokenValue = token?.trim() || null;
+    }
+
     async connect(fetchFn: typeof fetch = fetch): Promise<ServerInstanceInfo | null> {
         if (!this.settings.enabled) return null;
         this.stateSignal.set('checking');
         try {
             const response = await fetchFn(`${this.settings.baseUrl}/v1/instance`, {
                 cache: 'no-store',
+                headers: this.accessTokenValue
+                    ? { Authorization: `Bearer ${this.accessTokenValue}` }
+                    : undefined,
                 signal: AbortSignal.timeout(10_000),
             });
             if (response.status === 401) {
@@ -54,6 +63,7 @@ export class ElectronServerConnectionService {
     }
 
     disconnect(): void {
+        this.accessTokenValue = null;
         this.instanceSignal.set(null);
         this.stateSignal.set('disconnected');
     }
