@@ -116,6 +116,16 @@ export class EpgRuntimeBridgeService {
         return this.runtime.supportsEpgMapping;
     }
 
+    cancelFetch(sourceUrl: string): Promise<EpgFetchResult | null> {
+        if (!this.runtime.supportsEpgCancel || !sourceUrl.trim()) {
+            return Promise.resolve(null);
+        }
+        const cancel = (this.bridge as typeof this.bridge & {
+            cancelEpgFetch?: (url: string) => Promise<EpgFetchResult | null>;
+        })?.cancelEpgFetch;
+        return cancel?.(sourceUrl.trim()) ?? Promise.resolve(null);
+    }
+
     fetchEpg(
         urls: string[],
         options?: ElectronBridgeTrustOptions
