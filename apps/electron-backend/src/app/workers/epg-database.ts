@@ -1,6 +1,7 @@
 import type BetterSqlite3 from 'better-sqlite3';
 import { getIptvnatorDatabasePath } from '@iptvnator/shared/database/path-utils';
 import type { ParsedChannel, ParsedProgram } from './epg-streaming-parser';
+import type { EpgProgram } from '@iptvnator/shared/interfaces';
 import { restoreSurvivingChannelMetadata } from './epg-source-metadata';
 import { EpgImportStaging } from './epg-import-staging';
 
@@ -204,6 +205,22 @@ export class EpgDatabase {
             (programmes) => {
                 this.insertPrograms(programmes, sourceUrl, true);
             }
+        );
+    }
+
+    insertSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): number {
+        const channels = this.db.prepare('SELECT id FROM epg_channels').all() as Array<{ id: string }>;
+        const known = new Set(channels.map((channel) => channel.id));
+        return this.insertPrograms(
+            programs.filter((program) => known.has(program.channel)).map((program) => ({
+                channel: program.channel,
+                start: program.start,
+                stop: program.stop,
+                title: [{ value: program.title }],
+                desc: program.desc ? [{ value: program.desc }] : [],
+            } as ParsedProgram)),
+            sourceUrl,
+            true,
         );
     }
 

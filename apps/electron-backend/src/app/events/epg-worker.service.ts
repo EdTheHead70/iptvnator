@@ -20,6 +20,7 @@ import {
     ElectronBridgeSecurityErrorCode,
     ElectronBridgeTrustOptions,
 } from '@iptvnator/shared/interfaces';
+import type { EpgProgram } from '@iptvnator/shared/interfaces';
 
 export type EpgProgressStatus =
     'queued' | 'loading' | 'complete' | 'error' | 'cancelled';
@@ -80,6 +81,13 @@ export class EpgWorkerService {
 
     markFetchedUrl(url: string): void {
         if (!this.globalClear) this.fetchedUrls.add(url);
+    }
+
+    async writeSyntheticPrograms(
+        sourceUrl: string,
+        programs: readonly EpgProgram[]
+    ): Promise<void> {
+        await this.runtime.writeSyntheticPrograms(sourceUrl, programs);
     }
 
     deleteFetchedUrl(url: string): void {

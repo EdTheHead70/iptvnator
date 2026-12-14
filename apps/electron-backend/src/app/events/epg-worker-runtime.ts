@@ -4,6 +4,7 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { Worker } from 'worker_threads';
 import { resolveWorkerRuntimeBootstrap } from '../workers/worker-runtime-paths';
+import type { EpgProgram } from '@iptvnator/shared/interfaces';
 
 interface ClearWorkerMessage {
     type: 'CLEAR_EPG' | 'CLEAR_EPG_SOURCE';
@@ -183,6 +184,27 @@ export class EpgWorkerRuntime {
             workerData: {
                 nativeModuleSearchPaths: bootstrap.nativeModuleSearchPaths,
             },
+        });
+    }
+
+    writeSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): Promise<void> {
+        return new Promise((resolve, reject) => {
+            const worker = this.createEpgWorker();
+            const finish = (error?: Error) => {
+                worker.removeAllListeners();
+                void this.terminateWorker(worker, 'synthetic EPG write').finally(() =>
+                    error ? reject(error) : resolve()
+                );
+            };
+            worker.on('message', (message: { type?: string; error?: string }) => {
+                if (message.type === 'READY') {
+                    worker.postMessage({ type: 'WRITE_SYNTHETIC', sourceUrl, programs });
+                } else if (message.type === 'EPG_COMPLETE') finish();
+                else if (message.type === 'EPG_ERROR') finish(new Error(message.error ?? 'Synthetic EPG write failed'));
+            });
+            worker.on('error', (error) =>
+                finish(error instanceof Error ? error : new Error(String(error)))
+            );
         });
     }
 }

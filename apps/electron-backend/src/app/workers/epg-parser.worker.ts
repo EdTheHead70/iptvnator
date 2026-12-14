@@ -1,5 +1,6 @@
 import { epgLogger } from '../util/epg-logger';
 import type BetterSqlite3 from 'better-sqlite3';
+import type { EpgProgram } from '@iptvnator/shared/interfaces';
 import {
     ELECTRON_BRIDGE_SECURITY_ERROR_CODES,
     ElectronBridgeSecurityErrorCode,
@@ -58,10 +59,11 @@ const Database = loadBetterSqlite3();
  */
 
 interface WorkerMessage {
-    type: 'FETCH_EPG' | 'FORCE_FETCH' | 'CLEAR_EPG' | 'CLEAR_EPG_SOURCE';
+    type: 'FETCH_EPG' | 'FORCE_FETCH' | 'CLEAR_EPG' | 'CLEAR_EPG_SOURCE' | 'WRITE_SYNTHETIC';
     url?: string;
     sourceUrl?: string;
     options?: ElectronBridgeTrustOptions;
+    programs?: EpgProgram[];
 }
 
 interface WorkerResponse {
@@ -176,6 +178,16 @@ async function fetchAndParseEpgStreaming(
     parentPort?.postMessage(response);
 }
 
+function writeSyntheticPrograms(sourceUrl: string, programs: EpgProgram[]): void {
+    const database = new EpgDatabase(Database);
+    try {
+        const count = database.insertSyntheticPrograms(sourceUrl, programs);
+        parentPort?.postMessage({ type: 'EPG_COMPLETE', url: sourceUrl, stats: { totalChannels: 0, totalPrograms: count } });
+    } finally {
+        database.close();
+    }
+}
+
 function toEpgFetchError(
     error: unknown,
     url: string
@@ -276,6 +288,8 @@ if (parentPort) {
                 clearAllEpgData();
             } else if (message.type === 'CLEAR_EPG_SOURCE') {
                 clearEpgDataForSource(message.sourceUrl ?? '');
+            } else if (message.type === 'WRITE_SYNTHETIC') {
+                writeSyntheticPrograms(message.sourceUrl ?? 'synthetic://on-screen-titles', message.programs ?? []);
             }
         } catch (error) {
             epgLogger.error(loggerLabel, 'Worker error:', error);
