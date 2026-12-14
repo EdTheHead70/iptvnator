@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { SettingsCaptureRegionComponent } from './settings-capture-region.component';
 
 @Component({
     selector: 'app-settings-capture-section',
-    imports: [MatSlideToggleModule, ReactiveFormsModule],
+    imports: [MatSlideToggleModule, ReactiveFormsModule, SettingsCaptureRegionComponent],
     template: `
         <section class="settings-group" id="capture" [formGroup]="form()">
             <header class="settings-group__header">
@@ -23,6 +24,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
                         </div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
+                    <app-settings-capture-region [profile]="form().get('overlayTitleProfile')!" (grab)="grab.emit()" />
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
@@ -54,4 +56,5 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 })
 export class SettingsCaptureSectionComponent {
     readonly form = input.required<FormGroup>();
+    readonly grab = output<void>();
 }
