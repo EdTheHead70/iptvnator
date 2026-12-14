@@ -234,7 +234,7 @@ describe('EpgRuntimeBridgeService', () => {
             ['https://example.com/epg.xml'],
             12
         );
-        expect(searchEpgPrograms).toHaveBeenCalledWith('news', 20);
+        expect(searchEpgPrograms).toHaveBeenCalledWith('news', 20, undefined);
     });
 
     it('forwards guide reads when the runtime supports them', async () => {
