@@ -6,8 +6,8 @@ test.describe('Phase 4 Electron server mode', () => {
         try {
             await openSettings(app.mainWindow);
             await openSettingsSection(app.mainWindow, 'server');
-            await expect(app.mainWindow.getByText('IPTVnator server address*')).toBeVisible();
-            await expect(app.mainWindow.getByText('Access token (optional)')).toBeVisible();
+            await expect(app.mainWindow.getByRole('heading', { name: 'Server' })).toBeVisible();
+            await expect(app.mainWindow.locator('[data-setting-id="source-server"]')).toBeVisible();
         } finally {
             await closeElectronApp(app);
         }
