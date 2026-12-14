@@ -1,6 +1,6 @@
 ---
 type: feature
-scope: electron
+area: electron
 ---
 
 Add optional Electron server mode with verified connections, secure token
