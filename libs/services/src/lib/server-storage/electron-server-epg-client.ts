@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import type { ElectronServerConnectionService } from './electron-server-connection.service';
+import { ElectronServerConnectionService } from './electron-server-connection.service';
 
 /** Thin server EPG transport; response shapes remain owned by the EPG contract. */
 @Injectable({ providedIn: 'root' })
