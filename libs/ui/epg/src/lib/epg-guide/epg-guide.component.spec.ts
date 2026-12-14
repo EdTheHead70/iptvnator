@@ -758,7 +758,7 @@ describe('EpgGuideComponent', () => {
         const viewport = component.viewport();
         expect(viewport).toBeTruthy();
         const scrollToIndex = jest.fn();
-        viewport.scrollToIndex = scrollToIndex;
+        viewport!.scrollToIndex = scrollToIndex;
         // jsdom reports a zero-height lane, so any row counts as hidden.
 
         component.focusCell(2, 0);

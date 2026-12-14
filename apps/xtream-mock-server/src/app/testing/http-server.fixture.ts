@@ -120,7 +120,8 @@ function drain(
     response: ServerResponse | NodeJS.ReadableStream,
     done: () => void
 ) {
-    response.on('data', () => undefined);
-    response.once('end', done);
-    response.once('error', done);
+    const events = response as NodeJS.ReadableStream;
+    events.on('data', () => undefined);
+    events.once('end', done);
+    events.once('error', done);
 }

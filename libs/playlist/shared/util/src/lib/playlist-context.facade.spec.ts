@@ -266,7 +266,7 @@ describe('PlaylistContextFacade', () => {
                     inWorkspace: true,
                     provider: 'playlists',
                     playlistId: m3uA._id,
-                    section,
+                    section: section as 'live' | 'series' | 'vod',
                 })
             ).toEqual(['workspace', 'playlists', m3uB._id, section]);
         }

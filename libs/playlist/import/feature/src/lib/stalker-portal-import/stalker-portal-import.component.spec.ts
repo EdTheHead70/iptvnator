@@ -818,7 +818,7 @@ describe('StalkerPortalImportComponent identity handling', () => {
                     // One derivation is two digests, so the first invocation
                     // is calls 0 and 1.
                     const delayed = call++ < 2;
-                    const result = await realDigest(algorithm, data);
+                    const result = await realDigest(algorithm, data as NodeJS.BufferSource);
                     if (delayed) {
                         await new Promise((resolve) => setTimeout(resolve, 20));
                     }
@@ -863,7 +863,7 @@ describe('StalkerPortalImportComponent identity handling', () => {
                     data: BufferSource
                 ) => {
                     await gate;
-                    return realDigest(algorithm, data);
+                    return realDigest(algorithm, data as NodeJS.BufferSource);
                 }) as typeof globalThis.crypto.subtle.digest);
 
             return { release, restore: () => spy.mockRestore() };
