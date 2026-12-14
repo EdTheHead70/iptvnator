@@ -118,6 +118,9 @@
                             (selectEpgViewMode)="form.selectEpgViewMode($event)"
                         />
                     }
+                    @case ('capture') {
+                        <app-settings-capture-section [form]="settingsForm" />
+                    }
                     @case ('dashboard') {
                         <app-settings-dashboard-section [form]="settingsForm" />
                     }

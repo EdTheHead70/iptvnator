@@ -51,6 +51,7 @@ import { SettingsDashboardSectionComponent } from './settings-dashboard-section.
 import { SettingsEmbeddedMpvFacade } from './settings-embedded-mpv.facade';
 import { SettingsEpgFacade } from './settings-epg.facade';
 import { SettingsEpgSectionComponent } from './settings-epg-section.component';
+import { SettingsCaptureSectionComponent } from './settings-capture-section.component';
 import {
     SettingsFormFacade,
     SettingsRuntimeUpdateError,
@@ -115,6 +116,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
         SettingsBackupSectionComponent,
         SettingsDashboardSectionComponent,
         SettingsEpgSectionComponent,
+        SettingsCaptureSectionComponent,
         SettingsGeneralSectionComponent,
         SettingsAppearanceSectionComponent,
         SettingsParentalLockSectionComponent,

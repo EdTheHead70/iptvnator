@@ -47,6 +47,13 @@ export const SETTINGS_SECTION_DEFINITIONS: readonly SettingsSectionDefinition[] 
             group: 'app',
         },
         {
+            id: 'capture',
+            navLabelKey: 'On-screen title capture',
+            icon: 'text_fields',
+            requires: ['epg-display'],
+            group: 'app',
+        },
+        {
             id: 'dashboard',
             navLabelKey: 'SETTINGS.NAV_DASHBOARD',
             icon: 'dashboard',
