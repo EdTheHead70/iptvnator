@@ -146,4 +146,5 @@ export * from './lib/overlay-title-scan.model';
 export * from './lib/title-capture-target';
 export * from './lib/stalker-category-visibility';
 export * from './lib/stalker-live-genre.util';
+export * from './lib/stalker-portal-page.util';
 export * from './lib/stream-testing-settings';
