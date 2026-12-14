@@ -43,4 +43,3 @@ export * from './lib/server-access-token';
 export * from './lib/server-slow-start';
 export * from './lib/settings-profiles-state.token';
 export * from './lib/profile-switcher.token';
-export { StreamTestResultStoreService } from './lib/stream-test-results/stream-test-result-store.service';
