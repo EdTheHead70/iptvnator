@@ -1133,6 +1133,12 @@ export interface ElectronBridgeApi {
     dbGetAppPlaylistFavoriteChannels: (
         playlistId: string
     ) => Promise<M3uFavoriteChannel[]>;
+    dbMutateM3uFavorites?: (...args: unknown[]) => Promise<ElectronBridgeResult>;
+    dbTouchM3uHistory?: (...args: unknown[]) => Promise<ElectronBridgeResult>;
+    dbGetM3uDocumentMeta?: (...args: unknown[]) => Promise<unknown>;
+    dbSaveM3uDocumentMeta?: (...args: unknown[]) => Promise<ElectronBridgeResult>;
+    dbDeferXtreamLiveHistory?: (...args: unknown[]) => Promise<ElectronBridgeResult>;
+    cancelEpgFetch?: (sourceUrl: string) => Promise<ElectronBridgeResult>;
     dbUpdatePlaylist: (
         playlistId: string,
         updates: Partial<Playlist> | ElectronBridgePlaylistInput
