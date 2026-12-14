@@ -134,6 +134,8 @@ export function normalizeDashboardRailsSettings(
  * Describes all available settings options of the application
  */
 export interface Settings {
+    /** Optional Phase 4 server storage connection; local mode remains default. */
+    serverConnection?: import('./server-connection').ServerConnectionSettings;
     player: VideoPlayer;
     /**
      * Use IPTVnator's shared controls in HTML5, Video.js, and ArtPlayer.

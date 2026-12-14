@@ -15,6 +15,8 @@ import {
     StreamFormat,
     Theme,
     VideoPlayer,
+    DEFAULT_SERVER_CONNECTION,
+    normalizeServerConnection,
 } from '@iptvnator/shared/interfaces';
 import {
     coerceProvidedDefaultOnSettings,
@@ -23,6 +25,7 @@ import {
 
 /** Defaults and boot-time helpers of `SettingsStore`, split out for size. */
 export const DEFAULT_SETTINGS = {
+    serverConnection: { ...DEFAULT_SERVER_CONNECTION },
     player: VideoPlayer.VideoJs,
     webPlayerSharedControls: true,
     playerAmbientMode: false,
@@ -117,6 +120,9 @@ export function normalizeSettingsPatch(
 ): Partial<Settings> {
     return {
         ...settings,
+        ...(settings.serverConnection !== undefined
+            ? { serverConnection: normalizeServerConnection(settings.serverConnection) }
+            : {}),
         ...('theme' in settings
             ? { theme: normalizeTheme(settings.theme) }
             : {}),
