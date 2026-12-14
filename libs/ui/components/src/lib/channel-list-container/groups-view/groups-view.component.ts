@@ -52,7 +52,7 @@ import {
     resolveChannelLogo,
     resolvePlaylistLogo,
 } from '../channel-logo-fallback.util';
-import { isSameChannelEntry } from '../../../../../playlist/m3u/feature-player/src/lib/epg-guide/channel-entry-identity.util';
+import { isSameChannelEntry } from '@iptvnator/shared/m3u-utils';
 import { EpgMappingDialogComponent } from '../epg-mapping-dialog/epg-mapping-dialog.component';
 import { ChannelDetailsDialogComponent } from '../channel-details-dialog/channel-details-dialog.component';
 import { ChannelListItemComponent } from '../channel-list-item/channel-list-item.component';

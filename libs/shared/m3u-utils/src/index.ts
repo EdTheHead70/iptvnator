@@ -4,6 +4,7 @@ export * from './lib/m3u-vod-detection.util';
 export * from './lib/playback-media-extension.util';
 export * from './lib/playlist.utils';
 export * from './lib/m3u-content-type.util';
+export * from './lib/is-same-channel-entry.util';
 export * from './lib/playlist-refresh-source.util';
 export * from './lib/catchup.utils';
 export * from './lib/strip-country-prefix.util';
