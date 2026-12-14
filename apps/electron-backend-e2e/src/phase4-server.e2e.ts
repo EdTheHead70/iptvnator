@@ -6,8 +6,8 @@ test.describe('Phase 4 Electron server mode', () => {
         try {
             await openSettings(app.mainWindow);
             await openSettingsSection(app.mainWindow, 'server');
-            await expect(app.mainWindow.getByText('Electron server storage')).toBeVisible();
-            await expect(app.mainWindow.getByText('Move local playlists to server')).toBeVisible();
+            await expect(app.mainWindow.getByText('IPTVnator server address*')).toBeVisible();
+            await expect(app.mainWindow.getByText('Access token (optional)')).toBeVisible();
         } finally {
             await closeElectronApp(app);
         }
