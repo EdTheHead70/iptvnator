@@ -4,6 +4,8 @@ import type {
     ServerInstanceInfo,
 } from '@iptvnator/shared/interfaces';
 import { normalizeServerConnection } from '@iptvnator/shared/interfaces';
+import { ServerApiClient } from './server-api-client';
+import { ServerPlaylistDocumentStore } from './server-playlist-document-store';
 
 export type ElectronServerConnectionState =
     | 'disconnected'
@@ -19,6 +21,7 @@ export class ElectronServerConnectionService {
     private readonly instanceSignal = signal<ServerInstanceInfo | null>(null);
     private settings: ServerConnectionSettings = { enabled: false, baseUrl: '' };
     private accessTokenValue: string | null = null;
+    private apiClient: ServerApiClient | null = null;
 
     readonly state = this.stateSignal.asReadonly();
     readonly instance = this.instanceSignal.asReadonly();
@@ -31,6 +34,7 @@ export class ElectronServerConnectionService {
     /** Token is kept in memory until an OS-keychain bridge is available. */
     setAccessToken(token: string | null): void {
         this.accessTokenValue = token?.trim() || null;
+        this.apiClient = null;
     }
 
     async connect(fetchFn: typeof fetch = fetch): Promise<ServerInstanceInfo | null> {
@@ -55,11 +59,29 @@ export class ElectronServerConnectionService {
             }
             this.instanceSignal.set(instance);
             this.stateSignal.set('connected');
+            this.apiClient = this.createApiClient();
             return instance;
         } catch {
             this.stateSignal.set('offline');
             return null;
         }
+    }
+
+    /** Server-backed playlist store once the instance has been verified. */
+    documentStore(): ServerPlaylistDocumentStore | null {
+        return this.apiClient ? new ServerPlaylistDocumentStore(this.apiClient) : null;
+    }
+
+    private createApiClient(): ServerApiClient {
+        return new ServerApiClient({
+            baseUrl: this.settings.baseUrl,
+            status: {
+                reportSuccess: () => undefined,
+                reportOffline: () => this.stateSignal.set('offline'),
+                reportAccessDenied: () => this.stateSignal.set('unauthorized'),
+            },
+            accessToken: () => this.accessTokenValue,
+        });
     }
 
     async request<T>(path: string, init: RequestInit = {}, fetchFn: typeof fetch = fetch): Promise<T> {
@@ -82,6 +104,7 @@ export class ElectronServerConnectionService {
 
     disconnect(): void {
         this.accessTokenValue = null;
+        this.apiClient = null;
         this.instanceSignal.set(null);
         this.stateSignal.set('disconnected');
     }

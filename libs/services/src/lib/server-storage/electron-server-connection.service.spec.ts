@@ -19,6 +19,7 @@ describe('ElectronServerConnectionService', () => {
         });
         await expect(service.connect(fetchFn)).resolves.toEqual(instance);
         expect(service.state()).toBe('connected');
+        expect(service.documentStore()).not.toBeNull();
     });
 
     it('reports unauthorized and offline states', async () => {
