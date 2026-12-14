@@ -9,6 +9,7 @@ import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
 const CHANNEL_TIMEOUT_MS = 90_000;
 const CAPTURE_REQUEST_CHANNEL = 'OVERLAY_CAPTURE_REQUEST';
 const CAPTURE_RESPONSE_CHANNEL = 'OVERLAY_CAPTURE_FRAMES';
+export const OVERLAY_TITLE_CAPTURE_FRAME = 'OVERLAY_TITLE_CAPTURE_FRAME';
 
 export interface CapturedFrame {
     readonly data: Uint8ClampedArray;
@@ -90,5 +91,21 @@ export async function openCaptureWindow(): Promise<BrowserWindow> {
     });
     await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'));
     return win;
+}
+
+let captureWindow: BrowserWindow | null = null;
+
+export function registerOverlayCaptureHandler(): void {
+    ipcMain.handle(OVERLAY_TITLE_CAPTURE_FRAME, async (_event, request) => {
+        if (!captureWindow || captureWindow.isDestroyed()) {
+            captureWindow = await openCaptureWindow();
+        }
+        return requestFrames(
+            captureWindow.webContents,
+            request.channel,
+            request.profile,
+            request.mode ?? 'band'
+        );
+    });
 }
 

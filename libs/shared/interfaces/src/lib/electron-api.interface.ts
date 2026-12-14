@@ -1,5 +1,6 @@
 import type { HostedServerCommand, HostedServerStatus } from './hosted-server.interface';
 import type { StreamProbeRequestOptions } from './stream-testing-settings';
+import type { OverlayTitleScanChannel } from './overlay-title-scan.model';
 export type ElectronBridgeAppMenuAction = 'settings' | 'check-for-updates';
 import type { AppUpdateChannel } from './app-update-channel.util';
 import type { SourceProbeContext, SourceHealthResult } from './source-health';
@@ -752,6 +753,11 @@ export interface ElectronRecordingItem {
 }
 
 export interface ElectronBridgeApi {
+    captureOverlayTitleFrame?: (request: {
+        channel: OverlayTitleScanChannel;
+        profile: unknown;
+        mode?: 'band' | 'full';
+    }) => Promise<unknown>;
     onAppMenuAction: (
         callback: (action: ElectronBridgeAppMenuAction) => void
     ) => () => void;

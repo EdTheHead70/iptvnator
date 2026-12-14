@@ -51,8 +51,10 @@ import {
     restoreHostedServer,
     stopHostedServerOnQuit,
 } from './app/services/hosted-server.service';
+import { registerOverlayCaptureHandler } from './app/services/overlay-capture-window';
 
 app.setName('iptvnator');
+registerOverlayCaptureHandler();
 
 traceStartupPhase('compile-cache', () => readCompileCacheOutcome());
 // Before anything can open the shared database connection.

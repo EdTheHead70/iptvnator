@@ -308,6 +308,8 @@ const frameZoomPorts = {
 };
 
 const electronApi: ElectronBridgeApi = {
+    captureOverlayTitleFrame: (request) =>
+        ipcRenderer.invoke('OVERLAY_TITLE_CAPTURE_FRAME', request),
     onAppMenuAction: createAppMenuListener(ipcRenderer),
     sourceSyncConnection: () => {
         const result = ipcRenderer.sendSync(SOURCE_SYNC_CONNECTION);
