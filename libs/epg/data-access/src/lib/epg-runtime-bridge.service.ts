@@ -122,6 +122,9 @@ export class EpgRuntimeBridgeService {
 
     cancelFetch(sourceUrl: string): Promise<EpgFetchResult | null> {
         if (!this.runtime.supportsEpgCancel || !sourceUrl.trim()) {
+            if (this.serverConnection.state() === 'connected' && sourceUrl.trim()) {
+                return this.serverEpg.cancel<EpgFetchResult>(sourceUrl.trim());
+            }
             return Promise.resolve(null);
         }
         const cancel = (this.bridge as typeof this.bridge & {
@@ -251,6 +254,9 @@ export class EpgRuntimeBridgeService {
     getEpgMapping(
         channelKey: string
     ): Promise<ElectronBridgeEpgMapping | null> {
+        if (!this.runtime.supportsEpgMapping && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.mapping<ElectronBridgeEpgMapping | null>(channelKey);
+        }
         if (!this.supportsEpgMapping) return Promise.resolve(null);
         return this.withQueries((queries) => queries.getEpgMapping(channelKey));
     }
@@ -258,6 +264,9 @@ export class EpgRuntimeBridgeService {
     getEpgMappingsBatch(
         channelKeys: string[]
     ): Promise<Record<string, string> | null> {
+        if (!this.runtime.supportsEpgMapping && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.mappings<Record<string, string> | null>(channelKeys);
+        }
         if (!this.supportsEpgMapping || channelKeys.length === 0) return Promise.resolve(null);
         return this.withQueries((queries) => queries.getEpgMappingsBatch(channelKeys));
     }
@@ -267,11 +276,17 @@ export class EpgRuntimeBridgeService {
         epgChannelId: string,
         playlistId?: string
     ): Promise<ElectronBridgeResult | null> {
+        if (!this.runtime.supportsEpgMapping && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.saveMapping<ElectronBridgeResult>(channelKey, { epgChannelId, playlistId });
+        }
         if (!this.supportsEpgMapping) return Promise.resolve(null);
         return this.withQueries((queries) => queries.setEpgMapping(channelKey, epgChannelId, playlistId));
     }
 
     deleteEpgMapping(channelKey: string): Promise<ElectronBridgeResult | null> {
+        if (!this.runtime.supportsEpgMapping && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.deleteMapping<ElectronBridgeResult>(channelKey);
+        }
         if (!this.supportsEpgMapping) return Promise.resolve(null);
         return this.withQueries((queries) => queries.deleteEpgMapping(channelKey));
     }

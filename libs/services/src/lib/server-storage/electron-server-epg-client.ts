@@ -33,4 +33,33 @@ export class ElectronServerEpgClient {
             body: JSON.stringify({ sourceUrl }),
         });
     }
+
+    mapping<T = unknown>(channelKey: string): Promise<T> {
+        return this.connection.request<T>(`/epg/mappings/${encodeURIComponent(channelKey)}`);
+    }
+
+    mappings<T = unknown>(channelKeys: string[]): Promise<T> {
+        return this.connection.request<T>('/epg/mappings/batch', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ channelKeys }),
+        });
+    }
+
+    saveMapping<T = unknown>(channelKey: string, value: unknown): Promise<T> {
+        return this.connection.request<T>(`/epg/mappings/${encodeURIComponent(channelKey)}`, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(value),
+        });
+    }
+
+    deleteMapping<T = unknown>(channelKey: string): Promise<T> {
+        return this.connection.request<T>(`/epg/mappings/${encodeURIComponent(channelKey)}`, { method: 'DELETE' });
+    }
+
+    cancel<T = unknown>(sourceUrl: string): Promise<T> {
+        return this.connection.request<T>('/epg/cancel', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sourceUrl }),
+        });
+    }
 }
