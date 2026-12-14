@@ -10,8 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatListModule } from '@angular/material/list';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StreamTestResultStoreService } from '@iptvnator/services';
-import { DialogFooterDirective } from '../../../../../dialog/src/lib/dialog-shell/dialog-shell.directives';
-import { DialogShellComponent } from '../../../../../dialog/src/lib/dialog-shell/dialog-shell.component';
+import { DialogFooterDirective, DialogShellComponent } from '@iptvnator/ui/dialog';
 
 export interface HiddenChannelsDialogEntry {
     readonly url: string;
