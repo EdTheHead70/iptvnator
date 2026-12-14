@@ -39,6 +39,7 @@ export * from './lib/source-activity.service';
 export * from './lib/translation-tick';
 export * from './lib/user-data-storage';
 export * from './lib/server-storage-status.service';
+export * from './lib/stream-test-results/stream-test-result-store.service';
 export * from './lib/server-storage/electron-server-connection.service';
 export * from './lib/server-storage/electron-server-migration.service';
 export * from './lib/server-storage/electron-server-epg-client';
