@@ -62,6 +62,24 @@ export class ElectronServerConnectionService {
         }
     }
 
+    async request<T>(path: string, init: RequestInit = {}, fetchFn: typeof fetch = fetch): Promise<T> {
+        if (this.stateSignal() !== 'connected') throw new Error('Server is not connected.');
+        const response = await fetchFn(`${this.settings.baseUrl}/v1${path}`, {
+            ...init,
+            cache: 'no-store',
+            headers: {
+                ...(this.accessTokenValue ? { Authorization: `Bearer ${this.accessTokenValue}` } : {}),
+                ...(init.headers ?? {}),
+            },
+        });
+        if (response.status === 401) {
+            this.stateSignal.set('unauthorized');
+            throw new Error('Server authorization required.');
+        }
+        if (!response.ok) throw new Error(`Server returned ${response.status}`);
+        return (await response.json()) as T;
+    }
+
     disconnect(): void {
         this.accessTokenValue = null;
         this.instanceSignal.set(null);
