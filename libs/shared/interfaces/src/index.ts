@@ -144,6 +144,7 @@ export type {
 
 export * from './lib/overlay-title-scan.model';
 export * from './lib/title-capture-target';
+export * from './lib/server-connection';
 export * from './lib/stalker-category-visibility';
 export * from './lib/stalker-live-genre.util';
 export * from './lib/stalker-portal-page.util';
