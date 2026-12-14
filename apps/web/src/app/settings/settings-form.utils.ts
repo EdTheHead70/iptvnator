@@ -14,6 +14,7 @@ import {
     DEFAULT_APP_UPDATE_CHANNEL,
     DEFAULT_DASHBOARD_RAILS_SETTINGS,
     DEFAULT_TMDB_SETTINGS,
+    DEFAULT_SERVER_CONNECTION,
     EpgViewMode,
     Language,
     normalizeAppUpdateChannel,
@@ -68,6 +69,10 @@ export function createSettingsForm(
     supportsEpgDisplay = supportsEpg
 ) {
     const form = formBuilder.group({
+        serverConnection: formBuilder.group({
+            enabled: [DEFAULT_SERVER_CONNECTION.enabled],
+            baseUrl: [DEFAULT_SERVER_CONNECTION.baseUrl],
+        }),
         player: [VideoPlayer.VideoJs],
         webPlayerSharedControls: true,
         playerAmbientMode: false,
