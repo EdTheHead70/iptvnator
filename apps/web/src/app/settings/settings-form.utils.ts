@@ -181,6 +181,10 @@ export function createSettingsForm(
                   ]),
                   preferEpgIcons: false,
                   overlayTitleScanEnabled: false,
+                  overlayTitleProfile: formBuilder.group({
+                      minConfidence: [50, [Validators.min(0), Validators.max(100)]],
+                      retryCount: [2, [Validators.min(0), Validators.max(5)]],
+                  }),
               }
             : {}),
         tmdb: formBuilder.group({
@@ -305,6 +309,11 @@ export function createSettingsFromFormValue(
             value.preferEpgIcons ?? currentSettings.preferEpgIcons ?? false,
         overlayTitleScanEnabled:
             value.overlayTitleScanEnabled ?? currentSettings.overlayTitleScanEnabled ?? false,
+        overlayTitleProfile:
+            value.overlayTitleProfile ?? currentSettings.overlayTitleProfile ?? {
+                minConfidence: 50,
+                retryCount: 2,
+            },
         trustedPrivateNetworkEpgUrls:
             currentSettings.trustedPrivateNetworkEpgUrls ?? [],
         trustedInsecureTlsHosts: currentSettings.trustedInsecureTlsHosts ?? [],

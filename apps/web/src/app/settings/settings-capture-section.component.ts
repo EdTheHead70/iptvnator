@@ -22,6 +22,22 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
                             <mat-slide-toggle formControlName="overlayTitleScanEnabled" />
                         </div>
                     </div>
+                    <div formGroupName="overlayTitleProfile">
+                    <div class="setting-item">
+                        <div class="setting-item__meta">
+                            <h4>OCR confidence threshold</h4>
+                            <p>Ignore reads below this confidence percentage.</p>
+                        </div>
+                        <input type="number" min="0" max="100" formControlName="minConfidence" />
+                    </div>
+                    <div class="setting-item">
+                        <div class="setting-item__meta">
+                            <h4>Retries for blank reads</h4>
+                            <p>Retry when brightness or background prevents a read.</p>
+                        </div>
+                        <input type="number" min="0" max="5" formControlName="retryCount" />
+                    </div>
+                    </div>
                     <p>Use a channel’s context menu to start a scan. Results are written as repeated hourly EPG entries.</p>
                 </div>
             </section>
