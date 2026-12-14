@@ -3,7 +3,6 @@ import { redactSensitiveData } from '@iptvnator/shared/logging';
 import { randomUUID } from 'node:crypto';
 import { installCaptureHeaders } from './overlay-capture-headers';
 import { BrowserWindow, ipcMain } from 'electron';
-import type { OverlayTitleProfile } from '@iptvnator/playback/overlay-title';
 import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
 
 const CHANNEL_TIMEOUT_MS = 90_000;
@@ -21,7 +20,7 @@ export interface CapturedFrame {
 export function requestFrames(
     contents: Electron.WebContents,
     channel: OverlayTitleScanChannel,
-    profile: OverlayTitleProfile,
+    profile: unknown,
     mode: 'band' | 'full' = 'band',
 ): Promise<readonly CapturedFrame[] | 'open-failed'> {
     if (contents.isDestroyed()) return Promise.resolve('open-failed');
