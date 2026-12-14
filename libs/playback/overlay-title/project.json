@@ -1,0 +1,7 @@
+{
+  "name": "playback-overlay-title",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/playback/overlay-title/src",
+  "projectType": "library",
+  "tags": ["scope:shared", "domain:playback", "type:util"]
+}
