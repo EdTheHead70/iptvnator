@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- legacy settings coordinator; split is tracked separately. */
 import { isSettingsSaveShortcut } from './settings-save-shortcut';
 import { Store } from '@ngrx/store';
 import {

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- legacy coordinator; split is tracked separately. */
 import { SettingsHostedServerComponent } from './settings-hosted-server.component';
 import { SettingsElectronServerCardComponent } from './settings-electron-server-card.component';
 import { SettingsElectronServerMigrationComponent } from './settings-electron-server-migration.component';
