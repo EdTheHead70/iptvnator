@@ -149,3 +149,5 @@ export * from './lib/stalker-category-visibility';
 export * from './lib/stalker-live-genre.util';
 export * from './lib/stalker-portal-page.util';
 export * from './lib/stream-testing-settings';
+export * from './lib/storage-usage.interface';
+export * from './lib/m3u-history-mutation';
