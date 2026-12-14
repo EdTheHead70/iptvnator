@@ -4,7 +4,7 @@ import { app } from 'electron';
 import { PNG } from 'pngjs';
 
 export interface GrayFrame {
-    readonly data: Uint8ClampedArray;
+    readonly data: Uint8Array | Uint8ClampedArray;
     readonly width: number;
     readonly height: number;
 }
