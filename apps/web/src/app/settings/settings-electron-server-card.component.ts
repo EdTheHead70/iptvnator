@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslateModule } from '@ngx-translate/core';
-import { ElectronServerConnectionService } from '@iptvnator/services';
+import { ElectronServerConnectionService, RuntimeCapabilitiesService } from '@iptvnator/services';
 
 @Component({
     selector: 'app-settings-electron-server-card',
@@ -29,7 +29,7 @@ import { ElectronServerConnectionService } from '@iptvnator/services';
 })
 export class SettingsElectronServerCardComponent {
     readonly connection = inject(ElectronServerConnectionService);
-    readonly isElectron = typeof window !== 'undefined' && !!window.electron;
+    readonly isElectron = inject(RuntimeCapabilitiesService).isElectron;
     readonly checking = signal(false);
     url = '';
 

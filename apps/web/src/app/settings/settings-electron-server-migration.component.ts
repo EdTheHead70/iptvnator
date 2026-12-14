@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { ElectronServerMigrationService } from '@iptvnator/services';
+import { ElectronServerMigrationService, RuntimeCapabilitiesService } from '@iptvnator/services';
 
 @Component({
     selector: 'app-settings-electron-server-migration',
@@ -23,7 +23,7 @@ import { ElectronServerMigrationService } from '@iptvnator/services';
 export class SettingsElectronServerMigrationComponent {
     private readonly migration = inject(ElectronServerMigrationService);
     readonly busy = signal(false);
-    readonly isElectron = typeof window !== 'undefined' && !!window.electron;
+    readonly isElectron = inject(RuntimeCapabilitiesService).isElectron;
     readonly result = signal<number | null>(null);
     readonly error = signal(false);
 
