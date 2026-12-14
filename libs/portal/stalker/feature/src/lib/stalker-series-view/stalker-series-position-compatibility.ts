@@ -3,7 +3,7 @@ import type { PortalPlaybackPositions } from '@iptvnator/portal/shared/util';
 import type { PlaybackPositionData } from '@iptvnator/shared/interfaces';
 
 export class StalkerSeriesPositionPartialSaveError extends Error {
-    override readonly cause: unknown;
+    readonly cause: unknown;
     readonly scopedPositionSaved = true as const;
 
     constructor(cause: unknown) {
