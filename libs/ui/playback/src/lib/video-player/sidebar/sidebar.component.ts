@@ -25,6 +25,7 @@ export class SidebarComponent {
     readonly sidebarToggleRequested = output<void>();
     /** Groups view only: the group whose channels are currently listed. */
     readonly selectedGroupChange = output<string | null>();
+    readonly captureTitleRequested = output<void>();
 
     private readonly playlistContext = inject(PlaylistContextFacade);
 
@@ -36,5 +37,18 @@ export class SidebarComponent {
 
     onSidebarWidthRequestEnded(width: number): void {
         this.sidebarWidthRequestEnded.emit(width);
+    }
+
+    onCaptureTitle(channel: Channel): void {
+        const streamUrl = channel.url?.trim();
+        if (!streamUrl) return;
+        void window.electron?.scanOverlayTitles?.({
+            channels: [{
+                channelKey: channel.name ?? streamUrl,
+                displayName: channel.name ?? streamUrl,
+                streamUrl,
+            }],
+        });
+        this.captureTitleRequested.emit();
     }
 }
