@@ -121,6 +121,10 @@ const WINDOW_CANCEL_CLOSE = 'WINDOW:CANCEL_CLOSE';
 const WINDOW_CLOSE_REQUESTED = 'WINDOW:CLOSE_REQUESTED';
 const PLAYBACK_SET_KEEP_AWAKE = 'PLAYBACK:SET_KEEP_AWAKE';
 const PARENTAL_LOCK_SET_STATE = 'PARENTAL_LOCK:SET_STATE';
+const OVERLAY_TITLE_SCAN = 'OVERLAY_TITLE_SCAN';
+const OVERLAY_TITLE_SCAN_CANCEL = 'OVERLAY_TITLE_SCAN_CANCEL';
+const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
+const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
 
 const dbSaveContentProgressListeners = new Set<
     (
@@ -310,6 +314,19 @@ const frameZoomPorts = {
 const electronApi: ElectronBridgeApi = {
     captureOverlayTitleFrame: (request) =>
         ipcRenderer.invoke('OVERLAY_TITLE_CAPTURE_FRAME', request),
+    scanOverlayTitles: (payload) => ipcRenderer.invoke(OVERLAY_TITLE_SCAN, payload),
+    cancelOverlayTitleScan: (operationId) =>
+        ipcRenderer.invoke(OVERLAY_TITLE_SCAN_CANCEL, operationId),
+    testReadOverlayTitle: (request) =>
+        ipcRenderer.invoke(OVERLAY_TITLE_TEST_READ, request),
+    previewOverlayTitleFrame: (request) =>
+        ipcRenderer.invoke('OVERLAY_TITLE_CAPTURE_FRAME', request),
+    onOverlayTitleScanProgress: (callback) => {
+        const handler = (_event: Electron.IpcRendererEvent, progress: unknown) =>
+            callback(progress);
+        ipcRenderer.on(OVERLAY_TITLE_SCAN_PROGRESS, handler);
+        return () => ipcRenderer.off(OVERLAY_TITLE_SCAN_PROGRESS, handler);
+    },
     onAppMenuAction: createAppMenuListener(ipcRenderer),
     sourceSyncConnection: () => {
         const result = ipcRenderer.sendSync(SOURCE_SYNC_CONNECTION);

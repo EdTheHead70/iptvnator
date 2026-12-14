@@ -80,6 +80,9 @@ export const DEFAULT_SETTINGS = {
     ageRatingCountry: 'auto',
     parentalLockEnabled: false,
     parentalLockRelockMinutes: DEFAULT_PARENTAL_LOCK_RELOCK_MINUTES,
+    overlayTitleScanEnabled: false,
+    overlayTitleProfile: undefined,
+    overlayTitleCaptureTargets: [],
 } satisfies Settings;
 
 /**
@@ -187,6 +190,7 @@ const nullishDefaults = [
     'trustedInsecureTlsHosts',
     'tmdb',
     'ageRatingCountry',
+    'overlayTitleProfile',
 ] as const;
 
 type DefaultedSettings = {
