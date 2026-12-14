@@ -143,3 +143,4 @@ export type {
 
 export * from './lib/overlay-title-scan.model';
 export * from './lib/title-capture-target';
+export * from './lib/stalker-category-visibility';
