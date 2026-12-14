@@ -1,0 +1,62 @@
+/**
+ * On-screen title scan contract.
+ *
+ * The renderer collects channels that have no EPG data (it already owns the
+ * playlist context and EPG lookup keys) and asks the main process to scan
+ * them: the main process opens each stream in a hidden capture window,
+ * reads the burned-in title, and writes it into the synthetic EPG source.
+ * Progress streams back over `OVERLAY_TITLE_SCAN_PROGRESS` on the sender's
+ * webContents.
+ */
+
+export interface OverlayTitleScanChannel {
+    /**
+     * The renderer's EPG lookup key for the channel (`tvg.id || tvg.name ||
+     * name` for M3U, the playlist-scoped portal key otherwise). Written as
+     * the synthetic EPG channel id so existing lookups resolve it.
+     */
+    readonly channelKey: string;
+    readonly displayName: string;
+    /** Advertised guide identity used to protect existing XMLTV coverage. */
+    readonly epgChannelId?: string;
+    readonly streamUrl: string;
+    /** Playback headers the owning playlist requires, when it has any. */
+    readonly userAgent?: string | null;
+    readonly referer?: string | null;
+    readonly origin?: string | null;
+    /** Transient provider headers, including Stalker authentication; never persisted. */
+    readonly headers?: Record<string, string>;
+}
+
+export interface OverlayTitleScanPayload {
+    readonly channels: readonly OverlayTitleScanChannel[];
+    /** Owning playlist, for portal-scoped mapping rows. */
+    readonly playlistId?: string;
+    /**
+     * The persisted crop/pipeline profile from the configurator, when one
+     * exists. Untrusted shape: the main process validates it before use.
+     */
+    readonly profile?: unknown;
+}
+
+export interface OverlayTitleScanProgress {
+    readonly operationId: string;
+    readonly scanned: number;
+    readonly total: number;
+    /** Channels whose title was read and stored. */
+    readonly detected: number;
+    /** Streams that opened but showed no stable readable title. */
+    readonly unreadable: number;
+    /** Streams that could not be opened at all. */
+    readonly failed: number;
+    /** Title just stored, when the progress tick detected one. */
+    readonly currentTitle?: string | null;
+    readonly done: boolean;
+    readonly cancelled?: boolean;
+}
+
+/** Dedicated EPG source: synthetic programs never mix with XMLTV imports. */
+export const SYNTHETIC_EPG_SOURCE_URL = 'synthetic://on-screen-titles';
+
+/** Coverage horizon filled with repeated hourly entries; not detected airtimes. */
+export const SYNTHETIC_PROGRAM_WINDOW_HOURS = 24;
