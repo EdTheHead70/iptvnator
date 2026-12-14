@@ -1,8 +1,10 @@
 import {
     Component,
+    DestroyRef,
     inject,
     input,
     output,
+    signal,
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
@@ -26,10 +28,25 @@ export class SidebarComponent {
     /** Groups view only: the group whose channels are currently listed. */
     readonly selectedGroupChange = output<string | null>();
     readonly captureTitleRequested = output<void>();
+    readonly titleScanProgress = signal<{ operationId?: string; status?: string; detected?: number } | null>(null);
 
     private readonly playlistContext = inject(PlaylistContextFacade);
+    private readonly destroyRef = inject(DestroyRef);
 
     readonly activePlaylist = this.playlistContext.activePlaylist;
+
+    constructor() {
+        const unsubscribe = window.electron?.onOverlayTitleScanProgress?.((progress) => {
+            if (progress && typeof progress === 'object') {
+                const value = progress as { operationId?: string; status?: string; detected?: number };
+                this.titleScanProgress.set(value);
+                if (value.status === 'complete' || value.status === 'cancelled' || value.status === 'error') {
+                    window.setTimeout(() => this.titleScanProgress.set(null), 2500);
+                }
+            }
+        });
+        this.destroyRef.onDestroy(() => unsubscribe?.());
+    }
 
     onSidebarWidthRequested(width: number): void {
         this.sidebarWidthRequested.emit(width);
@@ -50,5 +67,9 @@ export class SidebarComponent {
             }],
         });
         this.captureTitleRequested.emit();
+    }
+
+    cancelTitleScan(): void {
+        void window.electron?.cancelOverlayTitleScan?.(this.titleScanProgress()?.operationId);
     }
 }

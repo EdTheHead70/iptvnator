@@ -10,3 +10,12 @@
     (selectedGroupChange)="selectedGroupChange.emit($event)"
     (captureTitleRequested)="onCaptureTitle($event)"
 />
+@if (titleScanProgress(); as progress) {
+    <div class="sidebar-title-scan-status" role="status" aria-live="polite">
+        Title scan: {{ progress.status ?? 'working' }}
+        @if (progress.detected !== undefined) { ({{ progress.detected }} found) }
+        @if (progress.status === 'started' || progress.status === 'working') {
+            <button type="button" (click)="cancelTitleScan()">Cancel</button>
+        }
+    </div>
+}
