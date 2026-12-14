@@ -28,6 +28,8 @@ import {
     RuntimeCapabilitiesService,
     SettingsStore,
     EpgSourceSettingsService,
+    PlaylistStorageBackend,
+    ElectronServerConnectionService,
 } from '@iptvnator/services';
 import {
     Language,
@@ -87,6 +89,8 @@ export class AppComponent implements OnInit {
     private settingsService = inject(SettingsService);
     private settingsStore = inject(SettingsStore);
     private readonly epgSources = inject(EpgSourceSettingsService);
+    private readonly playlistBackend = inject(PlaylistStorageBackend);
+    private readonly electronServer = inject(ElectronServerConnectionService);
     private playbackKeepAwake = inject(PlaybackKeepAwakeService);
     private readonly parentalLock = inject(ParentalLockService);
     private readonly parentalLockEnforcement = inject(
@@ -171,6 +175,13 @@ export class AppComponent implements OnInit {
             .getValueFromLocalStorage<Settings>(STORE_KEY.Settings)
             .subscribe((settings: Settings) => {
                 if (settings && Object.keys(settings).length > 0) {
+                    if (this.runtime.isElectron && settings.serverConnection?.enabled) {
+                        this.electronServer.configure(settings.serverConnection);
+                        void this.electronServer.connect().then(() => {
+                            this.electronServer.installInto(this.playlistBackend);
+                            this.store.dispatch(PlaylistActions.loadPlaylists());
+                        });
+                    }
                     // No need to send settings to Electron on init
                     // Settings are stored in IndexedDB and loaded by the settings store
                     // Only specific Electron settings (MPV/VLC paths) are sent when changed in settings component
