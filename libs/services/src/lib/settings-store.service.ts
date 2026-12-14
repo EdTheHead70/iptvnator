@@ -30,7 +30,6 @@ import {
     normalizeDashboardRailsSettings,
     normalizeParentalLockRelockMinutes,
 } from '@iptvnator/shared/interfaces';
-import { normalizeStreamTestingSettings } from '@iptvnator/shared/interfaces/lib/stream-testing-settings';
 
 import {
     DEFAULT_SETTINGS,
