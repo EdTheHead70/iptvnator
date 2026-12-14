@@ -41,6 +41,7 @@ export * from './lib/user-data-storage';
 export * from './lib/server-storage-status.service';
 export * from './lib/server-storage/electron-server-connection.service';
 export * from './lib/server-storage/electron-server-migration.service';
+export * from './lib/server-storage/electron-server-epg-client';
 export * from './lib/server-access-token';
 export * from './lib/server-slow-start';
 export * from './lib/settings-profiles-state.token';
