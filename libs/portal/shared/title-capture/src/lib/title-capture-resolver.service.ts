@@ -13,7 +13,7 @@ import {
     type OverlayTitleScanChannel,
     type ResolvedPortalPlayback,
 } from '@iptvnator/shared/interfaces';
-import { getM3uContentType } from '@iptvnator/shared/m3u-utils';
+import { getM3uContentType } from '../../../../../../shared/m3u-utils/src/lib/m3u-content-type.util';
 import { StreamResolverService } from '@iptvnator/portal/shared/data-access';
 
 @Injectable({ providedIn: 'root' })
