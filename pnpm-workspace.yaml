@@ -25,24 +25,6 @@ allowBuilds:
     'tesseract.js': false
     'unrs-resolver': false
 
-<<<<<<< HEAD
-=======
-allowBuilds:
-    '@parcel/watcher': false
-    '@swc/core': false
-    '@webos-tools/cli': false
-    'better-sqlite3': false
-    'cpu-features': false
-    'electron-winstaller': false
-    'esbuild': false
-    'less': false
-    'lmdb': false
-    'msgpackr-extract': false
-    'nx': true
-    'ssh2': false
-    # Optional donation message only; OCR assets are provisioned separately.
-    'tesseract.js': false
-    'unrs-resolver': false
 >>>>>>> cf3507b6b (feat(epg): add selected-channel title capture and hourly guide entries)
 # Runtime imports omitted from these packages' dependency manifests.
 packageExtensions:
