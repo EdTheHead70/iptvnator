@@ -66,7 +66,7 @@ import {
     GroupManagementDialogComponent,
     GroupManagementDialogGroup,
 } from './group-management-dialog/group-management-dialog.component';
-import { dialogSize } from '../../dialog-shell/dialog-size';
+import { dialogSize } from '../../../../dialog/src/lib/dialog-shell/dialog-size';
 import { GroupStreamTestDialogComponent } from './group-stream-test-dialog.component';
 import {
     HiddenChannelsDialogComponent,
