@@ -765,6 +765,7 @@ export interface ElectronBridgeXtreamDeferredLiveHistory {
     readonly xtreamId: number;
     readonly viewedAt: string;
     readonly liveCategoryXtreamId?: number;
+    readonly categoryRowId?: number;
 }
 
 export interface ElectronBridgeApi {
