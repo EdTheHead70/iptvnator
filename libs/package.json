@@ -1,4 +1,5 @@
 {
+    "name": "libs",
     "private": true,
     "sideEffects": false
 }
