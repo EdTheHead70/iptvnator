@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DatabaseService } from '../../../../services/src/lib/database-electron.service';
-import { PlaylistsService } from '../../../../services/src/lib/playlists.service';
+import { DatabaseService } from '../../../../../services/src/lib/database-electron.service';
+import { PlaylistsService } from '../../../../../services/src/lib/playlists.service';
 import { m3uFavoriteReference } from '@iptvnator/shared/interfaces/favorites-sync';
 import {
     buildStalkerEpgMappingKey,
