@@ -23,6 +23,8 @@ import {
 import { getM3uContentType } from '@iptvnator/shared/m3u-utils';
 import { TitleCaptureListService } from '@iptvnator/services/title-capture-list';
 
+export type FavoriteFolderMenuAction = 'add' | 'remove' | 'move';
+
 /** The pointer position a context menu opens at. */
 export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
 
