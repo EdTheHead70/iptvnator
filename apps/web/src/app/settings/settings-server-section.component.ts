@@ -1,4 +1,5 @@
 import { SettingsHostedServerComponent } from './settings-hosted-server.component';
+import { SettingsElectronServerCardComponent } from './settings-electron-server-card.component';
 import {
     isHostedLibrarySource,
     selectAndroidServer,
@@ -61,6 +62,7 @@ import {
         NgTemplateOutlet,
         SettingsActivitySectionComponent,
         SettingsHostedServerComponent,
+        SettingsElectronServerCardComponent,
         SettingsFavoritesSectionComponent,
         SettingsHistorySectionComponent,
         SettingsSyncStatusComponent,
