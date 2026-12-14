@@ -9,6 +9,27 @@ const CHANNEL_TIMEOUT_MS = 90_000;
 const CAPTURE_REQUEST_CHANNEL = 'OVERLAY_CAPTURE_REQUEST';
 const CAPTURE_RESPONSE_CHANNEL = 'OVERLAY_CAPTURE_FRAMES';
 export const OVERLAY_TITLE_CAPTURE_FRAME = 'OVERLAY_TITLE_CAPTURE_FRAME';
+const DEFAULT_CAPTURE_PROFILE = {
+    id: 'default',
+    crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
+    scale: 3,
+};
+
+function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFILE {
+    const value = profile && typeof profile === 'object' ? profile as Record<string, unknown> : {};
+    const crop = value.crop && typeof value.crop === 'object' ? value.crop as Record<string, unknown> : {};
+    const number = (candidate: unknown, fallback: number) => typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : fallback;
+    return {
+        id: typeof value.id === 'string' ? value.id : DEFAULT_CAPTURE_PROFILE.id,
+        crop: {
+            xFrac: number(crop.xFrac, DEFAULT_CAPTURE_PROFILE.crop.xFrac),
+            yFrac: number(crop.yFrac, DEFAULT_CAPTURE_PROFILE.crop.yFrac),
+            wFrac: number(crop.wFrac, DEFAULT_CAPTURE_PROFILE.crop.wFrac),
+            hFrac: number(crop.hFrac, DEFAULT_CAPTURE_PROFILE.crop.hFrac),
+        },
+        scale: number(value.scale, DEFAULT_CAPTURE_PROFILE.scale),
+    };
+}
 
 export interface CapturedFrame {
     readonly data: Uint8ClampedArray;
@@ -70,7 +91,7 @@ export function requestFrames(
             userAgent: channel.userAgent ?? null,
             referer: channel.referer ?? null,
             origin: channel.origin ?? null,
-            profile,
+            profile: normalizeCaptureProfile(profile),
             mode,
         });
     });
