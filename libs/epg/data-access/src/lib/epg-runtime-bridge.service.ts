@@ -22,6 +22,8 @@ import {
 import {
     EpgPreferencesService,
     RuntimeCapabilitiesService,
+    ElectronServerEpgClient,
+    ElectronServerConnectionService,
 } from '@iptvnator/services';
 
 export const EPG_IMPORT_STATUS = ELECTRON_BRIDGE_EPG_PROGRESS_STATUSES;
@@ -71,6 +73,8 @@ type EpgElectronBridge = Pick<
 export class EpgRuntimeBridgeService {
     private readonly runtime = inject(RuntimeCapabilitiesService);
     private readonly preferences = inject(EpgPreferencesService);
+    private readonly serverConnection = inject(ElectronServerConnectionService);
+    private readonly serverEpg = inject(ElectronServerEpgClient);
 
     get supportsImport(): boolean {
         return this.runtime.supportsEpgImport;
@@ -109,7 +113,7 @@ export class EpgRuntimeBridgeService {
     }
 
     get supportsProgramSearch(): boolean {
-        return this.runtime.supportsEpgProgramSearch;
+        return this.runtime.supportsEpgProgramSearch || this.serverConnection.state() === 'connected';
     }
 
     get supportsEpgMapping(): boolean {
@@ -227,6 +231,13 @@ export class EpgRuntimeBridgeService {
         /** Keep only programmes that have not ended at this instant. */
         fromMs?: number
     ): Promise<ElectronBridgeEpgSearchProgram[] | null> {
+        if (!this.runtime.supportsEpgProgramSearch && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.search<ElectronBridgeEpgSearchResult[]>({
+                query: searchTerm,
+                limit,
+                fromMs,
+            });
+        }
         if (!this.supportsProgramSearch) return Promise.resolve(null);
         return this.withQueries((queries) => queries.searchPrograms(searchTerm, limit, fromMs));
     }
