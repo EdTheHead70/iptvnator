@@ -1,8 +1,20 @@
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { app } from 'electron';
-import type { GrayFrame, OcrWord } from '@iptvnator/playback/overlay-title';
 import { PNG } from 'pngjs';
+
+export interface GrayFrame {
+    readonly data: Uint8ClampedArray;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface OcrWord {
+    readonly text: string;
+    readonly confidence: number;
+    readonly y0: number;
+    readonly y1: number;
+}
 
 /**
  * Runs tesseract.js OCR in the main process over captured frame bands.
