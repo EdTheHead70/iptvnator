@@ -635,9 +635,10 @@ void renderSoftwareFrame(const std::shared_ptr<Session>& session)
 
     CGDataProviderRef provider = CGDataProviderCreateWithCFData(frameData);
     CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-    CGBitmapInfo bitmapInfo =
-        static_cast<CGBitmapInfo>(kCGBitmapByteOrder32Little) |
-        static_cast<CGBitmapInfo>(kCGImageAlphaNoneSkipFirst);
+    const uint32_t bitmapFlags =
+        static_cast<uint32_t>(kCGBitmapByteOrder32Little) |
+        static_cast<uint32_t>(kCGImageAlphaNoneSkipFirst);
+    CGBitmapInfo bitmapInfo = static_cast<CGBitmapInfo>(bitmapFlags);
     CGImageRef image = CGImageCreate(
         static_cast<size_t>(widthPixels),
         static_cast<size_t>(heightPixels),
