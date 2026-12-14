@@ -1341,6 +1341,11 @@ export interface ElectronBridgeApi {
     onEpgProgress?: (
         callback: (data: ElectronBridgeEpgProgress) => void
     ) => void;
+    onOverlayTitleScanProgress?: (callback: (progress: unknown) => void) => () => void;
+    scanOverlayTitles?: (payload: unknown) => Promise<unknown>;
+    cancelOverlayTitleScan?: (operationId?: string) => Promise<unknown>;
+    testReadOverlayTitle?: (request: unknown) => Promise<unknown>;
+    previewOverlayTitleFrame?: (request: unknown) => Promise<unknown>;
     onDbSaveContentProgress: (callback: (count: number) => void) => void;
     removeDbSaveContentProgress: () => void;
     onDbOperationEvent?: (

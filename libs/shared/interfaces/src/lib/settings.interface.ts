@@ -134,6 +134,12 @@ export function normalizeDashboardRailsSettings(
  */
 export interface Settings {
     streamTesting?: StreamTestingSettings;
+    /** Enable OCR-based on-screen title capture for synthetic EPG entries. */
+    overlayTitleScanEnabled?: boolean;
+    /** Persisted OCR crop/threshold profile, validated by the Electron side. */
+    overlayTitleProfile?: unknown;
+    /** Channels explicitly selected for title capture. */
+    overlayTitleCaptureTargets?: readonly string[];
     player: VideoPlayer;
     /**
      * Use IPTVnator's shared controls in HTML5, Video.js, and ArtPlayer.
