@@ -121,6 +121,8 @@
 <app-channel-context-menu
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
+    [showCaptureTitle]="true"
     (mapEpg)="openEpgMapping()"
     (details)="openChannelDetails()"
+    (captureTitle)="captureSelectedTitle()"
 />

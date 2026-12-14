@@ -63,10 +63,12 @@
 </div>
 
 <app-channel-context-menu
+    [showCaptureTitle]="true"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     [showRemoveFromHistory]="true"
     (mapEpg)="openEpgMapping()"
     (details)="openChannelDetails()"
+    (captureTitle)="captureSelectedTitle()"
     (removeFromHistory)="removeContextMenuChannel()"
 />

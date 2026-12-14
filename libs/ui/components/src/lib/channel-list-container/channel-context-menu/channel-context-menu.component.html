@@ -19,6 +19,12 @@
             <span>{{ 'CHANNELS.SHOW_DETAILS' | translate }}</span>
         </button>
     }
+    @if (showCaptureTitle()) {
+        <button mat-menu-item type="button" data-testid="channel-capture-title" (click)="captureTitle.emit()">
+            <mat-icon>text_fields</mat-icon>
+            <span>Capture on-screen title</span>
+        </button>
+    }
     @if (openInPlaylistName() !== null) {
         <button
             mat-menu-item

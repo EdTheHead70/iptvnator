@@ -89,6 +89,7 @@ export class FavoritesViewComponent {
     /** Emits when a channel is selected */
     readonly channelSelected = output<Channel>();
     readonly channelPlaybackRequested = output<Channel>();
+    readonly captureTitleRequested = output<Channel>();
 
     /** Emits when favorite is toggled (removed) */
     readonly favoriteToggled = output<{
@@ -210,6 +211,12 @@ export class FavoritesViewComponent {
 
         this.channelContextMenu().close();
         ChannelDetailsDialogComponent.open(this.dialog, channel);
+    }
+
+    captureSelectedTitle(): void {
+        const channel = this.contextMenuChannel();
+        if (channel) this.captureTitleRequested.emit(channel);
+        this.channelContextMenu().close();
     }
 
     onDrop(event: CdkDragDrop<Channel[]>): void {

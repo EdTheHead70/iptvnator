@@ -121,6 +121,7 @@ export class AllChannelsViewComponent {
     /** Emits when a channel is selected */
     readonly channelSelected = output<Channel>();
     readonly channelPlaybackRequested = output<Channel>();
+    readonly captureTitleRequested = output<Channel>();
 
     /** Emits when favorite is toggled */
     readonly favoriteToggled = output<{
@@ -243,6 +244,12 @@ export class AllChannelsViewComponent {
 
         this.channelContextMenu().close();
         ChannelDetailsDialogComponent.open(this.dialog, channel);
+    }
+
+    captureSelectedTitle(): void {
+        const channel = this.contextMenuChannel();
+        if (channel) this.captureTitleRequested.emit(channel);
+        this.channelContextMenu().close();
     }
 
     openEpgMapping(): void {

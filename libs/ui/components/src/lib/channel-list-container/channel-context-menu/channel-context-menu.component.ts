@@ -40,11 +40,13 @@ export class ChannelContextMenuComponent {
      */
     readonly openInPlaylistName = input<string | null>(null);
     readonly showRemoveFromHistory = input(false);
+    readonly showCaptureTitle = input(false);
 
     readonly mapEpg = output<void>();
     readonly details = output<void>();
     readonly openInPlaylist = output<void>();
     readonly removeFromHistory = output<void>();
+    readonly captureTitle = output<void>();
 
     protected readonly position = signal({ x: '0px', y: '0px' });
     protected readonly hasLeadingRows = computed(

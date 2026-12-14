@@ -425,10 +425,12 @@
 }
 
 <app-channel-context-menu
+    [showCaptureTitle]="true"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     (mapEpg)="openEpgMapping()"
     (details)="openChannelDetails()"
+    (captureTitle)="captureSelectedTitle()"
 />
 
 <app-category-lock-menu
