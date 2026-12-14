@@ -41,4 +41,14 @@ describe('ElectronServerConnectionService', () => {
         service.disconnect();
         expect(service.state()).toBe('disconnected');
     });
+
+    it('installs the server document store only after verification', async () => {
+        const service = new ElectronServerConnectionService();
+        const backend = { useServerStore: jest.fn() } as never;
+        expect(service.installInto(backend)).toBe(false);
+        service.configure({ enabled: true, baseUrl: 'https://server.test' });
+        await service.connect(jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => instance }));
+        expect(service.installInto(backend)).toBe(true);
+        expect((backend as { useServerStore: jest.Mock }).useServerStore).toHaveBeenCalledTimes(1);
+    });
 });

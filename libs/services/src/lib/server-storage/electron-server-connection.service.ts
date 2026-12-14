@@ -6,6 +6,7 @@ import type {
 import { normalizeServerConnection } from '@iptvnator/shared/interfaces';
 import { ServerApiClient } from './server-api-client';
 import { ServerPlaylistDocumentStore } from './server-playlist-document-store';
+import type { PlaylistStorageBackend } from '../playlist-storage-backend';
 
 export type ElectronServerConnectionState =
     | 'disconnected'
@@ -70,6 +71,14 @@ export class ElectronServerConnectionService {
     /** Server-backed playlist store once the instance has been verified. */
     documentStore(): ServerPlaylistDocumentStore | null {
         return this.apiClient ? new ServerPlaylistDocumentStore(this.apiClient) : null;
+    }
+
+    /** Install the verified store; callers invoke this only after connect(). */
+    installInto(backend: PlaylistStorageBackend): boolean {
+        const store = this.documentStore();
+        if (!store || this.stateSignal() !== 'connected') return false;
+        backend.useServerStore(store);
+        return true;
     }
 
     private createApiClient(): ServerApiClient {
