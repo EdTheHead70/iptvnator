@@ -38,6 +38,26 @@ export class ElectronServerConnectionService {
         this.apiClient = null;
     }
 
+    /** Persists the verified token through Electron's existing safeStorage bridge. */
+    async persistCredentials(): Promise<boolean> {
+        const instance = this.instanceSignal();
+        const bridge = typeof window !== 'undefined' ? window.electron : undefined;
+        if (!instance || !this.accessTokenValue || !bridge?.sourceSyncConfigure) return false;
+        await bridge.sourceSyncConfigure(
+            this.settings.baseUrl,
+            this.accessTokenValue,
+            false,
+            instance.instanceId ?? undefined
+        );
+        return true;
+    }
+
+    async disconnectPersisted(): Promise<void> {
+        const bridge = typeof window !== 'undefined' ? window.electron : undefined;
+        await bridge?.sourceSyncDisconnect?.();
+        this.disconnect();
+    }
+
     async connect(fetchFn: typeof fetch = fetch): Promise<ServerInstanceInfo | null> {
         if (!this.settings.enabled) return null;
         this.stateSignal.set('checking');
