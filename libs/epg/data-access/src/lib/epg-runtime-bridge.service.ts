@@ -134,6 +134,9 @@ export class EpgRuntimeBridgeService {
         urls: string[],
         options?: ElectronBridgeTrustOptions
     ): Promise<EpgFetchResult | null> {
+        if (!this.runtime.supportsEpgImport && this.serverConnection.state() === 'connected') {
+            return urls[0] ? this.serverEpg.refresh<EpgFetchResult>(urls[0]) : Promise.resolve(null);
+        }
         if (!this.supportsImport) return Promise.resolve(null);
         return this.withQueries((queries) => queries.fetchEpg(urls, options));
     }
@@ -183,6 +186,9 @@ export class EpgRuntimeBridgeService {
         channelId: string,
         options?: EpgLookupOptions
     ): Promise<EpgProgram[] | null> {
+        if (!this.runtime.supportsEpgProgramLookup && this.serverConnection.state() === 'connected') {
+            return this.serverEpg.programs<EpgProgram[]>({ channelId, ...options });
+        }
         if (!this.supportsProgramLookup) return Promise.resolve(null);
         return this.withQueries((queries) => queries.getChannelPrograms(channelId, options));
     }
