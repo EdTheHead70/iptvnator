@@ -140,3 +140,6 @@ export type {
 } from './lib/content-certification';
 
 export * from './lib/stream-testing-settings';
+export * from './lib/overlay-title-scan.model';
+export * from './lib/title-capture-target';
+export * from './lib/channel-epg-lookup-key.util';
