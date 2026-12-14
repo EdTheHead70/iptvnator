@@ -758,6 +758,12 @@ export interface ElectronRecordingItem {
     fileAvailability: ElectronDownloadFileAvailability | 'unknown';
 }
 
+export interface ElectronBridgeXtreamDeferredLiveHistory {
+    readonly xtreamId: number;
+    readonly viewedAt: string;
+    readonly liveCategoryXtreamId?: number;
+}
+
 export interface ElectronBridgeApi {
     onAppMenuAction: (
         callback: (action: ElectronBridgeAppMenuAction) => void
