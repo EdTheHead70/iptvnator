@@ -10,7 +10,7 @@ export class StalkerSeriesPositionPartialSaveError extends Error {
             'Scoped Stalker series position was saved, but legacy cleanup failed'
         );
         this.name = 'StalkerSeriesPositionPartialSaveError';
-        (this as Error & { cause: unknown }).cause = cause;
+        (this as unknown as Error & { cause: unknown }).cause = cause;
     }
 }
 
