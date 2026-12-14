@@ -180,6 +180,7 @@ export function createSettingsForm(
                       Validators.pattern(/^-?\d+$/),
                   ]),
                   preferEpgIcons: false,
+                  overlayTitleScanEnabled: false,
               }
             : {}),
         tmdb: formBuilder.group({
@@ -302,6 +303,8 @@ export function createSettingsFromFormValue(
         ),
         preferEpgIcons:
             value.preferEpgIcons ?? currentSettings.preferEpgIcons ?? false,
+        overlayTitleScanEnabled:
+            value.overlayTitleScanEnabled ?? currentSettings.overlayTitleScanEnabled ?? false,
         trustedPrivateNetworkEpgUrls:
             currentSettings.trustedPrivateNetworkEpgUrls ?? [],
         trustedInsecureTlsHosts: currentSettings.trustedInsecureTlsHosts ?? [],
