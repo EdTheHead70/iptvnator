@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Optional } from '@angular/core';
 import type { PlaylistDocumentStore } from '../playlist-storage-backend';
+import { PlaylistStorageBackend } from '../playlist-storage-backend';
 import { ElectronServerConnectionService } from './electron-server-connection.service';
 
 export interface ServerMigrationResult {
@@ -10,7 +11,16 @@ export interface ServerMigrationResult {
 /** Copies local playlist documents only into an already verified server. */
 @Injectable({ providedIn: 'root' })
 export class ElectronServerMigrationService {
-    constructor(private readonly connection: ElectronServerConnectionService) {}
+    constructor(
+        private readonly connection: ElectronServerConnectionService,
+        @Optional() private readonly backend?: PlaylistStorageBackend
+    ) {}
+
+    async migrateLocal(): Promise<ServerMigrationResult> {
+        const local = this.backend?.localDocumentStore();
+        if (!local) throw new Error('Local Electron storage is unavailable.');
+        return this.migrate(local);
+    }
 
     async migrate(local: PlaylistDocumentStore): Promise<ServerMigrationResult> {
         const remote = this.connection.documentStore();
