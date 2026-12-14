@@ -62,6 +62,7 @@ export type {
 export * from './lib/source-type-icons.util';
 export * from './lib/provider-overview.util';
 export * from './lib/random-id.util';
+export * from './lib/m3u-favorite-mutation';
 export * from './lib/recording-metadata.interface';
 export * from './lib/recording-program-overlap.util';
 export * from './lib/renderer-reload-route.util';
