@@ -90,6 +90,7 @@ export * from './lib/xtream-category.interface';
 export * from './lib/xtream-code-actions';
 export * from './lib/xtream-item.interface';
 export * from './lib/xtream-live-stream.interface';
+export * from './lib/xtream-content-stream-fields';
 export * from './lib/xtream-response.interface';
 export * from './lib/xtream-portal.utils';
 export * from './lib/xtream-restore-state.util';
