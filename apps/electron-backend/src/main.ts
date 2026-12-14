@@ -55,6 +55,14 @@ import { registerOverlayCaptureHandler } from './app/services/overlay-capture-wi
 import { registerOverlayTitleScanIpc } from './app/services/overlay-title-scan-ipc';
 import { createOverlayTitleScanService } from './app/services/overlay-title-scan-runtime';
 
+// A terminal or IDE pipe may close while deferred startup is still logging.
+// Ignore only broken-pipe errors so they cannot terminate Electron.
+for (const stream of [process.stdout, process.stderr]) {
+    stream.on('error', (error: NodeJS.ErrnoException) => {
+        if (error.code !== 'EPIPE') throw error;
+    });
+}
+
 app.setName('iptvnator');
 registerOverlayCaptureHandler();
 let overlayTitleScanServicePromise: ReturnType<typeof createOverlayTitleScanService> | undefined;
