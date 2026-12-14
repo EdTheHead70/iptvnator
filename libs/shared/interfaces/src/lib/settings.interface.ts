@@ -4,6 +4,7 @@ import { StreamFormat } from './stream-format.enum';
 import { ThemeAccent } from './theme-accent';
 import { Theme } from './theme.enum';
 import { TmdbSettings } from './tmdb.interface';
+import type { StreamTestingSettings } from './stream-testing-settings';
 
 /**
  * Contains all types of supported video players
@@ -134,6 +135,7 @@ export function normalizeDashboardRailsSettings(
  * Describes all available settings options of the application
  */
 export interface Settings {
+    streamTesting?: StreamTestingSettings;
     /** Optional Phase 4 server storage connection; local mode remains default. */
     serverConnection?: import('./server-connection').ServerConnectionSettings;
     player: VideoPlayer;
