@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { SettingsStore } from '@iptvnator/services';
@@ -13,6 +13,7 @@ export class OverlayTitleScanSchedulerService {
     private timer: number | undefined;
     private running = false;
     private startupRun = false;
+    readonly scanning = signal(false);
 
     start(): void {
         if (!window.electron?.scanOverlayTitles || this.timer !== undefined) return;
@@ -41,10 +42,12 @@ export class OverlayTitleScanSchedulerService {
             .map((channel) => ({ channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }));
         if (channels.length === 0) return;
         this.running = true;
+        this.scanning.set(true);
         try {
             await scanOverlayTitles({ channels, profile: this.settings.overlayTitleProfile?.(), epgHours: this.settings.overlayTitleEpgHours?.() ?? 24 });
         } finally {
             this.running = false;
+            this.scanning.set(false);
         }
     }
 

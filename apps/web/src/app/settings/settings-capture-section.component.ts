@@ -58,8 +58,9 @@ preview={{ previewUrl() ? 'available' : 'none' }}</pre>
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" [disabled]="reading() || !previewUrl()" (click)="testRead.emit()">{{ reading() ? 'Reading…' : 'Test read' }}</button>
-                        <button type="button" (click)="scanNow.emit()">Scan now</button>
+                        <button type="button" [disabled]="scanning()" (click)="scanNow.emit()">{{ scanning() ? 'Scanning…' : 'Scan now' }}</button>
                     </div>
+                    @if (scanning()) { <p role="status">Scan in progress… EPG entries will be updated when it completes.</p> }
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
@@ -92,6 +93,7 @@ export class SettingsCaptureSectionComponent {
     readonly grab = output<void>();
     readonly testRead = output<void>();
     readonly scanNow = output<void>();
+    readonly scanning = input(false);
     readonly reading = input(false);
 
     get profileForm(): FormGroup {
