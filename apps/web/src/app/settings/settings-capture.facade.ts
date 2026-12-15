@@ -2,15 +2,20 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { SettingsStore } from '@iptvnator/services';
+import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 
 @Injectable()
 export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
     private readonly settings = inject(SettingsStore);
+    private readonly playlistContext = inject(PlaylistContextFacade);
     readonly availableChannels = () => {
         const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
-        const channels = this.channels() as Array<{ name?: string; url?: string }>;
+        const loaded = this.channels() as Array<{ name?: string; url?: string }>;
+        const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
+        const playlistItems = active?.items ?? active?.playlist?.items;
+        const channels = loaded.length > 0 ? loaded : Array.isArray(playlistItems) ? playlistItems as Array<{ name?: string; url?: string }> : [];
         return channels.filter((channel) => channel.url && enabled.includes(channel.url));
     };
     readonly selectedChannelUrl = signal<string | null>(null);
