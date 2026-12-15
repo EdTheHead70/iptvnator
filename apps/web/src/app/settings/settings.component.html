@@ -120,7 +120,8 @@
                     }
                     @case ('capture') {
                         <app-settings-capture-section [form]="settingsForm" [channels]="capture.availableChannels()" [selectedChannelUrl]="capture.selectedChannelUrl()" [previewUrl]="capture.previewUrl()" (channelSelected)="capture.selectChannel($event)" (grab)="capture.grab(settingsForm.get('overlayTitleProfile')?.value)" (testRead)="capture.testRead(settingsForm.get('overlayTitleProfile')?.value)" />
-                        @if (capture.readResult(); as result) { <p role="status">{{ result || 'No title detected' }}</p> }
+                        @if (capture.readError(); as error) { <p role="alert">Test read failed: {{ error }}</p> }
+                        @else if (capture.readResult(); as result) { <p role="status">{{ result || 'No title detected' }}</p> }
                     }
                     @case ('dashboard') {
                         <app-settings-dashboard-section [form]="settingsForm" />

@@ -16,6 +16,7 @@ export class SettingsCaptureFacade {
     readonly selectedChannelUrl = signal<string | null>(null);
     readonly previewUrl = signal<string | null>(null);
     readonly readResult = signal<string | null>(null);
+    readonly readError = signal<string | null>(null);
 
     async grab(profile: unknown): Promise<void> {
         const list = this.channels() as Array<{ name?: string; url?: string }>;
@@ -40,8 +41,14 @@ export class SettingsCaptureFacade {
         const channel = list.find((item) => item.url === this.selectedChannelUrl()) ?? list.find((item) => item.url);
         const read = window.electron?.testReadOverlayTitle;
         if (!channel?.url || !read) return;
-        const result = await read({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile });
-        this.readResult.set(typeof result === 'object' && result ? String((result as { title?: unknown }).title ?? '') : '');
+        this.readError.set(null);
+        this.readResult.set(null);
+        try {
+            const result = await read({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile });
+            this.readResult.set(typeof result === 'object' && result ? String((result as { title?: unknown }).title ?? '') : '');
+        } catch (error) {
+            this.readError.set(error instanceof Error ? error.message : 'Test read failed');
+        }
     }
 
     selectChannel(url: string): void { this.selectedChannelUrl.set(url || null); }
