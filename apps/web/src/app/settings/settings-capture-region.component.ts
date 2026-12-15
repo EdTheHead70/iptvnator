@@ -34,7 +34,7 @@ import { MatButtonModule } from '@angular/material/button';
         .capture-region { display: flex; flex-direction: column; gap: 8px; }
         .capture-region__zoom { display:flex; align-items:center; gap:8px; }
         .capture-region__zoom button { min-width:28px; }
-        .capture-region__viewport { position: relative; width: min(640px, 100%); min-height: 180px; display: grid; place-items: center; background: #111; overflow: hidden; }
+        .capture-region__viewport { position: relative; width: min(640px, 100%); max-height: 600px; min-height: 180px; display: block; background: #111; overflow: auto; }
         .capture-region__viewport img { display: block; width: 100%; user-select: none; }
         .capture-region__viewport img { transform-origin: top left; }
         .capture-region__box { position: absolute; border: 3px solid #39e75f; background: rgb(57 231 95 / 14%); cursor: move; touch-action: none; }
