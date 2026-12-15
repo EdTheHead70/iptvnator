@@ -21,7 +21,7 @@ import {
 import { filter, firstValueFrom, map, Subscription, take } from 'rxjs';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { PlaylistsService } from '@iptvnator/services';
-import { PlaylistMeta } from '@iptvnator/shared/interfaces';
+import { Channel, PlaylistMeta } from '@iptvnator/shared/interfaces';
 
 type M3uLoadedSection =
     | 'all'
@@ -147,6 +147,7 @@ export class M3uWorkspaceRouteSession {
                     ),
                 () => ({ items: channels.length })
             );
+            this.restoreLastChannel(playlistId, channels);
 
             const favorites = (playlist.favorites ?? []).filter(
                 (favorite): favorite is string => typeof favorite === 'string'
@@ -234,6 +235,16 @@ export class M3uWorkspaceRouteSession {
             this.currentPlaylistId === playlistId &&
             this.isLoadedSection(this.currentSection)
         );
+    }
+
+    private restoreLastChannel(playlistId: string, channels: readonly Channel[]): void {
+        try {
+            const url = localStorage.getItem(`m3u-last-channel-url:${playlistId}`);
+            const channel = url ? channels.find((item) => item.url === url) : undefined;
+            if (channel) this.store.dispatch(ChannelActions.setActiveChannel({ channel }));
+        } catch {
+            // Ignore storage failures; the playlist remains usable.
+        }
     }
 }
 

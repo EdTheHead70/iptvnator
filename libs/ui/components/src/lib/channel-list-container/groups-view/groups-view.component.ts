@@ -276,6 +276,7 @@ export class GroupsViewComponent {
     readonly contextMenuChannel = signal<Channel | null>(null);
 
     private previousActiveGroupKey: string | null = null;
+    private restoredGroupPlaylistId: string | null = null;
     private preservedContentWidth = 0;
     /** The outer sidebar's width when a rail resize started. */
     private sidebarWidthAtResizeStart: number | null = null;
@@ -286,6 +287,16 @@ export class GroupsViewComponent {
             const visibleGroupKeys = new Set(
                 filteredGroups.map((group) => group.key)
             );
+            const playlistId = this.playlistId();
+            if (playlistId !== this.restoredGroupPlaylistId) {
+                this.restoredGroupPlaylistId = playlistId;
+                try {
+                    const saved = playlistId ? localStorage.getItem(`m3u-last-group:${playlistId}`) : null;
+                    if (saved && visibleGroupKeys.has(saved)) this.selectedGroupKey.set(saved);
+                } catch {
+                    // Ignore storage failures; automatic selection remains available.
+                }
+            }
             const currentSelection = this.selectedGroupKey();
             const activeGroupKey = this.activeChannelGroupKey();
             const activeGroupChanged =
@@ -321,7 +332,12 @@ export class GroupsViewComponent {
         // this emits once per selection — `selectGroup()` included, since it
         // writes the same signal.
         effect(() => {
-            this.selectedGroupChange.emit(this.selectedGroupKey());
+            const selected = this.selectedGroupKey();
+            this.selectedGroupChange.emit(selected);
+            const playlistId = this.playlistId();
+            if (playlistId && selected) {
+                try { localStorage.setItem(`m3u-last-group:${playlistId}`, selected); } catch { /* no-op */ }
+            }
         });
 
         // Reveal lifecycle lives in its own controller: this component

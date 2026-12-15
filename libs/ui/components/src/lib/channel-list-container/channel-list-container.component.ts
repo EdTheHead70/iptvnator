@@ -606,10 +606,12 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
      * Handles channel selection from any tab
      */
     onChannelSelected(channel: Channel): void {
+        this.persistLastChannel(channel);
         this.store.dispatch(ChannelActions.setActiveChannel({ channel }));
     }
 
     onChannelPlaybackRequested(channel: Channel): void {
+        this.persistLastChannel(channel);
         if (
             shouldBrowseM3uVod(
                 channel,
@@ -625,6 +627,16 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
                 startPlayback: true,
             })
         );
+    }
+
+    private persistLastChannel(channel: Channel): void {
+        const playlistId = this.activePlaylist()?._id;
+        if (!playlistId || !channel.url) return;
+        try {
+            localStorage.setItem(`m3u-last-channel-url:${playlistId}`, channel.url);
+        } catch {
+            // Ignore storage failures; navigation still works in memory.
+        }
     }
 
     /**
