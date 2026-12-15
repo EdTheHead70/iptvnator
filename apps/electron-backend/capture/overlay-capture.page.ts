@@ -120,7 +120,8 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
     band.height = height;
     const bandCtx = band.getContext('2d', { willReadFrequently: true });
     if (!bandCtx) throw new Error('canvas unavailable');
-    bandCtx.imageSmoothingEnabled = true;
+    // Preserve small overlay glyphs when the configured band is upscaled for OCR.
+    bandCtx.imageSmoothingEnabled = false;
     bandCtx.drawImage(
         full,
         Math.round(profile.crop.xFrac * full.width),

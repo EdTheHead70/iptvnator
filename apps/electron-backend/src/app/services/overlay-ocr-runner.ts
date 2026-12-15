@@ -171,7 +171,7 @@ export function grayFrameToPng(frame: GrayFrame): Buffer {
     const png = new PNG({ width: frame.width, height: frame.height });
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     const gray = new Uint8Array(frame.width * frame.height);
-    for (let i = 0; i < gray.length; i++) gray[i] = frame.data[rgba ? i * 4 : i];
+    for (let i = 0; i < gray.length; i++) gray[i] = luminance(frame.data, i, rgba);
     for (let i = 0; i < frame.width * frame.height; i++) {
         const x = i % frame.width;
         const y = Math.floor(i / frame.width);
@@ -200,11 +200,17 @@ function toGrayscalePng(frame: GrayFrame): Buffer {
     const png = new PNG({ width: frame.width, height: frame.height });
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     for (let i = 0; i < frame.width * frame.height; i++) {
-        const value = frame.data[rgba ? i * 4 : i];
+        const value = luminance(frame.data, i, rgba);
         png.data[i * 4] = value;
         png.data[i * 4 + 1] = value;
         png.data[i * 4 + 2] = value;
         png.data[i * 4 + 3] = 255;
     }
     return PNG.sync.write(png);
+}
+
+function luminance(data: Uint8Array | Uint8ClampedArray, index: number, rgba: boolean): number {
+    if (!rgba) return data[index];
+    const offset = index * 4;
+    return Math.round(data[offset] * 0.299 + data[offset + 1] * 0.587 + data[offset + 2] * 0.114);
 }
