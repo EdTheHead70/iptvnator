@@ -150,8 +150,9 @@ async function createOcrWorker(onError: (error: unknown) => void) {
 /** Encodes a grayscale band as PNG (for OCR and configurator previews). */
 export function grayFrameToPng(frame: GrayFrame): Buffer {
     const png = new PNG({ width: frame.width, height: frame.height });
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
     for (let i = 0; i < frame.width * frame.height; i++) {
-        const v = frame.data[i];
+        const v = frame.data[rgba ? i * 4 : i];
         png.data[i * 4] = v;
         png.data[i * 4 + 1] = v;
         png.data[i * 4 + 2] = v;

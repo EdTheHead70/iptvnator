@@ -29,7 +29,8 @@ export class SettingsCaptureFacade {
         const canvas = document.createElement('canvas'); canvas.width = value.width; canvas.height = value.height;
         const context = canvas.getContext('2d'); if (!context) return;
         const rgba = new Uint8ClampedArray(value.width * value.height * 4);
-        for (let index = 0; index < value.width * value.height; index++) { const pixel = value.data[index]; rgba[index * 4] = pixel; rgba[index * 4 + 1] = pixel; rgba[index * 4 + 2] = pixel; rgba[index * 4 + 3] = 255; }
+        const rgbaInput = value.data.length >= value.width * value.height * 4;
+        for (let index = 0; index < value.width * value.height; index++) { const pixel = value.data[rgbaInput ? index * 4 : index]; rgba[index * 4] = pixel; rgba[index * 4 + 1] = pixel; rgba[index * 4 + 2] = pixel; rgba[index * 4 + 3] = 255; }
         context.putImageData(new ImageData(rgba, value.width, value.height), 0, 0);
         this.previewUrl.set(canvas.toDataURL('image/png'));
     }
