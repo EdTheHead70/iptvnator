@@ -21,6 +21,7 @@ export class OverlayTitleScanService {
         channels: readonly OverlayTitleScanChannel[],
         signal: AbortSignal,
         profile?: unknown,
+        epgHours = 24,
     ): Promise<number> {
         let detected = 0;
         for (const channel of channels) {
@@ -38,7 +39,7 @@ export class OverlayTitleScanService {
                 channel: channel.channelKey,
                 title,
                 description: `Captured on-screen title from ${channel.displayName}`,
-            });
+            }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))));
             detected += 1;
         }
         return detected;

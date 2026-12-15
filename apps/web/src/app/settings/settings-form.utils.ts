@@ -183,6 +183,7 @@ export function createSettingsForm(
                   overlayTitleScanEnabled: false,
                   overlayTitleScanOnStartup: true,
                   overlayTitleScanIntervalMinutes: new FormControl<number>(60, [Validators.required, Validators.min(5), Validators.max(1440), Validators.pattern(/^\d+$/)]),
+                  overlayTitleEpgHours: new FormControl<number>(24, [Validators.required, Validators.min(1), Validators.max(24), Validators.pattern(/^\d+$/)]),
                   overlayTitleProfile: formBuilder.group({
                       minConfidence: [50, [Validators.min(0), Validators.max(100)]],
                       retryCount: [2, [Validators.min(0), Validators.max(5)]],
@@ -323,6 +324,8 @@ export function createSettingsFromFormValue(
             value.overlayTitleScanOnStartup ?? currentSettings.overlayTitleScanOnStartup ?? true,
         overlayTitleScanIntervalMinutes:
             Number(value.overlayTitleScanIntervalMinutes ?? currentSettings.overlayTitleScanIntervalMinutes ?? 60),
+        overlayTitleEpgHours:
+            Number(value.overlayTitleEpgHours ?? currentSettings.overlayTitleEpgHours ?? 24),
         overlayTitleProfile:
             value.overlayTitleProfile ?? currentSettings.overlayTitleProfile ?? {
                 minConfidence: 50,

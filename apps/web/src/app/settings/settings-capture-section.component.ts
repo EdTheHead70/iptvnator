@@ -38,7 +38,7 @@ preview={{ previewUrl() ? 'available' : 'none' }}</pre>
                     </div>
                     <div class="setting-item">
                         <div class="setting-item__meta"><h4>Automatic scan schedule</h4><p>Scan enabled channels after startup and at this interval.</p></div>
-                        <div><label>Run on startup <input type="checkbox" formControlName="overlayTitleScanOnStartup" /></label><label>Every <input type="number" min="5" max="1440" formControlName="overlayTitleScanIntervalMinutes" /> minutes</label></div>
+                        <div><label>Run on startup <input type="checkbox" formControlName="overlayTitleScanOnStartup" /></label><label>Every <input type="number" min="5" max="1440" formControlName="overlayTitleScanIntervalMinutes" /> minutes</label><label>Keep EPG for <input type="number" min="1" max="24" formControlName="overlayTitleEpgHours" /> hours</label></div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
                     <label>Channel
