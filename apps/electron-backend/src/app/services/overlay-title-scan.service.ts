@@ -36,6 +36,7 @@ export class OverlayTitleScanService {
             await this.epg.writeTitle({
                 channel: channel.channelKey,
                 title,
+                description: `Captured on-screen title from ${channel.displayName}`,
             });
             detected += 1;
         }
