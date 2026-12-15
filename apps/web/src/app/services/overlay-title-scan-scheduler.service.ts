@@ -23,13 +23,13 @@ export class OverlayTitleScanSchedulerService {
     private schedule(): void {
         if (this.settings.overlayTitleScanOnStartup?.() !== false && !this.startupRun) {
             this.startupRun = true;
-            window.setTimeout(() => void this.scan(), 5_000);
+            window.setTimeout(() => void this.scanNow(), 5_000);
         }
         const minutes = Math.max(5, Number(this.settings.overlayTitleScanIntervalMinutes?.() ?? 60));
-        this.timer = window.setInterval(() => void this.scan(), minutes * 60_000);
+        this.timer = window.setInterval(() => void this.scanNow(), minutes * 60_000);
     }
 
-    private async scan(): Promise<void> {
+    async scanNow(): Promise<void> {
         const scanOverlayTitles = window.electron?.scanOverlayTitles;
         if (!scanOverlayTitles || this.running || this.settings.overlayTitleScanEnabled?.() !== true) return;
         const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];

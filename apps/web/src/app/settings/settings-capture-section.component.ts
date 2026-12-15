@@ -58,6 +58,7 @@ preview={{ previewUrl() ? 'available' : 'none' }}</pre>
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" [disabled]="reading() || !previewUrl()" (click)="testRead.emit()">{{ reading() ? 'Reading…' : 'Test read' }}</button>
+                        <button type="button" (click)="scanNow.emit()">Scan now</button>
                     </div>
                     <div class="setting-item">
                         <div class="setting-item__meta">
@@ -90,6 +91,7 @@ export class SettingsCaptureSectionComponent {
     readonly showDebug = signal(false);
     readonly grab = output<void>();
     readonly testRead = output<void>();
+    readonly scanNow = output<void>();
     readonly reading = input(false);
 
     get profileForm(): FormGroup {

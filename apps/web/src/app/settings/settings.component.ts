@@ -89,6 +89,7 @@ import { waitForSettingsUiFeedbackFrame } from './settings-ui-feedback';
 import { SettingsBackupFacade } from './settings-backup.facade';
 import { SettingsPlaylistResetFacade } from './settings-playlist-reset.facade';
 import { SettingsSnackbarService } from './settings-snackbar.service';
+import { OverlayTitleScanSchedulerService } from '../services/overlay-title-scan-scheduler.service';
 
 /**
  * Thin coordinator for the settings page. The behaviour of each section lives
@@ -151,6 +152,7 @@ export class SettingsComponent
     readonly embeddedMpv = inject(SettingsEmbeddedMpvFacade);
     readonly epg = inject(SettingsEpgFacade);
     readonly capture = inject(SettingsCaptureFacade);
+    readonly titleScanScheduler = inject(OverlayTitleScanSchedulerService);
     private readonly libraryStore = inject(Store);
     readonly libraryReady = this.libraryStore.selectSignal(
         selectPlaylistsLoadingFlag
