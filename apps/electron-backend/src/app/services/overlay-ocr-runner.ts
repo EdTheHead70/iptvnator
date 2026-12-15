@@ -50,7 +50,14 @@ export class OverlayOcrRunner {
         );
         const first = await worker.recognize(toPng(frame), {}, options);
         let words = readWords(first.data);
-        const confident = () => words.filter((w) => w.text.trim() && w.confidence >= this.minConfidence);
+        const confident = () => words.filter((w) => {
+            const text = w.text.trim();
+            // Years are often rendered smaller and with lower contrast than
+            // the title. Keep a plausible four-digit year even when it falls
+            // below the normal word-confidence threshold.
+            const isYear = /[([{]?\b(?:19|20)\d{2}\b[)\]}]?/.test(text);
+            return text && (w.confidence >= this.minConfidence || isYear);
+        });
         // Semi-transparent station overlays can disappear in a hard local
         // threshold. Retry the same crop as grayscale before reporting blank.
         if (confident().length === 0) {
