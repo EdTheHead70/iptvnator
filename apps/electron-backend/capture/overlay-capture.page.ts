@@ -108,11 +108,11 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
     fullCtx.drawImage(video, 0, 0);
 
     const width = Math.max(
-        1,
+        3,
         Math.round(profile.crop.wFrac * full.width * profile.scale),
     );
     const height = Math.max(
-        1,
+        3,
         Math.round(profile.crop.hFrac * full.height * profile.scale),
     );
     const band = document.createElement('canvas');
