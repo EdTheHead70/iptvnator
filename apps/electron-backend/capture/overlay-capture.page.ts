@@ -137,12 +137,21 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
 }
 
 let current: AbortController | undefined;
+let activeCancel: (() => void) | undefined;
 
 const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
 window.overlayCapture.onRequest(async (request) => {
-    const reply = (value: CaptureReply) => window.overlayCapture.sendFrames({ ...value, requestId: request.requestId });
+    activeCancel?.();
+    let settled = false;
+    const reply = (value: CaptureReply) => {
+        if (settled) return;
+        settled = true;
+        window.overlayCapture.sendFrames({ ...value, requestId: request.requestId });
+    };
+    const cancel = () => reply({ frames: [], error: 'capture-cancelled' });
+    activeCancel = cancel;
     current?.abort();
     const controller = new AbortController();
     current = controller;
@@ -177,6 +186,7 @@ window.overlayCapture.onRequest(async (request) => {
             });
         }
     } finally {
+        if (activeCancel === cancel) activeCancel = undefined;
         current = undefined;
         // The engine outlives a single capture otherwise: each channel
         // would leak its loader, listeners and segment timers.
