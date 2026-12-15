@@ -36,7 +36,7 @@ export function registerOverlayTitleScanIpc(
         send('started', { total: request.channels.length });
         try {
             const resolved = typeof service === 'function' ? await service() : await service;
-            const detected = await resolved.scan(request.channels, controller.signal);
+            const detected = await resolved.scan(request.channels, controller.signal, request.profile);
             send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
             return { operationId, detected, cancelled: controller.signal.aborted };
         } catch (error) {

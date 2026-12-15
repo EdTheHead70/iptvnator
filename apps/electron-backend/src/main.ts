@@ -69,10 +69,10 @@ let overlayTitleScanServicePromise: ReturnType<typeof createOverlayTitleScanServ
 registerOverlayTitleScanIpc(() =>
     (overlayTitleScanServicePromise ??= createOverlayTitleScanService()),
     async (request, signal) => {
-        const value = request && typeof request === 'object' ? request as { channel?: Parameters<import('./app/services/overlay-title-scan.service').OverlayTitleScanService['readTitle']>[0] } : {};
+        const value = request && typeof request === 'object' ? request as { channel?: Parameters<import('./app/services/overlay-title-scan.service').OverlayTitleScanService['readTitle']>[0]; profile?: unknown } : {};
         if (!value.channel) return { supported: false };
         const service = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
-        return { supported: true, title: await service.readTitle(value.channel, signal) ?? '' };
+        return { supported: true, title: await service.readTitle(value.channel, signal, value.profile) ?? '' };
     }
 );
 

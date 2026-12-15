@@ -3,7 +3,7 @@ import { retryOverlayTitleRead } from './overlay-title-scan-policy';
 import { SyntheticEpgWriter } from './synthetic-epg-writer';
 
 export interface OverlayTitleFrameReader {
-    read(channel: OverlayTitleScanChannel, signal: AbortSignal): Promise<unknown>;
+    read(channel: OverlayTitleScanChannel, signal: AbortSignal, profile?: unknown): Promise<unknown>;
 }
 
 export interface OverlayTitleTextReader {
@@ -20,13 +20,14 @@ export class OverlayTitleScanService {
     async scan(
         channels: readonly OverlayTitleScanChannel[],
         signal: AbortSignal,
+        profile?: unknown,
     ): Promise<number> {
         let detected = 0;
         for (const channel of channels) {
             if (signal.aborted) break;
             const title = await retryOverlayTitleRead(
                 async () => {
-                    const frame = await this.frames.read(channel, signal);
+                    const frame = await this.frames.read(channel, signal, profile);
                     const value = await this.text.read(frame);
                     return { value, retryable: value === undefined };
                 },
@@ -46,9 +47,10 @@ export class OverlayTitleScanService {
     async readTitle(
         channel: OverlayTitleScanChannel,
         signal: AbortSignal,
+        profile?: unknown,
     ): Promise<string | undefined> {
         return retryOverlayTitleRead(async () => {
-            const frame = await this.frames.read(channel, signal);
+            const frame = await this.frames.read(channel, signal, profile);
             const value = await this.text.read(frame);
             return { value, retryable: value === undefined };
         }, signal);

@@ -10,8 +10,8 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
     const capture = await openCaptureWindow();
     const ocr = new OverlayOcrRunner(50);
     const frames = {
-        read: async (channel: OverlayTitleScanChannel): Promise<unknown> => {
-            const result = await requestFrames(capture.webContents, channel, undefined);
+        read: async (channel: OverlayTitleScanChannel, _signal: AbortSignal, profile?: unknown): Promise<unknown> => {
+            const result = await requestFrames(capture.webContents, channel, profile);
             return result === 'open-failed' ? undefined : result[0];
         },
     };
