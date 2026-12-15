@@ -40,15 +40,24 @@ export class OverlayOcrRunner {
     async recognize(frame: GrayFrame): Promise<OcrWord[]> {
         const worker = await this.acquire();
         this.lastUsedAt = Date.now();
-        const { data } = await worker.recognize(toPng(frame), {}, {
+        const options = {
             blocks: true,
-        });
-        const words = (data.blocks ?? []).flatMap((b) =>
+        } as const;
+        const readWords = (data: { blocks?: Array<{ paragraphs?: Array<{ lines?: Array<{ words?: Array<{ text: string; confidence: number; bbox: { y0: number; y1: number } }> }> }> }> }) => (data.blocks ?? []).flatMap((b) =>
             (b.paragraphs ?? [])
                 .flatMap((p) => p.lines ?? [])
                 .flatMap((l) => l.words ?? []),
         );
-        return words.filter((w) => w.text.trim() && w.confidence >= this.minConfidence).map((w) => ({
+        const first = await worker.recognize(toPng(frame), {}, options);
+        let words = readWords(first.data);
+        const confident = () => words.filter((w) => w.text.trim() && w.confidence >= this.minConfidence);
+        // Semi-transparent station overlays can disappear in a hard local
+        // threshold. Retry the same crop as grayscale before reporting blank.
+        if (confident().length === 0) {
+            const fallback = await worker.recognize(toGrayscalePng(frame), {}, options);
+            words = readWords(fallback.data);
+        }
+        return confident().map((w) => ({
             text: w.text,
             confidence: w.confidence,
             y0: w.bbox.y0,
@@ -176,4 +185,17 @@ export function grayFrameToPng(frame: GrayFrame): Buffer {
 
 function toPng(frame: GrayFrame): Buffer {
     return grayFrameToPng(frame);
+}
+
+function toGrayscalePng(frame: GrayFrame): Buffer {
+    const png = new PNG({ width: frame.width, height: frame.height });
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
+    for (let i = 0; i < frame.width * frame.height; i++) {
+        const value = frame.data[rgba ? i * 4 : i];
+        png.data[i * 4] = value;
+        png.data[i * 4 + 1] = value;
+        png.data[i * 4 + 2] = value;
+        png.data[i * 4 + 3] = 255;
+    }
+    return PNG.sync.write(png);
 }
