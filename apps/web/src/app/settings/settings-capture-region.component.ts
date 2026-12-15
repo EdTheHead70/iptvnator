@@ -49,7 +49,9 @@ export class SettingsCaptureRegionComponent {
     private dragging = false;
     private start = { x: 0, y: 0, index: 0, crop: { x: 0, y: 0 } };
 
-    crop(profile: FormGroup): FormGroup { return profile.get('crop') as FormGroup; }
+    crop(profile: FormGroup): FormGroup {
+        return (profile.get('crop') as FormGroup | null) ?? profile;
+    }
 
     startDrag(event: PointerEvent, index: number): void {
         const element = event.currentTarget as HTMLElement;
