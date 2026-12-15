@@ -71,7 +71,7 @@ export function requestFrames(
                 const code = [
                     'capture-access-denied', 'capture-decode-failed',
                     'capture-format-unsupported', 'capture-stream-load-failed',
-                    'capture-play-failed', 'capture-frame-timeout',
+                    'capture-play-failed', 'capture-frame-timeout', 'capture-cancelled',
                 ].includes(reply.error ?? '') ? reply.error : 'capture-frame-transfer-failed';
                 console.warn('[title-capture]', redactSensitiveData({ code }));
                 resolve('open-failed');
