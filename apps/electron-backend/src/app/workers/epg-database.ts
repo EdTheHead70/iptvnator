@@ -210,10 +210,18 @@ export class EpgDatabase {
     }
 
     insertSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): number {
-        const channels = this.db.prepare('SELECT id FROM epg_channels').all() as Array<{ id: string }>;
-        const known = new Set(channels.map((channel) => channel.id));
+        const channelIds = [...new Set(programs.map((program) => program.channel))];
+        // Synthetic scans are also the channel-mapping step: a channel that
+        // has no XMLTV entry yet must still be visible to the synthetic EPG.
+        this.insertChannels(channelIds.map((id) => ({
+            id,
+            displayName: [{ value: id }],
+            icon: [],
+            url: [],
+        } as ParsedChannel)), sourceUrl, true);
+        this.db.prepare("DELETE FROM epg_programs WHERE source_url = ? AND start < datetime('now', '-1 day')").run(sourceUrl);
         return this.insertPrograms(
-            programs.filter((program) => known.has(program.channel)).map((program) => ({
+            programs.map((program) => ({
                 channel: program.channel,
                 start: program.start,
                 stop: program.stop,
