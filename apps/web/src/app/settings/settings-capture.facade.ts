@@ -20,6 +20,7 @@ export class SettingsCaptureFacade {
     };
     readonly selectedChannelUrl = signal<string | null>(null);
     readonly previewUrl = signal<string | null>(null);
+    readonly captureError = signal<string | null>(null);
     readonly readResult = signal<string | null>(null);
     readonly readError = signal<string | null>(null);
 
@@ -28,6 +29,8 @@ export class SettingsCaptureFacade {
         const channel = list.find((item) => item.url === this.selectedChannelUrl()) ?? list.find((item) => item.url);
         const capture = window.electron?.captureOverlayTitleFrame;
         if (!channel?.url || !capture) return;
+        this.captureError.set(null);
+        try {
         const result = await capture({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile, mode: 'full' });
         const frame = Array.isArray(result) ? result[0] : null;
         if (!frame || typeof frame !== 'object') return;
@@ -39,6 +42,9 @@ export class SettingsCaptureFacade {
         for (let index = 0; index < value.width * value.height; index++) { const pixel = value.data[rgbaInput ? index * 4 : index]; rgba[index * 4] = pixel; rgba[index * 4 + 1] = pixel; rgba[index * 4 + 2] = pixel; rgba[index * 4 + 3] = 255; }
         context.putImageData(new ImageData(rgba, value.width, value.height), 0, 0);
         this.previewUrl.set(canvas.toDataURL('image/png'));
+        } catch (error) {
+            this.captureError.set(error instanceof Error ? error.message : 'Capture failed');
+        }
     }
 
     async testRead(profile: unknown): Promise<void> {

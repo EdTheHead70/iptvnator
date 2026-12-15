@@ -142,12 +142,17 @@ export function registerOverlayCaptureHandler(): void {
                 captureWindow = null;
             });
         }
-        return requestFrames(
+        const result = await requestFrames(
             captureWindow.webContents,
             request.channel,
             request.profile,
             request.mode ?? 'band'
         );
+        if (result !== 'open-failed') return result;
+        if (captureWindow && !captureWindow.isDestroyed()) captureWindow.destroy();
+        captureWindow = await openCaptureWindow();
+        captureWindow.on('closed', () => { captureWindow = null; });
+        return requestFrames(captureWindow.webContents, request.channel, request.profile, request.mode ?? 'band');
     });
 }
 
