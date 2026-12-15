@@ -62,7 +62,8 @@ export class OverlayOcrRunner {
             // the title. Keep a plausible four-digit year even when it falls
             // below the normal word-confidence threshold.
             const isYear = /[([{]?\b(?:19|20)\d{2}\b[)\]}]?/.test(text);
-            return text && (w.confidence >= this.minConfidence || isYear);
+            const hasText = /[A-Za-z0-9]/.test(text);
+            return hasText && (w.confidence >= this.minConfidence || isYear);
         });
         const thresholdWords = filterWords(readWords(first.data));
         // Compare the thresholded and original grayscale crops. A hard local
@@ -72,9 +73,11 @@ export class OverlayOcrRunner {
         const grayscaleWords = filterWords(readWords(fallback.data));
         const inverted = await worker.recognize(toInvertedPng(frame), {}, options);
         const invertedWords = filterWords(readWords(inverted.data));
+        const green = await worker.recognize(toGreenPng(frame), {}, options);
+        const greenWords = filterWords(readWords(green.data));
         const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
             total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
-        const candidates = [thresholdWords, grayscaleWords, invertedWords];
+        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords];
         const words = candidates.reduce((best, candidate) => score(candidate) > score(best) ? candidate : best, [] as ReturnType<typeof filterWords>);
         return words.map((w) => ({
             text: w.text,
@@ -224,6 +227,19 @@ function toInvertedPng(frame: GrayFrame): Buffer {
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     for (let i = 0; i < frame.width * frame.height; i++) {
         const value = 255 - luminance(frame.data, i, rgba);
+        png.data[i * 4] = value;
+        png.data[i * 4 + 1] = value;
+        png.data[i * 4 + 2] = value;
+        png.data[i * 4 + 3] = 255;
+    }
+    return PNG.sync.write(png);
+}
+
+function toGreenPng(frame: GrayFrame): Buffer {
+    const png = new PNG({ width: frame.width, height: frame.height });
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
+    for (let i = 0; i < frame.width * frame.height; i++) {
+        const value = rgba ? frame.data[i * 4 + 1] : frame.data[i];
         png.data[i * 4] = value;
         png.data[i * 4 + 1] = value;
         png.data[i * 4 + 2] = value;
