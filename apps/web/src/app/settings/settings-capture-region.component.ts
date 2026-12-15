@@ -15,8 +15,6 @@ import { MatButtonModule } from '@angular/material/button';
                     <p>No captured frame yet. Select a channel and grab a frame.</p>
                 }
             </div>
-            <div><button mat-stroked-button type="button" (click)="grab.emit()">Grab frame</button>
-            <button mat-stroked-button type="button" (click)="testRead.emit()">Test Read</button></div>
         </div>
     `,
     styles: [`
