@@ -48,7 +48,7 @@ export class OverlayOcrRunner {
                 .flatMap((p) => p.lines ?? [])
                 .flatMap((l) => l.words ?? []),
         );
-        return words.map((w) => ({
+        return words.filter((w) => w.text.trim() && w.confidence >= this.minConfidence).map((w) => ({
             text: w.text,
             confidence: w.confidence,
             y0: w.bbox.y0,
