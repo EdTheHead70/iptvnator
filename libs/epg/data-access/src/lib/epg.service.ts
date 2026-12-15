@@ -7,6 +7,7 @@ import {
     EpgChannelMetadata,
     EpgProgram,
     epgProviderClockMs,
+    SYNTHETIC_EPG_SOURCE_URL,
 } from '@iptvnator/shared/interfaces';
 import {
     EpgPreferencesService,
@@ -300,9 +301,9 @@ export class EpgService {
 
     private getGlobalEpgSourceUrls(excluding: string[] = []): string[] {
         const excludedUrls = new Set(excluding);
-        return normalizeEpgUrls(
+        return [...normalizeEpgUrls(
             this.settingsStore.getSettings().epgUrl ?? []
-        ).filter((url) => !excludedUrls.has(url));
+        ), SYNTHETIC_EPG_SOURCE_URL].filter((url) => !excludedUrls.has(url));
     }
 
     /**
