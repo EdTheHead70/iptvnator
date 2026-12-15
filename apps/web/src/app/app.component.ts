@@ -51,6 +51,7 @@ import { AppUpdateNotificationPanelComponent } from './app-update-notification-p
 import { AppStartupStatusComponent } from './app-startup-status.component';
 import { syncDocumentLanguage } from './services/document-language';
 import { SourceSyncStatusComponent } from './source-sync-status.component';
+import { OverlayTitleScanSchedulerService } from './services/overlay-title-scan-scheduler.service';
 
 const debugAppComponent = createDevLogger('AppComponent');
 
@@ -111,6 +112,7 @@ export class AppComponent implements OnInit {
     private runtime = inject(RuntimeCapabilitiesService);
     private readonly workspaceShellActions = inject(WORKSPACE_SHELL_ACTIONS);
     private readonly contextDrawer = inject(WorkspaceShellContextDrawerService);
+    private readonly titleScanScheduler = inject(OverlayTitleScanSchedulerService);
 
     /** Default language as fallback */
     private readonly DEFAULT_LANG = Language.ENGLISH;
@@ -169,6 +171,7 @@ export class AppComponent implements OnInit {
     }
 
     ngOnInit() {
+        this.titleScanScheduler.start();
         this.store.dispatch(PlaylistActions.loadPlaylists());
         this.translate.setDefaultLang(this.DEFAULT_LANG);
 

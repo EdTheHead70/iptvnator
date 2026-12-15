@@ -1,0 +1,55 @@
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { Store } from '@ngrx/store';
+import { selectChannels } from '@iptvnator/m3u-state';
+import { SettingsStore } from '@iptvnator/services';
+import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
+
+@Injectable({ providedIn: 'root' })
+export class OverlayTitleScanSchedulerService {
+    private readonly store = inject(Store);
+    private readonly settings = inject(SettingsStore);
+    private readonly playlistContext = inject(PlaylistContextFacade);
+    private readonly destroyRef = inject(DestroyRef);
+    private timer: number | undefined;
+    private running = false;
+    private startupRun = false;
+
+    start(): void {
+        if (!window.electron?.scanOverlayTitles || this.timer !== undefined) return;
+        this.schedule();
+        this.destroyRef.onDestroy(() => this.stop());
+    }
+
+    private schedule(): void {
+        if (this.settings.overlayTitleScanOnStartup?.() !== false && !this.startupRun) {
+            this.startupRun = true;
+            window.setTimeout(() => void this.scan(), 5_000);
+        }
+        const minutes = Math.max(5, Number(this.settings.overlayTitleScanIntervalMinutes?.() ?? 60));
+        this.timer = window.setInterval(() => void this.scan(), minutes * 60_000);
+    }
+
+    private async scan(): Promise<void> {
+        const scanOverlayTitles = window.electron?.scanOverlayTitles;
+        if (!scanOverlayTitles || this.running || this.settings.overlayTitleScanEnabled?.() !== true) return;
+        const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
+        const loaded = this.store.selectSignal(selectChannels)() as Array<{ name?: string; url?: string }>;
+        const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
+        const fallback = active?.items ?? active?.playlist?.items;
+        const channels = (loaded.length > 0 ? loaded : Array.isArray(fallback) ? fallback : [])
+            .filter((channel): channel is { name?: string; url: string } => typeof (channel as { url?: unknown }).url === 'string' && targets.includes((channel as { url: string }).url))
+            .map((channel) => ({ channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }));
+        if (channels.length === 0) return;
+        this.running = true;
+        try {
+            await scanOverlayTitles({ channels, profile: this.settings.overlayTitleProfile?.() });
+        } finally {
+            this.running = false;
+        }
+    }
+
+    private stop(): void {
+        if (this.timer !== undefined) window.clearInterval(this.timer);
+        this.timer = undefined;
+    }
+}

@@ -83,6 +83,8 @@ export const DEFAULT_SETTINGS = {
     overlayTitleScanEnabled: false,
     overlayTitleProfile: undefined,
     overlayTitleCaptureTargets: [],
+    overlayTitleScanOnStartup: true,
+    overlayTitleScanIntervalMinutes: 60,
 } satisfies Settings;
 
 /**

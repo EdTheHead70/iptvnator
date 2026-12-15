@@ -140,6 +140,10 @@ export interface Settings {
     overlayTitleProfile?: unknown;
     /** Channels explicitly selected for title capture. */
     overlayTitleCaptureTargets?: readonly string[];
+    /** Run the title scanner once after startup when enabled. */
+    overlayTitleScanOnStartup?: boolean;
+    /** Minutes between automatic title scans; values below five are ignored. */
+    overlayTitleScanIntervalMinutes?: number;
     player: VideoPlayer;
     /**
      * Use IPTVnator's shared controls in HTML5, Video.js, and ArtPlayer.

@@ -181,6 +181,8 @@ export function createSettingsForm(
                   ]),
                   preferEpgIcons: false,
                   overlayTitleScanEnabled: false,
+                  overlayTitleScanOnStartup: true,
+                  overlayTitleScanIntervalMinutes: new FormControl<number>(60, [Validators.required, Validators.min(5), Validators.max(1440), Validators.pattern(/^\d+$/)]),
                   overlayTitleProfile: formBuilder.group({
                       minConfidence: [50, [Validators.min(0), Validators.max(100)]],
                       retryCount: [2, [Validators.min(0), Validators.max(5)]],
@@ -317,6 +319,10 @@ export function createSettingsFromFormValue(
             value.preferEpgIcons ?? currentSettings.preferEpgIcons ?? false,
         overlayTitleScanEnabled:
             value.overlayTitleScanEnabled ?? currentSettings.overlayTitleScanEnabled ?? false,
+        overlayTitleScanOnStartup:
+            value.overlayTitleScanOnStartup ?? currentSettings.overlayTitleScanOnStartup ?? true,
+        overlayTitleScanIntervalMinutes:
+            Number(value.overlayTitleScanIntervalMinutes ?? currentSettings.overlayTitleScanIntervalMinutes ?? 60),
         overlayTitleProfile:
             value.overlayTitleProfile ?? currentSettings.overlayTitleProfile ?? {
                 minConfidence: 50,
