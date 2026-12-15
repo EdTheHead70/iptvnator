@@ -136,15 +136,16 @@ function trainedDataDir(): string {
 
 async function createOcrWorker(onError: (error: unknown) => void) {
     const { createWorker } = await import('tesseract.js');
-    // gzip: false — the packaged asset is the plain eng.traineddata; the
-    // default looks for eng.traineddata.gz and fails on a clean install.
-    return createWorker('eng', 1, {
-        langPath: trainedDataDir(),
+    const localPath = trainedDataDir();
+    const hasLocalData = existsSync(path.join(localPath, 'eng.traineddata'));
+    // Packaged builds use the bundled plain traineddata. Development checkouts
+    // without the asset fall back to Tesseract's standard language-data host.
+    return createWorker('eng', 1, hasLocalData ? {
+        langPath: localPath,
         gzip: false,
-        // Self-hosted data is already local; concurrent readers need no shared cwd cache.
         cacheMethod: 'none',
         errorHandler: onError,
-    });
+    } : { errorHandler: onError });
 }
 
 /** Encodes a grayscale band as PNG (for OCR and configurator previews). */
