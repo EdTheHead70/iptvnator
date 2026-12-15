@@ -72,7 +72,15 @@ registerOverlayTitleScanIpc(() =>
         const value = request && typeof request === 'object' ? request as { channel?: Parameters<import('./app/services/overlay-title-scan.service').OverlayTitleScanService['readTitle']>[0]; profile?: unknown } : {};
         if (!value.channel) return { supported: false };
         const service = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
-        return { supported: true, title: await service.readTitle(value.channel, signal, value.profile) ?? '' };
+        try {
+            return { supported: true, title: await service.readTitle(value.channel, signal, value.profile) ?? '' };
+        } catch (error) {
+            if (!String(error).includes('Object has been destroyed')) throw error;
+            // Do not cache a service whose hidden BrowserWindow was destroyed.
+            overlayTitleScanServicePromise = undefined;
+            const recovered = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
+            return { supported: true, title: await recovered.readTitle(value.channel, signal, value.profile) ?? '' };
+        }
     }
 );
 

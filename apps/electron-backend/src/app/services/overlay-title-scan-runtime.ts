@@ -20,13 +20,11 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
             if (result === 'open-failed') {
                 try {
                     if (!capture.isDestroyed()) capture.destroy();
-                } catch {
-                    // The window can disappear between the state check and destroy.
-                }
-                capture = await openCaptureWindow();
-                try {
+                    capture = await openCaptureWindow();
                     result = await requestFrames(capture.webContents, channel, profile);
                 } catch {
+                    // The window may disappear during recreation; report an
+                    // unreadable attempt so the retry policy can continue.
                     result = 'open-failed';
                 }
             }
