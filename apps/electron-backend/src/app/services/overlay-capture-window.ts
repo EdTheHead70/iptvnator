@@ -85,15 +85,28 @@ export function requestFrames(
             );
         };
         ipcMain.on(CAPTURE_RESPONSE_CHANNEL, onFrames);
-        contents.send(CAPTURE_REQUEST_CHANNEL, {
-            requestId,
-            streamUrl: channel.streamUrl,
-            userAgent: channel.userAgent ?? null,
-            referer: channel.referer ?? null,
-            origin: channel.origin ?? null,
-            profile: normalizeCaptureProfile(profile),
-            mode,
-        });
+        try {
+            if (contents.isDestroyed()) {
+                cleanup();
+                resolve('open-failed');
+                return;
+            }
+            contents.send(CAPTURE_REQUEST_CHANNEL, {
+                requestId,
+                streamUrl: channel.streamUrl,
+                userAgent: channel.userAgent ?? null,
+                referer: channel.referer ?? null,
+                origin: channel.origin ?? null,
+                profile: normalizeCaptureProfile(profile),
+                mode,
+            });
+        } catch (error) {
+            cleanup();
+            if (!String(error).includes('Object has been destroyed')) {
+                console.warn('[title-capture] request failed');
+            }
+            resolve('open-failed');
+        }
     });
 }
 
@@ -119,6 +132,9 @@ export function registerOverlayCaptureHandler(): void {
     ipcMain.handle(OVERLAY_TITLE_CAPTURE_FRAME, async (_event, request) => {
         if (!captureWindow || captureWindow.isDestroyed()) {
             captureWindow = await openCaptureWindow();
+            captureWindow.on('closed', () => {
+                captureWindow = null;
+            });
         }
         return requestFrames(
             captureWindow.webContents,
