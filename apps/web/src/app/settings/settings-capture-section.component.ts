@@ -36,7 +36,7 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                             @for (channel of channels(); track channel.url) { <option [value]="channel.url">{{ channel.name || channel.url }}</option> }
                         </select>
                     </label>
-                    <p>Green: title · Blue: date · Orange: season/episode</p>
+                    <p>Green: title · Blue: date · Drag a box to move it, or use its corner handle to resize it.</p>
                     <app-settings-capture-region [profiles]="regionForms()" [showChannelSelector]="false" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
@@ -80,7 +80,6 @@ export class SettingsCaptureSectionComponent {
     readonly regionNames = [
         { key: 'title', label: 'Title / movie name' },
         { key: 'date', label: 'Subtitle date' },
-        { key: 'seasonEpisode', label: 'Season / episode' },
     ] as const;
 
     regionForm(key: (typeof this.regionNames)[number]['key']): FormGroup {
