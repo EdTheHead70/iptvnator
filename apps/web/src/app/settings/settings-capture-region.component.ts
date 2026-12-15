@@ -17,7 +17,7 @@ import { MatButtonModule } from '@angular/material/button';
                 @if (previewUrl()) {
                     <img [src]="previewUrl()" alt="Captured video frame" draggable="false" />
                     @for (profile of profiles(); let index = $index; track index) {
-                        <div class="capture-region__box" [class.capture-region__box--date]="index === 1" [style.left.%]="crop(profile).get('xFrac')?.value * 100" [style.top.%]="crop(profile).get('yFrac')?.value * 100" [style.width.%]="crop(profile).get('wFrac')?.value * 100" [style.height.%]="crop(profile).get('hFrac')?.value * 100" (pointerdown)="startDrag($event, index)"><span class="capture-region__handle" (pointerdown)="startResize($event, index)"></span></div>
+                        <div class="capture-region__box" [class.capture-region__box--date]="index === 1" [style.left.%]="crop(profile).get('xFrac')?.value * 100" [style.top.%]="crop(profile).get('yFrac')?.value * 100" [style.width.%]="crop(profile).get('wFrac')?.value * 100" [style.height.%]="crop(profile).get('hFrac')?.value * 100" (pointerdown)="startDrag($event, index)"><span class="capture-region__label">{{ index === 0 ? 'Title' : 'Date' }}</span><span class="capture-region__handle" (pointerdown)="startResize($event, index)"></span></div>
                     }
                 } @else {
                     <p>No captured frame yet. Select a channel and grab a frame.</p>
@@ -32,6 +32,9 @@ import { MatButtonModule } from '@angular/material/button';
         .capture-region__box { position: absolute; border: 3px solid #39e75f; background: rgb(57 231 95 / 14%); cursor: move; touch-action: none; }
         .capture-region__box--date { border-color: #42a5f5; background: rgb(66 165 245 / 14%); }
         .capture-region__handle { position:absolute; right:-6px; bottom:-6px; width:12px; height:12px; border-radius:50%; background:currentColor; cursor:nwse-resize; }
+        .capture-region__label { position:absolute; left:0; top:0; padding:2px 5px; color:#111; background:currentColor; font:600 11px/1.2 sans-serif; white-space:nowrap; transform:translateY(-100%); }
+        .capture-region__box--date { color:#42a5f5; }
+        .capture-region__box:not(.capture-region__box--date) { color:#39e75f; }
         .capture-region__viewport p { color: #ddd; padding: 24px; }
     `],
     changeDetection: ChangeDetectionStrategy.OnPush,
