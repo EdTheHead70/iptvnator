@@ -30,9 +30,15 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         </div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
+                    <label>Channel
+                        <select [value]="selectedChannelUrl() ?? ''" (change)="channelSelected.emit($any($event.target).value)">
+                            <option value="">Select a channel</option>
+                            @for (channel of channels(); track channel.url) { <option [value]="channel.url">{{ channel.name || channel.url }}</option> }
+                        </select>
+                    </label>
                     @for (region of regionNames; track region.key) {
                         <h4>{{ region.label }}</h4>
-                        <app-settings-capture-region [profile]="regionForm(region.key)" [channels]="channels()" [selectedChannelUrl]="selectedChannelUrl()" [previewUrl]="previewUrl()" (channelSelected)="channelSelected.emit($event)" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                        <app-settings-capture-region [profile]="regionForm(region.key)" [showChannelSelector]="false" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
                     }
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>

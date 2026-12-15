@@ -7,12 +7,12 @@ import { MatButtonModule } from '@angular/material/button';
     imports: [MatButtonModule, ReactiveFormsModule],
     template: `
         <div class="capture-region" [formGroup]="profile()">
-            <label>Channel
+            @if (showChannelSelector()) { <label>Channel
                 <select [value]="selectedChannelUrl() ?? ''" (change)="channelSelected.emit($any($event.target).value)">
                     <option value="">Select a channel</option>
                     @for (channel of channels(); track channel.url) { <option [value]="channel.url">{{ channel.name || channel.url }}</option> }
                 </select>
-            </label>
+            </label> }
             <div #viewport class="capture-region__viewport">
                 @if (previewUrl()) {
                     <img [src]="previewUrl()" alt="Captured video frame" draggable="false" />
@@ -37,6 +37,7 @@ export class SettingsCaptureRegionComponent {
     readonly previewUrl = input<string | null>(null);
     readonly channels = input<readonly { name?: string; url?: string }[]>([]);
     readonly selectedChannelUrl = input<string | null>(null);
+    readonly showChannelSelector = input(true);
     readonly channelSelected = output<string>();
     readonly grab = output<void>();
     readonly testRead = output<void>();
