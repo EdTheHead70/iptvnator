@@ -63,9 +63,14 @@ export class SidebarComponent {
         if (!streamUrl) return;
         const enabled = this.settingsStore.overlayTitleCaptureTargets?.() ?? [];
         if (!enabled.includes(streamUrl)) {
-            void this.settingsStore.updateSettings({
-                overlayTitleCaptureTargets: [...enabled, streamUrl],
-            });
+            void this.settingsStore.loadSettings().then(() =>
+                this.settingsStore.updateSettings({
+                    overlayTitleCaptureTargets: [
+                        ...(this.settingsStore.overlayTitleCaptureTargets?.() ?? []),
+                        streamUrl,
+                    ],
+                })
+            );
         }
         void window.electron?.scanOverlayTitles?.({
             channels: [{
