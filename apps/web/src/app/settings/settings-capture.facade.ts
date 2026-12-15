@@ -1,12 +1,18 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
+import { SettingsStore } from '@iptvnator/services';
 
 @Injectable()
 export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
-    readonly availableChannels = this.store.selectSignal(selectChannels);
+    private readonly settings = inject(SettingsStore);
+    readonly availableChannels = () => {
+        const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
+        const channels = this.channels() as Array<{ name?: string; url?: string }>;
+        return channels.filter((channel) => channel.url && enabled.includes(channel.url));
+    };
     readonly selectedChannelUrl = signal<string | null>(null);
     readonly previewUrl = signal<string | null>(null);
     readonly readResult = signal<string | null>(null);

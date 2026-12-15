@@ -8,6 +8,7 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
+import { SettingsStore } from '@iptvnator/services';
 import { Channel } from '@iptvnator/shared/interfaces';
 import { ChannelListContainerComponent } from '@iptvnator/ui/components';
 
@@ -31,6 +32,7 @@ export class SidebarComponent {
     readonly titleScanProgress = signal<{ operationId?: string; status?: string; detected?: number } | null>(null);
 
     private readonly playlistContext = inject(PlaylistContextFacade);
+    private readonly settingsStore = inject(SettingsStore);
     private readonly destroyRef = inject(DestroyRef);
 
     readonly activePlaylist = this.playlistContext.activePlaylist;
@@ -59,6 +61,12 @@ export class SidebarComponent {
     onCaptureTitle(channel: Channel): void {
         const streamUrl = channel.url?.trim();
         if (!streamUrl) return;
+        const enabled = this.settingsStore.overlayTitleCaptureTargets?.() ?? [];
+        if (!enabled.includes(streamUrl)) {
+            void this.settingsStore.updateSettings({
+                overlayTitleCaptureTargets: [...enabled, streamUrl],
+            });
+        }
         void window.electron?.scanOverlayTitles?.({
             channels: [{
                 channelKey: channel.name ?? streamUrl,
