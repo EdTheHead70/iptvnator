@@ -85,6 +85,7 @@ export const DEFAULT_SETTINGS = {
     overlayTitleCaptureTargets: [],
     overlayTitleScanOnStartup: true,
     overlayTitleScanIntervalMinutes: 60,
+    overlayTitleEpgHours: 24,
 } satisfies Settings;
 
 /**

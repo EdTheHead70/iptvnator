@@ -42,7 +42,7 @@ export class OverlayTitleScanSchedulerService {
         if (channels.length === 0) return;
         this.running = true;
         try {
-            await scanOverlayTitles({ channels, profile: this.settings.overlayTitleProfile?.() });
+            await scanOverlayTitles({ channels, profile: this.settings.overlayTitleProfile?.(), epgHours: this.settings.overlayTitleEpgHours?.() ?? 24 });
         } finally {
             this.running = false;
         }

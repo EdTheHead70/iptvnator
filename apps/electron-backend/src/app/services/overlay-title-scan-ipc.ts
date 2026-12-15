@@ -12,6 +12,7 @@ export interface OverlayTitleScanRequest {
     channels: readonly OverlayTitleScanChannel[];
     operationId?: string;
     profile?: unknown;
+    epgHours?: number;
 }
 
 /** Registers the cancellable scan lifecycle without coupling it to storage. */
@@ -36,7 +37,7 @@ export function registerOverlayTitleScanIpc(
         send('started', { total: request.channels.length });
         try {
             const resolved = typeof service === 'function' ? await service() : await service;
-            const detected = await resolved.scan(request.channels, controller.signal, request.profile);
+            const detected = await resolved.scan(request.channels, controller.signal, request.profile, request.epgHours);
             send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
             return { operationId, detected, cancelled: controller.signal.aborted };
         } catch (error) {

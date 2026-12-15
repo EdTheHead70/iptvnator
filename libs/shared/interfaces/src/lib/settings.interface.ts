@@ -144,6 +144,8 @@ export interface Settings {
     overlayTitleScanOnStartup?: boolean;
     /** Minutes between automatic title scans; values below five are ignored. */
     overlayTitleScanIntervalMinutes?: number;
+    /** Number of hourly synthetic EPG entries written for each detected title. */
+    overlayTitleEpgHours?: number;
     player: VideoPlayer;
     /**
      * Use IPTVnator's shared controls in HTML5, Video.js, and ArtPlayer.
