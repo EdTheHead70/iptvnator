@@ -13,6 +13,7 @@ const DEFAULT_CAPTURE_PROFILE = {
     id: 'default',
     crop: { xFrac: 0.22, yFrac: 0.08, wFrac: 0.55, hFrac: 0.12 },
     scale: 3,
+    stability: { grabs: 3, grabDelayMs: 250 },
 };
 
 function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFILE {
@@ -34,6 +35,10 @@ function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFI
             hFrac: number(crop.hFrac, DEFAULT_CAPTURE_PROFILE.crop.hFrac),
         },
         scale: number(value.scale, 10),
+        stability: {
+            grabs: Math.max(1, Math.min(5, number((value.stability as Record<string, unknown> | undefined)?.grabs, 3))),
+            grabDelayMs: Math.max(0, Math.min(2000, number((value.stability as Record<string, unknown> | undefined)?.grabDelayMs, 250))),
+        },
     };
 }
 

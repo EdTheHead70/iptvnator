@@ -17,15 +17,28 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
                 capture = await openCaptureWindow();
                 result = await requestFrames(capture.webContents, channel, profile);
             }
-            return result === 'open-failed' ? undefined : result[0];
+            return result === 'open-failed' ? undefined : result;
         },
     };
     const text = {
         read: async (frame: unknown): Promise<string | undefined> => {
-            if (!frame || typeof frame !== 'object') return undefined;
-            const words = await ocr.recognize(frame as Parameters<OverlayOcrRunner['recognize']>[0]);
-            const title = words.map((word) => word.text.trim()).filter(Boolean).join(' ').trim();
-            return title || undefined;
+            const frames = Array.isArray(frame) ? frame : [frame];
+            const titles: string[] = [];
+            for (const value of frames) {
+                if (!value || typeof value !== 'object') continue;
+                const words = await ocr.recognize(value as Parameters<OverlayOcrRunner['recognize']>[0]);
+                const title = words.map((word) => word.text.trim()).filter(Boolean).join(' ').trim();
+                if (title) titles.push(title);
+            }
+            if (titles.length === 0) return undefined;
+            const counts = new Map<string, { title: string; count: number }>();
+            for (const title of titles) {
+                const key = title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+                const entry = counts.get(key) ?? { title, count: 0 };
+                entry.count += 1;
+                counts.set(key, entry);
+            }
+            return [...counts.values()].sort((a, b) => b.count - a.count)[0]?.title;
         },
     };
     const epg = new SyntheticEpgWriter((sourceUrl, programs) =>
