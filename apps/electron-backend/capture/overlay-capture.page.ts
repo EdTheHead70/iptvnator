@@ -107,19 +107,14 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
     if (!fullCtx) throw new Error('canvas unavailable');
     fullCtx.drawImage(video, 0, 0);
 
-    // Keep a little source-image context around the configured box. This
-    // prevents OCR from losing a character when the draggable edge is just
-    // inside an anti-aliased glyph, while the visible box remains exact.
-    const padX = 0.02;
-    const padY = 0.02;
-    const sourceX = Math.max(0, profile.crop.xFrac - padX);
-    const sourceY = Math.max(0, profile.crop.yFrac - padY);
-    const sourceRight = Math.min(1, profile.crop.xFrac + profile.crop.wFrac + padX);
-    const sourceBottom = Math.min(1, profile.crop.yFrac + profile.crop.hFrac + padY);
-    const sourceWidth = sourceRight - sourceX;
-    const sourceHeight = sourceBottom - sourceY;
-    const width = Math.max(1, Math.round(sourceWidth * full.width * profile.scale));
-    const height = Math.max(1, Math.round(sourceHeight * full.height * profile.scale));
+    const width = Math.max(
+        1,
+        Math.round(profile.crop.wFrac * full.width * profile.scale),
+    );
+    const height = Math.max(
+        1,
+        Math.round(profile.crop.hFrac * full.height * profile.scale),
+    );
     const band = document.createElement('canvas');
     band.width = width;
     band.height = height;
@@ -128,10 +123,10 @@ async function grabBand(profile: OverlayTitleProfile): Promise<{
     bandCtx.imageSmoothingEnabled = true;
     bandCtx.drawImage(
         full,
-        Math.round(sourceX * full.width),
-        Math.round(sourceY * full.height),
-        Math.max(1, Math.round(sourceWidth * full.width)),
-        Math.max(1, Math.round(sourceHeight * full.height)),
+        Math.round(profile.crop.xFrac * full.width),
+        Math.round(profile.crop.yFrac * full.height),
+        Math.round(profile.crop.wFrac * full.width),
+        Math.round(profile.crop.hFrac * full.height),
         0,
         0,
         width,
