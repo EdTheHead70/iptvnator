@@ -11,7 +11,7 @@ const CAPTURE_RESPONSE_CHANNEL = 'OVERLAY_CAPTURE_FRAMES';
 export const OVERLAY_TITLE_CAPTURE_FRAME = 'OVERLAY_TITLE_CAPTURE_FRAME';
 const DEFAULT_CAPTURE_PROFILE = {
     id: 'default',
-    crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
+    crop: { xFrac: 0.22, yFrac: 0.08, wFrac: 0.55, hFrac: 0.12 },
     scale: 3,
 };
 
