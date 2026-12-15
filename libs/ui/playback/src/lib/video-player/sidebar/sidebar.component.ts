@@ -74,7 +74,7 @@ export class SidebarComponent {
         }
         void window.electron?.scanOverlayTitles?.({
             channels: [{
-                channelKey: channel.name ?? streamUrl,
+                channelKey: channel.tvg?.id || channel.tvg?.name || channel.name || streamUrl,
                 displayName: channel.name ?? streamUrl,
                 streamUrl,
             }],

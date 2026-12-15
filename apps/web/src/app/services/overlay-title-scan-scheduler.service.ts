@@ -34,12 +34,12 @@ export class OverlayTitleScanSchedulerService {
         const scanOverlayTitles = window.electron?.scanOverlayTitles;
         if (!scanOverlayTitles || this.running || this.settings.overlayTitleScanEnabled?.() !== true) return;
         const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
-        const loaded = this.store.selectSignal(selectChannels)() as Array<{ name?: string; url?: string }>;
+        const loaded = this.store.selectSignal(selectChannels)() as Array<{ name?: string; url?: string; tvg?: { id?: string; name?: string } }>;
         const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
         const fallback = active?.items ?? active?.playlist?.items;
         const channels = (loaded.length > 0 ? loaded : Array.isArray(fallback) ? fallback : [])
-            .filter((channel): channel is { name?: string; url: string } => typeof (channel as { url?: unknown }).url === 'string' && targets.includes((channel as { url: string }).url))
-            .map((channel) => ({ channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }));
+            .filter((channel): channel is { name?: string; url: string; tvg?: { id?: string; name?: string } } => typeof (channel as { url?: unknown }).url === 'string' && targets.includes((channel as { url: string }).url))
+            .map((channel) => ({ channelKey: channel.tvg?.id || channel.tvg?.name || channel.name || channel.url, displayName: channel.name || channel.url, streamUrl: channel.url }));
         if (channels.length === 0) return;
         this.running = true;
         this.scanning.set(true);
