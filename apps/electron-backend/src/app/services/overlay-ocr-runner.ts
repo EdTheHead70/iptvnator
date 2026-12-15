@@ -49,8 +49,7 @@ export class OverlayOcrRunner {
                 .flatMap((l) => l.words ?? []),
         );
         const first = await worker.recognize(toPng(frame), {}, options);
-        let words = readWords(first.data);
-        const confident = () => words.filter((w) => {
+        const filterWords = (words: ReturnType<typeof readWords>) => words.filter((w) => {
             const text = w.text.trim();
             // Years are often rendered smaller and with lower contrast than
             // the title. Keep a plausible four-digit year even when it falls
@@ -58,13 +57,16 @@ export class OverlayOcrRunner {
             const isYear = /[([{]?\b(?:19|20)\d{2}\b[)\]}]?/.test(text);
             return text && (w.confidence >= this.minConfidence || isYear);
         });
-        // Semi-transparent station overlays can disappear in a hard local
-        // threshold. Retry the same crop as grayscale before reporting blank.
-        if (confident().length === 0) {
-            const fallback = await worker.recognize(toGrayscalePng(frame), {}, options);
-            words = readWords(fallback.data);
-        }
-        return confident().map((w) => ({
+        const thresholdWords = filterWords(readWords(first.data));
+        // Compare the thresholded and original grayscale crops. A hard local
+        // threshold can turn a small translucent title into punctuation even
+        // when the grayscale crop still contains recognizable letter shapes.
+        const fallback = await worker.recognize(toGrayscalePng(frame), {}, options);
+        const grayscaleWords = filterWords(readWords(fallback.data));
+        const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
+            total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
+        const words = score(grayscaleWords) > score(thresholdWords) ? grayscaleWords : thresholdWords;
+        return words.map((w) => ({
             text: w.text,
             confidence: w.confidence,
             y0: w.bbox.y0,
