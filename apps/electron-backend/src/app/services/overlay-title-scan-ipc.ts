@@ -22,6 +22,9 @@ export function registerOverlayTitleScanIpc(
 ): void {
     const operations = new Map<string, AbortController>();
     ipcMain.handle(OVERLAY_TITLE_SCAN, async (_event, request: OverlayTitleScanRequest) => {
+        // A hidden capture window is single-use; reject overlapping callers
+        // instead of aborting or corrupting the active stream capture.
+        if (operations.size > 0) return { busy: true, detected: 0 };
         const operationId = request.operationId || randomUUID();
         const controller = new AbortController();
         operations.set(operationId, controller);
