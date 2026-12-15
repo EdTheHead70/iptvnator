@@ -6,6 +6,12 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
 @Component({
     selector: 'app-settings-capture-section',
     imports: [MatSlideToggleModule, ReactiveFormsModule, SettingsCaptureRegionComponent],
+    styles: [`
+        .capture-preview-actions { display:flex; gap:8px; margin:8px 0; }
+        .capture-preview-frame { position:relative; width:min(640px,100%); background:#111; }
+        .capture-preview-frame img { display:block; width:100%; }
+        .capture-preview-box { position:absolute; border:3px solid #39e75f; background:rgb(57 231 95 / 14%); pointer-events:none; }
+    `],
     template: `
         <section class="settings-group" id="capture" [formGroup]="form()">
             <header class="settings-group__header">
@@ -25,6 +31,16 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                     </div>
                     <div formGroupName="overlayTitleProfile">
                     <app-settings-capture-region [profile]="form().get('overlayTitleProfile')!" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                    <div class="capture-preview-actions">
+                        <button type="button" (click)="grab.emit()">Grab frame</button>
+                        <button type="button" (click)="testRead.emit()">Test read</button>
+                    </div>
+                    @if (previewUrl(); as url) {
+                        <div class="capture-preview-frame">
+                            <img [src]="url" alt="Captured video frame" />
+                            <div class="capture-preview-box" [style.left.%]="form().get('overlayTitleProfile.crop.xFrac')?.value * 100" [style.top.%]="form().get('overlayTitleProfile.crop.yFrac')?.value * 100" [style.width.%]="form().get('overlayTitleProfile.crop.wFrac')?.value * 100" [style.height.%]="form().get('overlayTitleProfile.crop.hFrac')?.value * 100"></div>
+                        </div>
+                    }
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
