@@ -39,6 +39,7 @@ export class OverlayOcrRunner {
 
     /** OCR one grayscale band; returns only confident title words. */
     async recognize(frame: GrayFrame): Promise<OcrWord[]> {
+        if (frame.width < 3 || frame.height < 3) return [];
         const worker = await this.acquire();
         this.lastUsedAt = Date.now();
         const options = {
