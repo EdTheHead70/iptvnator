@@ -187,6 +187,11 @@ export function createSettingsForm(
                       crop: formBuilder.group({
                           xFrac: [0], yFrac: [0.08], wFrac: [0.175], hFrac: [0.2],
                       }),
+                      regions: formBuilder.group({
+                          title: formBuilder.group({ xFrac: [0], yFrac: [0.08], wFrac: [0.175], hFrac: [0.2] }),
+                          date: formBuilder.group({ xFrac: [0], yFrac: [0.3], wFrac: [0.4], hFrac: [0.12] }),
+                          seasonEpisode: formBuilder.group({ xFrac: [0], yFrac: [0.42], wFrac: [0.4], hFrac: [0.12] }),
+                      }),
                   }),
               }
             : {}),
@@ -317,6 +322,11 @@ export function createSettingsFromFormValue(
                 minConfidence: 50,
                 retryCount: 2,
                 crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
+                regions: {
+                    title: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
+                    date: { xFrac: 0, yFrac: 0.3, wFrac: 0.4, hFrac: 0.12 },
+                    seasonEpisode: { xFrac: 0, yFrac: 0.42, wFrac: 0.4, hFrac: 0.12 },
+                },
             },
         trustedPrivateNetworkEpgUrls:
             currentSettings.trustedPrivateNetworkEpgUrls ?? [],

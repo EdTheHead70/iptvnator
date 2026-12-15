@@ -30,7 +30,10 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         </div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
-                    <app-settings-capture-region [profile]="profileForm" [channels]="channels()" [selectedChannelUrl]="selectedChannelUrl()" [previewUrl]="previewUrl()" (channelSelected)="channelSelected.emit($event)" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                    @for (region of regionNames; track region.key) {
+                        <h4>{{ region.label }}</h4>
+                        <app-settings-capture-region [profile]="regionForm(region.key)" [channels]="channels()" [selectedChannelUrl]="selectedChannelUrl()" [previewUrl]="previewUrl()" (channelSelected)="channelSelected.emit($event)" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                    }
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" (click)="testRead.emit()">Test read</button>
@@ -75,5 +78,15 @@ export class SettingsCaptureSectionComponent {
 
     get profileForm(): FormGroup {
         return this.form().get('overlayTitleProfile') as FormGroup;
+    }
+
+    readonly regionNames = [
+        { key: 'title', label: 'Title / movie name' },
+        { key: 'date', label: 'Subtitle date' },
+        { key: 'seasonEpisode', label: 'Season / episode' },
+    ] as const;
+
+    regionForm(key: (typeof this.regionNames)[number]['key']): FormGroup {
+        return this.profileForm.get(`regions.${key}`) as FormGroup;
     }
 }
