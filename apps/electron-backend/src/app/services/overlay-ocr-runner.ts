@@ -70,9 +70,12 @@ export class OverlayOcrRunner {
         // when the grayscale crop still contains recognizable letter shapes.
         const fallback = await worker.recognize(toGrayscalePng(frame), {}, options);
         const grayscaleWords = filterWords(readWords(fallback.data));
+        const inverted = await worker.recognize(toInvertedPng(frame), {}, options);
+        const invertedWords = filterWords(readWords(inverted.data));
         const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
             total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
-        const words = score(grayscaleWords) > score(thresholdWords) ? grayscaleWords : thresholdWords;
+        const candidates = [thresholdWords, grayscaleWords, invertedWords];
+        const words = candidates.reduce((best, candidate) => score(candidate) > score(best) ? candidate : best, [] as ReturnType<typeof filterWords>);
         return words.map((w) => ({
             text: w.text,
             confidence: w.confidence,
@@ -208,6 +211,19 @@ function toGrayscalePng(frame: GrayFrame): Buffer {
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     for (let i = 0; i < frame.width * frame.height; i++) {
         const value = luminance(frame.data, i, rgba);
+        png.data[i * 4] = value;
+        png.data[i * 4 + 1] = value;
+        png.data[i * 4 + 2] = value;
+        png.data[i * 4 + 3] = 255;
+    }
+    return PNG.sync.write(png);
+}
+
+function toInvertedPng(frame: GrayFrame): Buffer {
+    const png = new PNG({ width: frame.width, height: frame.height });
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
+    for (let i = 0; i < frame.width * frame.height; i++) {
+        const value = 255 - luminance(frame.data, i, rgba);
         png.data[i * 4] = value;
         png.data[i * 4 + 1] = value;
         png.data[i * 4 + 2] = value;
