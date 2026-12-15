@@ -33,7 +33,7 @@ function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFI
             wFrac: number(crop.wFrac, DEFAULT_CAPTURE_PROFILE.crop.wFrac),
             hFrac: number(crop.hFrac, DEFAULT_CAPTURE_PROFILE.crop.hFrac),
         },
-        scale: number(value.scale, 6),
+        scale: number(value.scale, 10),
     };
 }
 
