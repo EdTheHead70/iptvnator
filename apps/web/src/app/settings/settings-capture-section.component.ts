@@ -38,6 +38,12 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                     </label>
                     <p>Green: title · Blue: date · Drag a box to move it, or use its corner handle to resize it.</p>
                     <app-settings-capture-region [profiles]="regionForms()" [showChannelSelector]="false" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                    @for (region of regionNames; track region.key) {
+                        <div class="setting-item" [formGroup]="regionForm(region.key)">
+                            <div class="setting-item__meta"><h4>{{ region.label }} OCR</h4><p>Configure confidence and retries for this region.</p></div>
+                            <div><label>Confidence <input type="number" min="0" max="100" formControlName="minConfidence" /></label><label>Retries <input type="number" min="0" max="5" formControlName="retryCount" /></label></div>
+                        </div>
+                    }
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" (click)="testRead.emit()">Test read</button>
