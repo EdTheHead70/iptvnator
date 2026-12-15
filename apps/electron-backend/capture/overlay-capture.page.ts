@@ -55,6 +55,7 @@ declare global {
 
 const video = document.createElement('video');
 video.muted = true;
+video.autoplay = true;
 video.crossOrigin = 'anonymous';
 video.playsInline = true;
 document.body.append(video);

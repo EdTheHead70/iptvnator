@@ -52,7 +52,12 @@ export function loadCaptureStream(
         const onManifest = () => {
             void video
                 .play()
-                .catch(() => finish(new Error('capture-play-failed')));
+                .catch(() => {
+                    video.muted = true;
+                    window.setTimeout(() => {
+                        void video.play().catch(() => finish(new Error('capture-play-failed')));
+                    }, 100);
+                });
         };
         const timer = setTimeout(
             () => finish(new Error('capture-frame-timeout')),
