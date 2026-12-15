@@ -6,11 +6,14 @@ import { selectChannels } from '@iptvnator/m3u-state';
 export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
+    readonly availableChannels = this.store.selectSignal(selectChannels);
+    readonly selectedChannelUrl = signal<string | null>(null);
     readonly previewUrl = signal<string | null>(null);
     readonly readResult = signal<string | null>(null);
 
     async grab(profile: unknown): Promise<void> {
-        const channel = (this.channels() as Array<{ name?: string; url?: string }>).find((item) => item.url);
+        const list = this.channels() as Array<{ name?: string; url?: string }>;
+        const channel = list.find((item) => item.url === this.selectedChannelUrl()) ?? list.find((item) => item.url);
         const capture = window.electron?.captureOverlayTitleFrame;
         if (!channel?.url || !capture) return;
         const result = await capture({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile, mode: 'full' });
@@ -26,10 +29,13 @@ export class SettingsCaptureFacade {
     }
 
     async testRead(profile: unknown): Promise<void> {
-        const channel = (this.channels() as Array<{ name?: string; url?: string }>).find((item) => item.url);
+        const list = this.channels() as Array<{ name?: string; url?: string }>;
+        const channel = list.find((item) => item.url === this.selectedChannelUrl()) ?? list.find((item) => item.url);
         const read = window.electron?.testReadOverlayTitle;
         if (!channel?.url || !read) return;
         const result = await read({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile });
         this.readResult.set(typeof result === 'object' && result ? String((result as { title?: unknown }).title ?? '') : '');
     }
+
+    selectChannel(url: string): void { this.selectedChannelUrl.set(url || null); }
 }

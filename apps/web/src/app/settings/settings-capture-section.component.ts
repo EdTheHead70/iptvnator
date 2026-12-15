@@ -30,7 +30,7 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         </div>
                     </div>
                     <div formGroupName="overlayTitleProfile">
-                    <app-settings-capture-region [profile]="profileForm" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
+                    <app-settings-capture-region [profile]="profileForm" [channels]="channels()" [selectedChannelUrl]="selectedChannelUrl()" [previewUrl]="previewUrl()" (channelSelected)="channelSelected.emit($event)" (grab)="grab.emit()" (testRead)="testRead.emit()" />
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" (click)="testRead.emit()">Test read</button>
@@ -73,6 +73,9 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
 export class SettingsCaptureSectionComponent {
     readonly form = input.required<FormGroup>();
     readonly previewUrl = input<string | null>(null);
+    readonly channels = input<readonly { name?: string; url?: string }[]>([]);
+    readonly selectedChannelUrl = input<string | null>(null);
+    readonly channelSelected = output<string>();
     readonly grab = output<void>();
     readonly testRead = output<void>();
 
