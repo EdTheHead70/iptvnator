@@ -75,9 +75,12 @@ export class OverlayOcrRunner {
         const invertedWords = filterWords(readWords(inverted.data));
         const green = await worker.recognize(toGreenPng(frame), {}, options);
         const greenWords = filterWords(readWords(green.data));
+        await worker.setParameters({ tessedit_pageseg_mode: '6' as PSM });
+        const block = await worker.recognize(toGrayscalePng(frame), {}, options);
+        const blockWords = filterWords(readWords(block.data));
         const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
             total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
-        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords];
+        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords, blockWords];
         const words = candidates.reduce((best, candidate) => score(candidate) > score(best) ? candidate : best, [] as ReturnType<typeof filterWords>);
         return words.map((w) => ({
             text: w.text,
