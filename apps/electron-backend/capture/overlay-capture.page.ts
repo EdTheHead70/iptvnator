@@ -183,7 +183,7 @@ window.overlayCapture.onRequest(async (request) => {
     }
 });
 
-/** The whole frame, downscaled, for the crop configurator's preview. */
+/** The whole native-resolution frame for the crop configurator's preview. */
 async function grabFullFrame(): Promise<{
     data: Uint8ClampedArray;
     width: number;
@@ -205,19 +205,14 @@ async function grabFullFrame(): Promise<{
             );
         });
     }
-    const maxPreviewWidth = 640;
-    const scale = Math.min(
-        1,
-        maxPreviewWidth / (video.videoWidth || maxPreviewWidth),
-    );
-    const width = Math.max(1, Math.round(video.videoWidth * scale));
-    const height = Math.max(1, Math.round(video.videoHeight * scale));
+    const width = video.videoWidth;
+    const height = video.videoHeight;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('canvas unavailable');
-    ctx.drawImage(video, 0, 0, width, height);
+    ctx.drawImage(video, 0, 0);
     const frame = ctx.getImageData(0, 0, width, height);
     return { data: frame.data, width: frame.width, height: frame.height };
 }
