@@ -7,6 +7,7 @@ export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
     readonly previewUrl = signal<string | null>(null);
+    readonly readResult = signal<string | null>(null);
 
     async grab(profile: unknown): Promise<void> {
         const channel = (this.channels() as Array<{ name?: string; url?: string }>).find((item) => item.url);
@@ -22,5 +23,13 @@ export class SettingsCaptureFacade {
         for (let index = 0; index < value.width * value.height; index++) { const pixel = value.data[index]; rgba[index * 4] = pixel; rgba[index * 4 + 1] = pixel; rgba[index * 4 + 2] = pixel; rgba[index * 4 + 3] = 255; }
         context.putImageData(new ImageData(rgba, value.width, value.height), 0, 0);
         this.previewUrl.set(canvas.toDataURL('image/png'));
+    }
+
+    async testRead(profile: unknown): Promise<void> {
+        const channel = (this.channels() as Array<{ name?: string; url?: string }>).find((item) => item.url);
+        const read = window.electron?.testReadOverlayTitle;
+        if (!channel?.url || !read) return;
+        const result = await read({ channel: { channelKey: channel.name ?? channel.url, displayName: channel.name ?? channel.url, streamUrl: channel.url }, profile });
+        this.readResult.set(typeof result === 'object' && result ? String((result as { title?: unknown }).title ?? '') : '');
     }
 }

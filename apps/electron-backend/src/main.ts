@@ -67,7 +67,13 @@ app.setName('iptvnator');
 registerOverlayCaptureHandler();
 let overlayTitleScanServicePromise: ReturnType<typeof createOverlayTitleScanService> | undefined;
 registerOverlayTitleScanIpc(() =>
-    (overlayTitleScanServicePromise ??= createOverlayTitleScanService())
+    (overlayTitleScanServicePromise ??= createOverlayTitleScanService()),
+    async (request, signal) => {
+        const value = request && typeof request === 'object' ? request as { channel?: Parameters<import('./app/services/overlay-title-scan.service').OverlayTitleScanService['readTitle']>[0] } : {};
+        if (!value.channel) return { supported: false };
+        const service = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
+        return { supported: true, title: await service.readTitle(value.channel, signal) ?? '' };
+    }
 );
 
 traceStartupPhase('compile-cache', () => readCompileCacheOutcome());

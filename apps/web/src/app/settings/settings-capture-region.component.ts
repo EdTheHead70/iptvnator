@@ -15,7 +15,8 @@ import { MatButtonModule } from '@angular/material/button';
                     <p>No captured frame yet. Select a channel and grab a frame.</p>
                 }
             </div>
-            <button mat-stroked-button type="button" (click)="grab.emit()">Grab frame</button>
+            <div><button mat-stroked-button type="button" (click)="grab.emit()">Grab frame</button>
+            <button mat-stroked-button type="button" (click)="testRead.emit()">Test Read</button></div>
         </div>
     `,
     styles: [`
@@ -31,6 +32,7 @@ export class SettingsCaptureRegionComponent {
     readonly profile = input.required<FormGroup>();
     readonly previewUrl = input<string | null>(null);
     readonly grab = output<void>();
+    readonly testRead = output<void>();
     private readonly viewport = viewChild<ElementRef<HTMLDivElement>>('viewport');
     private dragging = false;
     private start = { x: 0, y: 0, crop: { x: 0, y: 0 } };

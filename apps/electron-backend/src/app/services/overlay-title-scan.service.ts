@@ -41,4 +41,15 @@ export class OverlayTitleScanService {
         }
         return detected;
     }
+
+    async readTitle(
+        channel: OverlayTitleScanChannel,
+        signal: AbortSignal,
+    ): Promise<string | undefined> {
+        return retryOverlayTitleRead(async () => {
+            const frame = await this.frames.read(channel, signal);
+            const value = await this.text.read(frame);
+            return { value, retryable: value === undefined };
+        }, signal);
+    }
 }
