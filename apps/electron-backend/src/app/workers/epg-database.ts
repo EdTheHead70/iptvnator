@@ -101,6 +101,7 @@ export class EpgDatabase {
             WHERE source_url = ?
               AND (start >= date('now') OR start < date('now', '-7 days'))
         `);
+        this.repairProgramSearchIndexIfNeeded();
     }
 
     /**
@@ -230,6 +231,15 @@ export class EpgDatabase {
 
     rebuildProgramSearchIndex(): void {
         this.db.prepare("INSERT INTO epg_programs_fts(epg_programs_fts) VALUES ('rebuild')").run();
+    }
+
+    private repairProgramSearchIndexIfNeeded(): void {
+        try {
+            this.db.prepare("INSERT INTO epg_programs_fts(epg_programs_fts) VALUES ('integrity-check')").run();
+        } catch (error) {
+            if ((error as { code?: string })?.code !== 'SQLITE_CORRUPT_VTAB') throw error;
+            this.rebuildProgramSearchIndex();
+        }
     }
 
     /**
