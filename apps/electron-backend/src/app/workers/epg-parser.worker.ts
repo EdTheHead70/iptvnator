@@ -165,6 +165,17 @@ async function fetchAndParseEpgStreaming(
         // failure rolls back the replacement; parsing never changes live rows.
         staged.commit();
     } catch (error) {
+        if ((error as { code?: string })?.code === 'SQLITE_CORRUPT_VTAB') {
+            let repairDatabase: EpgDatabase | undefined;
+            try {
+                repairDatabase = new EpgDatabase(Database);
+                repairDatabase.rebuildProgramSearchIndex();
+            } catch (repairError) {
+                epgLogger.error(loggerLabel, 'Failed to rebuild EPG search index:', repairError);
+            } finally {
+                repairDatabase?.close();
+            }
+        }
         throw toEpgFetchError(error, url);
     } finally {
         decodedStream?.destroy();

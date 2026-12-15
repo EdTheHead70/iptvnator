@@ -228,6 +228,10 @@ export class EpgDatabase {
         this.db.close();
     }
 
+    rebuildProgramSearchIndex(): void {
+        this.db.prepare("INSERT INTO epg_programs_fts(epg_programs_fts) VALUES ('rebuild')").run();
+    }
+
     /**
      * Create the unique (channel_id, start, title, source_url) dedup index.
      *
