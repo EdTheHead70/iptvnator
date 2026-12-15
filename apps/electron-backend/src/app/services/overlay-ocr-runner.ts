@@ -2,6 +2,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { app } from 'electron';
 import { PNG } from 'pngjs';
+import type { PSM } from 'tesseract.js';
 
 export interface GrayFrame {
     readonly data: Uint8Array | Uint8ClampedArray;
@@ -48,6 +49,12 @@ export class OverlayOcrRunner {
                 .flatMap((p) => p.lines ?? [])
                 .flatMap((l) => l.words ?? []),
         );
+        await worker.setParameters({
+            // The configured title region is a single burned-in line; the
+            // default page layout often interprets its small glyphs as noise.
+            tessedit_pageseg_mode: '7' as PSM,
+            preserve_interword_spaces: '1',
+        });
         const first = await worker.recognize(toPng(frame), {}, options);
         const filterWords = (words: ReturnType<typeof readWords>) => words.filter((w) => {
             const text = w.text.trim();

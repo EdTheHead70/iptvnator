@@ -43,6 +43,7 @@ describe('OverlayOcrRunner initialization failure', () => {
         jest.mocked(existsSync).mockReturnValue(true);
         const worker = {
             recognize: jest.fn().mockResolvedValue({ data: { blocks: [] } }),
+            setParameters: jest.fn().mockResolvedValue(undefined),
             terminate: jest.fn(),
         };
         jest.mocked(createWorker).mockResolvedValue(worker as never);
@@ -78,6 +79,7 @@ describe('OverlayOcrRunner initialization failure', () => {
                     ] }] }] }],
                 },
             }),
+            setParameters: jest.fn().mockResolvedValue(undefined),
             terminate: jest.fn(),
         };
         jest.mocked(createWorker).mockResolvedValue(worker as never);
