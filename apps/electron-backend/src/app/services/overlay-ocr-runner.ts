@@ -154,7 +154,7 @@ export function grayFrameToPng(frame: GrayFrame): Buffer {
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     let total = 0;
     for (let i = 0; i < frame.width * frame.height; i++) total += frame.data[rgba ? i * 4 : i];
-    const threshold = Math.min(200, Math.max(100, total / (frame.width * frame.height) + 35));
+    const threshold = Math.min(180, Math.max(70, total / (frame.width * frame.height) + 20));
     for (let i = 0; i < frame.width * frame.height; i++) {
         const source = frame.data[rgba ? i * 4 : i];
         const v = source >= threshold ? 255 : 0;
