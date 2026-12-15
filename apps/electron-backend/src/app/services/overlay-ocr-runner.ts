@@ -152,8 +152,12 @@ async function createOcrWorker(onError: (error: unknown) => void) {
 export function grayFrameToPng(frame: GrayFrame): Buffer {
     const png = new PNG({ width: frame.width, height: frame.height });
     const rgba = frame.data.length >= frame.width * frame.height * 4;
+    let total = 0;
+    for (let i = 0; i < frame.width * frame.height; i++) total += frame.data[rgba ? i * 4 : i];
+    const threshold = Math.min(200, Math.max(100, total / (frame.width * frame.height) + 35));
     for (let i = 0; i < frame.width * frame.height; i++) {
-        const v = frame.data[rgba ? i * 4 : i];
+        const source = frame.data[rgba ? i * 4 : i];
+        const v = source >= threshold ? 255 : 0;
         png.data[i * 4] = v;
         png.data[i * 4 + 1] = v;
         png.data[i * 4 + 2] = v;
