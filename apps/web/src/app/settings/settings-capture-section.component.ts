@@ -35,12 +35,6 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" (click)="testRead.emit()">Test read</button>
                     </div>
-                    @if (previewUrl(); as url) {
-                        <div class="capture-preview-frame">
-                            <img [src]="url" alt="Captured video frame" />
-                            <div class="capture-preview-box" [style.left.%]="form().get('overlayTitleProfile.crop.xFrac')?.value * 100" [style.top.%]="form().get('overlayTitleProfile.crop.yFrac')?.value * 100" [style.width.%]="form().get('overlayTitleProfile.crop.wFrac')?.value * 100" [style.height.%]="form().get('overlayTitleProfile.crop.hFrac')?.value * 100"></div>
-                        </div>
-                    }
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
