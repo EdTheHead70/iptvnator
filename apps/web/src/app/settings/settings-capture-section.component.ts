@@ -36,10 +36,8 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                             @for (channel of channels(); track channel.url) { <option [value]="channel.url">{{ channel.name || channel.url }}</option> }
                         </select>
                     </label>
-                    @for (region of regionNames; track region.key) {
-                        <h4>{{ region.label }}</h4>
-                        <app-settings-capture-region [profile]="regionForm(region.key)" [showChannelSelector]="false" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
-                    }
+                    <p>Green: title · Blue: date · Orange: season/episode</p>
+                    <app-settings-capture-region [profiles]="regionForms()" [showChannelSelector]="false" [previewUrl]="previewUrl()" (grab)="grab.emit()" (testRead)="testRead.emit()" />
                     <div class="capture-preview-actions">
                         <button type="button" (click)="grab.emit()">Grab frame</button>
                         <button type="button" (click)="testRead.emit()">Test read</button>
@@ -57,13 +55,6 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                             <p>Retry when brightness or background prevents a read.</p>
                         </div>
                         <input type="number" min="0" max="5" formControlName="retryCount" />
-                    </div>
-                    <div formGroupName="crop">
-                        <p>Capture region (fractions of the video frame)</p>
-                        <label>X <input type="range" min="0" max="1" step="0.01" formControlName="xFrac" /></label>
-                        <label>Y <input type="range" min="0" max="1" step="0.01" formControlName="yFrac" /></label>
-                        <label>Width <input type="range" min="0.02" max="1" step="0.01" formControlName="wFrac" /></label>
-                        <label>Height <input type="range" min="0.02" max="1" step="0.01" formControlName="hFrac" /></label>
                     </div>
                     </div>
                     <p>Use a channel’s context menu to start a scan. Results are written as repeated hourly EPG entries.</p>
@@ -95,4 +86,6 @@ export class SettingsCaptureSectionComponent {
     regionForm(key: (typeof this.regionNames)[number]['key']): FormGroup {
         return this.profileForm.get(`regions.${key}`) as FormGroup;
     }
+
+    regionForms(): FormGroup[] { return this.regionNames.map(({ key }) => this.regionForm(key)); }
 }

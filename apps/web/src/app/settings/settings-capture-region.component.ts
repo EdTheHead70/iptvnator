@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
     selector: 'app-settings-capture-region',
     imports: [MatButtonModule, ReactiveFormsModule],
     template: `
-        <div class="capture-region" [formGroup]="profile()">
+        <div class="capture-region">
             @if (showChannelSelector()) { <label>Channel
                 <select [value]="selectedChannelUrl() ?? ''" (change)="channelSelected.emit($any($event.target).value)">
                     <option value="">Select a channel</option>
@@ -16,7 +16,9 @@ import { MatButtonModule } from '@angular/material/button';
             <div #viewport class="capture-region__viewport">
                 @if (previewUrl()) {
                     <img [src]="previewUrl()" alt="Captured video frame" draggable="false" />
-                    <div class="capture-region__box" [style.left.%]="crop().get('xFrac')?.value * 100" [style.top.%]="crop().get('yFrac')?.value * 100" [style.width.%]="crop().get('wFrac')?.value * 100" [style.height.%]="crop().get('hFrac')?.value * 100" (pointerdown)="startDrag($event)"></div>
+                    @for (profile of profiles(); let index = $index; track index) {
+                        <div class="capture-region__box" [class.capture-region__box--date]="index === 1" [class.capture-region__box--episode]="index === 2" [style.left.%]="crop(profile).get('xFrac')?.value * 100" [style.top.%]="crop(profile).get('yFrac')?.value * 100" [style.width.%]="crop(profile).get('wFrac')?.value * 100" [style.height.%]="crop(profile).get('hFrac')?.value * 100" (pointerdown)="startDrag($event, index)"></div>
+                    }
                 } @else {
                     <p>No captured frame yet. Select a channel and grab a frame.</p>
                 }
@@ -28,12 +30,14 @@ import { MatButtonModule } from '@angular/material/button';
         .capture-region__viewport { position: relative; width: min(640px, 100%); min-height: 180px; display: grid; place-items: center; background: #111; overflow: hidden; }
         .capture-region__viewport img { display: block; width: 100%; user-select: none; }
         .capture-region__box { position: absolute; border: 3px solid #39e75f; background: rgb(57 231 95 / 14%); cursor: move; touch-action: none; }
+        .capture-region__box--date { border-color: #42a5f5; background: rgb(66 165 245 / 14%); }
+        .capture-region__box--episode { border-color: #ffb74d; background: rgb(255 183 77 / 14%); }
         .capture-region__viewport p { color: #ddd; padding: 24px; }
     `],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsCaptureRegionComponent {
-    readonly profile = input.required<FormGroup>();
+    readonly profiles = input<readonly FormGroup[]>([]);
     readonly previewUrl = input<string | null>(null);
     readonly channels = input<readonly { name?: string; url?: string }[]>([]);
     readonly selectedChannelUrl = input<string | null>(null);
@@ -43,16 +47,16 @@ export class SettingsCaptureRegionComponent {
     readonly testRead = output<void>();
     private readonly viewport = viewChild<ElementRef<HTMLDivElement>>('viewport');
     private dragging = false;
-    private start = { x: 0, y: 0, crop: { x: 0, y: 0 } };
+    private start = { x: 0, y: 0, index: 0, crop: { x: 0, y: 0 } };
 
-    crop(): FormGroup { return this.profile().get('crop') as FormGroup; }
+    crop(profile: FormGroup): FormGroup { return profile.get('crop') as FormGroup; }
 
-    startDrag(event: PointerEvent): void {
+    startDrag(event: PointerEvent, index: number): void {
         const element = event.currentTarget as HTMLElement;
         element.setPointerCapture(event.pointerId);
-        const crop = this.crop();
+        const crop = this.crop(this.profiles()[index]);
         this.dragging = true;
-        this.start = { x: event.clientX, y: event.clientY, crop: { x: Number(crop.get('xFrac')?.value), y: Number(crop.get('yFrac')?.value) } };
+        this.start = { x: event.clientX, y: event.clientY, index, crop: { x: Number(crop.get('xFrac')?.value), y: Number(crop.get('yFrac')?.value) } };
         const move = (moveEvent: PointerEvent) => this.drag(moveEvent);
         const end = () => { this.dragging = false; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); };
         window.addEventListener('pointermove', move);
@@ -63,7 +67,7 @@ export class SettingsCaptureRegionComponent {
         if (!this.dragging) return;
         const bounds = this.viewport()?.nativeElement.getBoundingClientRect();
         if (!bounds) return;
-        const crop = this.crop();
+        const crop = this.crop(this.profiles()[this.start.index]);
         crop.patchValue({ xFrac: clamp(this.start.crop.x + (event.clientX - this.start.x) / bounds.width, 0, 1 - Number(crop.get('wFrac')?.value)), yFrac: clamp(this.start.crop.y + (event.clientY - this.start.y) / bounds.height, 0, 1 - Number(crop.get('hFrac')?.value)) });
         crop.markAsDirty();
     }
