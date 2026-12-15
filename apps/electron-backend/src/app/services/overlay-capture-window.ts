@@ -19,7 +19,11 @@ function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFI
     const value = profile && typeof profile === 'object' ? profile as Record<string, unknown> : {};
     const regions = value.regions && typeof value.regions === 'object' ? value.regions as Record<string, unknown> : {};
     const titleRegion = regions.title && typeof regions.title === 'object' ? regions.title as Record<string, unknown> : {};
-    const crop = value.crop && typeof value.crop === 'object' ? value.crop as Record<string, unknown> : titleRegion;
+    const crop = Object.keys(titleRegion).length > 0
+        ? titleRegion
+        : value.crop && typeof value.crop === 'object'
+          ? value.crop as Record<string, unknown>
+          : {};
     const number = (candidate: unknown, fallback: number) => typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : fallback;
     return {
         id: typeof value.id === 'string' ? value.id : DEFAULT_CAPTURE_PROFILE.id,
@@ -29,7 +33,7 @@ function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFI
             wFrac: number(crop.wFrac, DEFAULT_CAPTURE_PROFILE.crop.wFrac),
             hFrac: number(crop.hFrac, DEFAULT_CAPTURE_PROFILE.crop.hFrac),
         },
-        scale: number(value.scale, DEFAULT_CAPTURE_PROFILE.scale),
+        scale: number(value.scale, 6),
     };
 }
 
