@@ -3,6 +3,10 @@ import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { PlaylistsService, SettingsStore } from '@iptvnator/services';
 import { firstValueFrom } from 'rxjs';
+import {
+    normalizeOverlayTitleScanInterval,
+    shouldRunOverlayTitleScanOnStartup,
+} from '@iptvnator/shared/interfaces';
 
 @Injectable({ providedIn: 'root' })
 export class OverlayTitleScanSchedulerService {
@@ -68,11 +72,11 @@ export class OverlayTitleScanSchedulerService {
     }
 
     private schedule(): void {
-        if (this.settings.overlayTitleScanOnStartup?.() !== false && !this.startupRun) {
+        if (shouldRunOverlayTitleScanOnStartup(this.settings.overlayTitleScanOnStartup?.()) && !this.startupRun) {
             this.startupRun = true;
             window.setTimeout(() => void this.scanNow(), 5_000);
         }
-        const minutes = Math.max(5, Number(this.settings.overlayTitleScanIntervalMinutes?.() ?? 60));
+        const minutes = normalizeOverlayTitleScanInterval(this.settings.overlayTitleScanIntervalMinutes?.());
         this.timer = window.setInterval(() => void this.scanNow(), minutes * 60_000);
     }
 

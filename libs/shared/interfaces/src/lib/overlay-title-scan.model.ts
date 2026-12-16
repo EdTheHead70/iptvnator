@@ -126,6 +126,15 @@ export function createDefaultOverlayTitleProfile(): OverlayTitleCaptureProfile {
     };
 }
 
+export function normalizeOverlayTitleScanInterval(value: unknown): number {
+    const minutes = Number(value ?? 60);
+    return Number.isFinite(minutes) ? Math.max(5, Math.min(1440, Math.round(minutes))) : 60;
+}
+
+export function shouldRunOverlayTitleScanOnStartup(value: unknown): boolean {
+    return value !== false;
+}
+
 /** Dedicated EPG source: synthetic programs never mix with XMLTV imports. */
 export const SYNTHETIC_EPG_SOURCE_URL = 'synthetic://on-screen-titles';
 
