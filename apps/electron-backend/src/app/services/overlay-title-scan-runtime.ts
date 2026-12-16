@@ -37,7 +37,19 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
             const titles: string[] = [];
             for (const value of frames) {
                 if (!value || typeof value !== 'object') continue;
-                const words = await ocr.recognize(value as Parameters<OverlayOcrRunner['recognize']>[0]);
+                const candidate = value as Partial<Parameters<OverlayOcrRunner['recognize']>[0]>;
+                // A decoder can briefly report a narrow/invalid crop while a
+                // live stream is joining. Never hand those dimensions to
+                // Tesseract; it emits noisy "too small to scale" warnings.
+                if (
+                    typeof candidate.width !== 'number' ||
+                    typeof candidate.height !== 'number' ||
+                    candidate.width < 3 ||
+                    candidate.height < 3
+                ) {
+                    continue;
+                }
+                const words = await ocr.recognize(candidate as Parameters<OverlayOcrRunner['recognize']>[0]);
                 const title = words.map((word) => word.text.trim()).filter(Boolean).join(' ').trim();
                 if (title) titles.push(title);
             }
