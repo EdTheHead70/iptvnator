@@ -30,7 +30,7 @@ export class OverlayTitleScanSchedulerService {
         this.timer = window.setInterval(() => void this.scanNow(), minutes * 60_000);
     }
 
-    async scanNow(): Promise<void> {
+    async scanNow(profileOverride?: unknown, epgHoursOverride?: number): Promise<void> {
         const scanOverlayTitles = window.electron?.scanOverlayTitles;
         if (!scanOverlayTitles || this.running || this.settings.overlayTitleScanEnabled?.() !== true) return;
         const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
@@ -44,7 +44,11 @@ export class OverlayTitleScanSchedulerService {
         this.running = true;
         this.scanning.set(true);
         try {
-            await scanOverlayTitles({ channels, profile: this.settings.overlayTitleProfile?.(), epgHours: this.settings.overlayTitleEpgHours?.() ?? 24 });
+            await scanOverlayTitles({
+                channels,
+                profile: profileOverride ?? this.settings.overlayTitleProfile?.(),
+                epgHours: epgHoursOverride ?? this.settings.overlayTitleEpgHours?.() ?? 24,
+            });
         } finally {
             this.running = false;
             this.scanning.set(false);
