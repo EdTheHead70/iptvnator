@@ -73,13 +73,17 @@ registerOverlayTitleScanIpc(() =>
         if (!value.channel) return { supported: false };
         const service = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
         try {
-            return { supported: true, title: await service.readTitle(value.channel, signal, value.profile) ?? '' };
+            const title = await service.readTitle(value.channel, signal, value.profile);
+            if (title) await service.persistTitle(value.channel, title);
+            return { supported: true, title: title ?? '' };
         } catch (error) {
             if (!String(error).includes('Object has been destroyed')) throw error;
             // Do not cache a service whose hidden BrowserWindow was destroyed.
             overlayTitleScanServicePromise = undefined;
             const recovered = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
-            return { supported: true, title: await recovered.readTitle(value.channel, signal, value.profile) ?? '' };
+            const title = await recovered.readTitle(value.channel, signal, value.profile);
+            if (title) await recovered.persistTitle(value.channel, title);
+            return { supported: true, title: title ?? '' };
         }
     }
 );

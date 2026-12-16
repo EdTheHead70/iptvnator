@@ -69,6 +69,18 @@ export class OverlayTitleScanService {
             return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
         }, signal);
     }
+
+    async persistTitle(
+        channel: OverlayTitleScanChannel,
+        title: string,
+        epgHours = 24,
+    ): Promise<void> {
+        await this.epg.writeTitle({
+            channel: channel.channelKey,
+            title: moveYearToEnd(title),
+            description: `Captured on-screen title from ${channel.displayName}`,
+        }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))));
+    }
 }
 
 function isCaptureFailure(value: unknown): value is OverlayTitleCaptureFailure {
