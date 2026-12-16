@@ -55,9 +55,9 @@ export class OverlayTitleScanSchedulerService {
         this.timer = window.setInterval(() => void this.scanNow(), minutes * 60_000);
     }
 
-    async scanNow(profileOverride?: unknown, epgHoursOverride?: number): Promise<void> {
+    async scanNow(profileOverride?: unknown, epgHoursOverride?: number, manual = false): Promise<void> {
         const scanOverlayTitles = window.electron?.scanOverlayTitles;
-        if (!scanOverlayTitles || this.running || this.settings.overlayTitleScanEnabled?.() !== true) return;
+        if (!scanOverlayTitles || this.running || (!manual && this.settings.overlayTitleScanEnabled?.() !== true)) return;
         const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
         const loaded = this.store.selectSignal(selectChannels)() as Array<{ name?: string; url?: string; tvg?: { id?: string; name?: string } }>;
         const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;

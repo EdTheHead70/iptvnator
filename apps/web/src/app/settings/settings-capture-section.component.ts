@@ -22,7 +22,6 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
             </header>
             <section class="settings-section">
                 <div class="settings-card">
-                    <button type="button" (click)="showDebug.set(!showDebug())">{{ showDebug() ? 'Hide debug view' : 'Show debug view' }}</button>
                     @if (showDebug()) {
                         <pre class="capture-debug">channel={{ selectedChannelUrl() || 'none' }}
 profile={{ profileForm.value | json }}
@@ -66,22 +65,7 @@ preview={{ previewUrl() ? 'available' : 'none' }}</pre>
                         <div class="setting-item"><div class="setting-item__meta"><h4>Scan log</h4><p>Results from the most recent Scan now run.</p></div></div>
                         <pre class="capture-scan-log" role="log" aria-live="polite">{{ scanLog().join('\n') }}</pre>
                     }
-                    <div class="setting-item">
-                        <div class="setting-item__meta">
-                            <h4>OCR confidence threshold</h4>
-                            <p>Ignore reads below this confidence percentage.</p>
-                        </div>
-                        <input type="number" min="0" max="100" formControlName="minConfidence" />
                     </div>
-                    <div class="setting-item">
-                        <div class="setting-item__meta">
-                            <h4>Retries for blank reads</h4>
-                            <p>Retry when brightness or background prevents a read.</p>
-                        </div>
-                        <input type="number" min="0" max="5" formControlName="retryCount" />
-                    </div>
-                    </div>
-                    <p>Use a channel’s context menu to start a scan. Results are written as repeated hourly EPG entries.</p>
                 </div>
             </section>
         </section>
