@@ -88,6 +88,13 @@ export class EpgWorkerService {
         programs: readonly EpgProgram[]
     ): Promise<void> {
         await this.runtime.writeSyntheticPrograms(sourceUrl, programs);
+        // Synthetic title writes share the EPG database but do not go through
+        // the XMLTV fetch queue. Publish the same completion signal so the
+        // renderer invalidates its schedule cache immediately.
+        this.sendProgressToRenderer(sourceUrl, 'complete', {
+            totalChannels: 0,
+            totalPrograms: programs.length,
+        });
     }
 
     deleteFetchedUrl(url: string): void {
