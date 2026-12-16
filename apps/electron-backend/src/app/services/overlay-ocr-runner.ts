@@ -40,6 +40,12 @@ export class OverlayOcrRunner {
     /** OCR one grayscale band; returns only confident title words. */
     async recognize(frame: GrayFrame): Promise<OcrWord[]> {
         if (frame.width < 3 || frame.height < 3) return [];
+        // Tesseract can split a mostly blank crop into one- or two-pixel line
+        // images and then print "Image too small to scale" for each fragment.
+        // Require visible horizontal signal before starting the worker. This
+        // is deliberately conservative: a real title contains several
+        // columns with measurable luminance variation.
+        if (!hasReadableHorizontalSignal(frame)) return [];
         const worker = await this.acquire();
         this.lastUsedAt = Date.now();
         const options = {
@@ -152,6 +158,24 @@ export class OverlayOcrRunner {
             throw error;
         }
     }
+}
+
+function hasReadableHorizontalSignal(frame: GrayFrame): boolean {
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
+    let activeColumns = 0;
+    for (let x = 0; x < frame.width; x++) {
+        let min = 255;
+        let max = 0;
+        for (let y = 0; y < frame.height; y++) {
+            const index = y * frame.width + x;
+            const value = luminance(frame.data, index, rgba);
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+        }
+        if (max - min >= 10) activeColumns++;
+        if (activeColumns >= 3) return true;
+    }
+    return false;
 }
 
 function trainedDataDir(): string {

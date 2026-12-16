@@ -25,7 +25,7 @@ describe('OverlayOcrRunner initialization failure', () => {
             const pending = runner.recognize({
                 width: 3,
                 height: 3,
-                data: new Uint8Array(9).fill(255),
+                data: new Uint8Array([0, 255, 0, 255, 0, 255, 0, 255, 0]),
             });
             const assertion = expect(pending).rejects.toThrow(
                 'OCR initialization failed'
@@ -53,7 +53,7 @@ describe('OverlayOcrRunner initialization failure', () => {
                 runner.recognize({
                     width: 3,
                     height: 3,
-                    data: new Uint8Array(9).fill(255),
+                    data: new Uint8Array([0, 255, 0, 255, 0, 255, 0, 255, 0]),
                 })
             ).resolves.toEqual([]);
             expect(createWorker).toHaveBeenLastCalledWith(
@@ -85,7 +85,7 @@ describe('OverlayOcrRunner initialization failure', () => {
         jest.mocked(createWorker).mockResolvedValue(worker as never);
         const runner = new OverlayOcrRunner(60);
         try {
-            await expect(runner.recognize({ width: 3, height: 3, data: new Uint8Array(9) }))
+            await expect(runner.recognize({ width: 3, height: 3, data: new Uint8Array([0, 255, 0, 255, 0, 255, 0, 255, 0]) }))
                 .resolves.toEqual([
                     { text: '(2026)', confidence: 35, y0: 0, y1: 1 },
                 ]);
