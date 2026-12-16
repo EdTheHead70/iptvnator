@@ -1,7 +1,13 @@
-import { OverlayTitleScanService } from './overlay-title-scan.service';
+import { moveYearToEnd, OverlayTitleScanService } from './overlay-title-scan.service';
 import { SyntheticEpgWriter } from './synthetic-epg-writer';
 
 describe('OverlayTitleScanService', () => {
+    it('moves a broadcast year to the end of the title', () => {
+        expect(moveYearToEnd('A SENSE (2026) SENSIBILITY')).toBe(
+            'A SENSE SENSIBILITY (2026)'
+        );
+    });
+
     it('retries a blank read and writes the recovered title', async () => {
         const frames = { read: jest.fn().mockResolvedValue({}) };
         const text = { read: jest.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce('Recovered') };

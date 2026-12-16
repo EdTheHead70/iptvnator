@@ -30,14 +30,14 @@ export class OverlayTitleScanService {
                 async () => {
                     const frame = await this.frames.read(channel, signal, profile);
                     const value = await this.text.read(frame);
-                    return { value, retryable: value === undefined };
+                    return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
                 },
                 signal,
             );
             if (!title) continue;
             await this.epg.writeTitle({
                 channel: channel.channelKey,
-                title,
+                title: moveYearToEnd(title),
                 description: `Captured on-screen title from ${channel.displayName}`,
             }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))));
             detected += 1;
@@ -53,7 +53,18 @@ export class OverlayTitleScanService {
         return retryOverlayTitleRead(async () => {
             const frame = await this.frames.read(channel, signal, profile);
             const value = await this.text.read(frame);
-            return { value, retryable: value === undefined };
+            return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
         }, signal);
     }
+}
+
+/** Keep a broadcast year attached to the end of the normalized title. */
+export function moveYearToEnd(title: string): string {
+    const years = title.match(/\(?\b(?:19|20)\d{2}\b\)?/g) ?? [];
+    if (years.length === 0) return title.trim();
+    const withoutYears = title
+        .replace(/\(?\b(?:19|20)\d{2}\b\)?/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return `${withoutYears} ${years.join(' ')}`.trim();
 }
