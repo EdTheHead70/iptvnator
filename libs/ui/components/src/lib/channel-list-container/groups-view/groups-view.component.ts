@@ -340,9 +340,11 @@ export class GroupsViewComponent {
             const savedUrl = restoreLastChannel(playlistId);
             this.restoredChannelPlaylistId = playlistId;
             if (!savedUrl) return;
-            const channel = Object.values(groups)
-                .flat()
-                .find((candidate) => candidate.url === savedUrl);
+            const channel = Object.values(groups).reduce<Channel | undefined>(
+                (found, candidates) =>
+                    found ?? candidates.find((candidate) => candidate.url === savedUrl),
+                undefined
+            );
             if (channel) this.channelSelected.emit(channel);
         });
 
