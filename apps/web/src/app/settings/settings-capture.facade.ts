@@ -1,21 +1,30 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
-import { SettingsStore } from '@iptvnator/services';
+import { PlaylistsService, SettingsStore } from '@iptvnator/services';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
     private readonly settings = inject(SettingsStore);
+    private readonly playlistsService = inject(PlaylistsService);
     private readonly playlistContext = inject(PlaylistContextFacade);
+    private readonly persistedChannels = signal<readonly { name?: string; url?: string }[]>([]);
     readonly availableChannels = () => {
         const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
         const loaded = this.channels() as Array<{ name?: string; url?: string }>;
         const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
         const playlistItems = active?.items ?? active?.playlist?.items;
-        const channels = loaded.length > 0 ? loaded : Array.isArray(playlistItems) ? playlistItems as Array<{ name?: string; url?: string }> : [];
+        const channels = loaded.length > 0
+            ? loaded
+            : this.persistedChannels().length > 0
+                ? this.persistedChannels()
+                : Array.isArray(playlistItems)
+                    ? playlistItems as Array<{ name?: string; url?: string }>
+                    : [];
         return channels.filter((channel) => channel.url && enabled.includes(channel.url));
     };
     readonly selectedChannelUrl = signal<string | null>(null);
@@ -24,6 +33,26 @@ export class SettingsCaptureFacade {
     readonly readResult = signal<string | null>(null);
     readonly readError = signal<string | null>(null);
     readonly reading = signal(false);
+
+    /** Load playlist items directly so Settings does not depend on a group
+     * having been opened in the channel-list view first. */
+    async loadChannels(): Promise<void> {
+        try {
+            const metas = await firstValueFrom(this.playlistsService.getAllPlaylists());
+            const playlists = await Promise.all(
+                metas.map((meta) => firstValueFrom(this.playlistsService.getPlaylistById(meta._id)))
+            );
+            const channels = playlists.reduce<Array<{ name?: string; url?: string }>>((all, playlist) => {
+                const items = (playlist as unknown as { items?: unknown[] } | null)?.items;
+                if (Array.isArray(items)) all.push(...items as Array<{ name?: string; url?: string }>);
+                return all;
+            }, []);
+            this.persistedChannels.set(channels);
+        } catch {
+            // The NgRx channel projection remains the fallback when a source
+            // is unavailable or the runtime does not expose full playlists.
+        }
+    }
 
     async grab(profile: unknown): Promise<void> {
         const list = this.availableChannels() as Array<{ name?: string; url?: string }>;
