@@ -34,11 +34,12 @@ export class SettingsCaptureFacade {
     /** Load playlist items directly so Settings does not depend on a group
      * having been opened in the channel-list view first. */
     async loadChannels(): Promise<void> {
-        if (!this.playlistsService) return;
+        const playlistsService = this.playlistsService;
+        if (!playlistsService) return;
         try {
-            const metas = await firstValueFrom(this.playlistsService.getAllPlaylists());
+            const metas = await firstValueFrom(playlistsService.getAllPlaylists());
             const playlists = await Promise.all(
-                metas.map((meta) => firstValueFrom(this.playlistsService.getPlaylist(meta._id)))
+                metas.map((meta) => firstValueFrom(playlistsService.getPlaylist(meta._id)))
             );
             const channels = playlists.reduce<Array<{ name?: string; url?: string }>>((all, playlist) => {
                 const value = playlist as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
