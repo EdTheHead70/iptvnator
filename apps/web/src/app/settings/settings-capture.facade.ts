@@ -2,7 +2,6 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { PlaylistsService, SettingsStore } from '@iptvnator/services';
-import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable()
@@ -11,20 +10,12 @@ export class SettingsCaptureFacade {
     private readonly channels = this.store.selectSignal(selectChannels);
     private readonly settings = inject(SettingsStore);
     private readonly playlistsService = inject(PlaylistsService);
-    private readonly playlistContext = inject(PlaylistContextFacade, {
-        optional: true,
-    });
     private readonly persistedChannels = signal<readonly { name?: string; url?: string }[]>([]);
     readonly availableChannels = () => {
         const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
         const loaded = this.channels() as Array<{ name?: string; url?: string }>;
-        const active = this.playlistContext?.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
-        const playlistItems = active?.items ?? active?.playlist?.items;
         const persisted = this.persistedChannels();
-        const activeItems = Array.isArray(playlistItems)
-            ? playlistItems as Array<{ name?: string; url?: string }>
-            : [];
-        const channels = [...loaded, ...persisted, ...activeItems];
+        const channels = [...loaded, ...persisted];
         const unique = new Map<string, { name?: string; url?: string }>();
         for (const channel of channels) {
             if (channel.url && enabled.includes(channel.url)) {
