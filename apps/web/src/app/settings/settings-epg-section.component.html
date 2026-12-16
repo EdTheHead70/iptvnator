@@ -40,22 +40,6 @@
                     ></mat-slide-toggle>
                 </div>
             </div>
-            <div class="setting-item" data-setting-id="overlay-title-scan">
-                <div class="setting-item__meta">
-                    <h4 id="overlay-title-scan-label">On-screen title scan</h4>
-                    <p id="overlay-title-scan-description">
-                        Capture readable titles from streams without guide data and add hourly EPG entries.
-                    </p>
-                </div>
-                <div class="setting-item__control setting-item__toggle">
-                    <mat-slide-toggle
-                        formControlName="overlayTitleScanEnabled"
-                        aria-labelledby="overlay-title-scan-label"
-                        aria-describedby="overlay-title-scan-description"
-                        data-test-id="toggle-overlay-title-scan"
-                    />
-                </div>
-            </div>
         </div>
     </section>
     @if (form().get('epgEnabled')?.value !== false) {

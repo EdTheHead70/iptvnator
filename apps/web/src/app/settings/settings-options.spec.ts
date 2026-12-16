@@ -96,6 +96,7 @@ describe('buildSettingsSectionNavItems', () => {
             'appearance',
             'playback',
             'epg',
+            'capture',
             'dashboard',
             'tmdb',
             'parental',

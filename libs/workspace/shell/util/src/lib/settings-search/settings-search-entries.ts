@@ -182,14 +182,6 @@ export const SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] = [
         requires: ['epg'],
     },
     {
-        id: 'overlay-title-scan',
-        section: 'epg',
-        labelKey: 'SETTINGS.OVERLAY_TITLE_SCAN',
-        descriptionKey: 'SETTINGS.OVERLAY_TITLE_SCAN_DESCRIPTION',
-        keywords: ['epg', 'ocr', 'on-screen title', 'capture', 'scan'],
-        requires: ['epg'],
-    },
-    {
         id: 'show-dashboard',
         section: 'dashboard',
         labelKey: 'SETTINGS.SHOW_DASHBOARD',
