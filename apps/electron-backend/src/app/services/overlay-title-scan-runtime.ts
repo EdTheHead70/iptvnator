@@ -5,6 +5,8 @@ import { SyntheticEpgWriter } from './synthetic-epg-writer';
 import { openCaptureWindow, requestFrames } from './overlay-capture-window';
 import { epgWorkerService } from '../events/epg-worker.service';
 
+const CAPTURE_FAILURE = 'capture-failure';
+
 /** Builds the production scanner while keeping capture/OCR testable. */
 export async function createOverlayTitleScanService(): Promise<OverlayTitleScanService> {
     let capture = await openCaptureWindow();
@@ -28,11 +30,14 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
                     result = 'open-failed';
                 }
             }
-            return result === 'open-failed' ? undefined : result;
+            return result === 'open-failed' ? { [CAPTURE_FAILURE]: true } : result;
         },
     };
     const text = {
         read: async (frame: unknown): Promise<string | undefined> => {
+            if (frame && typeof frame === 'object' && (frame as Record<string, unknown>)[CAPTURE_FAILURE] === true) {
+                return undefined;
+            }
             const frames = Array.isArray(frame) ? frame : [frame];
             const titles: string[] = [];
             for (const value of frames) {

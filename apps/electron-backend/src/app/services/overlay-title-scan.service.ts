@@ -6,6 +6,10 @@ export interface OverlayTitleFrameReader {
     read(channel: OverlayTitleScanChannel, signal: AbortSignal, profile?: unknown): Promise<unknown>;
 }
 
+export interface OverlayTitleCaptureFailure {
+    readonly captureFailure: true;
+}
+
 export interface OverlayTitleTextReader {
     read(frame: unknown): Promise<string | undefined>;
 }
@@ -35,6 +39,7 @@ export class OverlayTitleScanService {
             const title = await retryOverlayTitleRead(
                 async () => {
                     const frame = await this.frames.read(channel, signal, profile);
+                    if (isCaptureFailure(frame)) return { value: undefined, retryable: false };
                     const value = await this.text.read(frame);
                     return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
                 },
@@ -59,10 +64,15 @@ export class OverlayTitleScanService {
     ): Promise<string | undefined> {
         return retryOverlayTitleRead(async () => {
             const frame = await this.frames.read(channel, signal, profile);
+            if (isCaptureFailure(frame)) return { value: undefined, retryable: false };
             const value = await this.text.read(frame);
             return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
         }, signal);
     }
+}
+
+function isCaptureFailure(value: unknown): value is OverlayTitleCaptureFailure {
+    return !!value && typeof value === 'object' && (value as Record<string, unknown>).captureFailure === true;
 }
 
 /** Keep a broadcast year attached to the end of the normalized title. */
