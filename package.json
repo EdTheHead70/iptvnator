@@ -27,6 +27,8 @@
         "build:frontend": "nx build web",
         "build:frontend:pwa": "nx build web --configuration=pwa",
         "build:backend": "nx build electron-backend --configuration=production",
+        "build:capture": "node apps/electron-backend/build-capture.js",
+        "ocr:capture-list": "pnpm run build:capture && electron tools/ocr/capture-channel-list.cjs",
         "serve:frontend": "nx serve web --no-tui",
         "serve:frontend:pwa": "nx serve web --configuration=pwa --no-tui",
         "serve:backend": "IPTVNATOR_EMBEDDED_MPV_ALLOW_HOMEBREW=1 nx serve electron-backend",
