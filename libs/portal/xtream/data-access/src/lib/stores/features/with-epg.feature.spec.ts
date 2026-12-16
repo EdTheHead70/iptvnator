@@ -171,7 +171,7 @@ describe('withEpg', () => {
                     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             }),
             101,
-            { suppressErrorLog: true }
+            { channelName: null, suppressErrorLog: true },
         );
         expect(xtreamApiService.getShortEpg).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -224,7 +224,7 @@ describe('withEpg', () => {
                 password: 'secret',
             },
             101,
-            { suppressErrorLog: true }
+            { channelName: null, suppressErrorLog: true },
         );
         expect(fallbackService.getProgramsForChannel).not.toHaveBeenCalled();
         expect(result).toEqual(programs);
@@ -288,7 +288,7 @@ describe('withEpg', () => {
                 password: 'secret',
             },
             101,
-            { suppressErrorLog: true }
+            { channelName: null, suppressErrorLog: true },
         );
         expect(fallbackService.getProgramsForChannel).not.toHaveBeenCalled();
         expect(result).toEqual(programs);
