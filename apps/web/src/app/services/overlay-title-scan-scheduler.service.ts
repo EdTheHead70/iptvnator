@@ -13,11 +13,16 @@ export class OverlayTitleScanSchedulerService {
     private timer: number | undefined;
     private running = false;
     private startupRun = false;
+    private initializing = false;
     readonly scanning = signal(false);
 
     start(): void {
-        if (!window.electron?.scanOverlayTitles || this.timer !== undefined) return;
-        this.schedule();
+        if (!window.electron?.scanOverlayTitles || this.timer !== undefined || this.initializing) return;
+        this.initializing = true;
+        void this.settings.loadSettings().catch(() => undefined).then(() => {
+            this.initializing = false;
+            if (this.timer === undefined) this.schedule();
+        });
         this.destroyRef.onDestroy(() => this.stop());
     }
 
