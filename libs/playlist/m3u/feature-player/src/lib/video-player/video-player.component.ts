@@ -798,6 +798,7 @@ export class VideoPlayerComponent
             activeChannel: computed(() => this.activeChannel() ?? null),
             selectedGroup: this.selectedSidebarGroup.asReadonly(),
             activePlaybackUrl: this.activePlaybackUrl,
+            sourceUrls: computed(() => this.activePlaylistMeta()?.epgUrls ?? []),
         });
         // Radio, a recognised movie, or a lost channel takes the guide's host
         // (and its player) away — close instead of leaving it stranded.

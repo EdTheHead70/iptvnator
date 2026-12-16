@@ -36,6 +36,8 @@ export interface M3uEpgGuideInputs {
      * playing channel's group — they may have browsed away from it.
      */
     selectedGroup: Signal<string | null>;
+    /** Playlist-owned XMLTV sources; keeps guide rows from other playlists out. */
+    sourceUrls?: Signal<string[]>;
 }
 
 const SCOPE_ALL = 'all';
@@ -238,10 +240,12 @@ export class M3uEpgGuideSourceService implements EpgGuideSource {
         if (keyed.length === 0) {
             return result;
         }
+        const sourceUrls = this.inputs()?.sourceUrls?.() ?? [];
         const response = await this.epgBridge.getProgramsForChannels({
             channelIds: Array.from(new Set(keyed.map(([, key]) => key))),
             fromMs: window.fromMs,
             toMs: window.toMs,
+            ...(sourceUrls.length > 0 ? { sourceUrls } : {}),
         });
         if (!response) {
             return result;
@@ -258,10 +262,12 @@ export class M3uEpgGuideSourceService implements EpgGuideSource {
         if (keyed.length === 0) {
             return covered;
         }
+        const sourceUrls = this.inputs()?.sourceUrls?.() ?? [];
         const response = await this.epgBridge.getProgramCoverage({
             channelIds: Array.from(new Set(keyed.map(([, key]) => key))),
             fromMs: window.fromMs,
             toMs: window.toMs,
+            ...(sourceUrls.length > 0 ? { sourceUrls } : {}),
         });
         const keys = new Set(response ?? []);
         for (const [channel, key] of keyed) {
