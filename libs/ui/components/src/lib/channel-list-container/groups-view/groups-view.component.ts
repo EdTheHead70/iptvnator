@@ -606,6 +606,22 @@ export class GroupsViewComponent {
         });
     }
 
+    addGroupToCaptureList(): void {
+        if (this.groupContextPlaylistId !== this.playlistId()) return;
+        const key = this.groupLockKey;
+        const channels = key === null ? [] : this.groupedChannels()[key] ?? [];
+        const urls = channels.map((channel) => channel.url?.trim()).filter((url): url is string => !!url);
+        if (urls.length === 0) return;
+        void this.settingsStore.loadSettings().then(() =>
+            this.settingsStore.updateSettings({
+                overlayTitleCaptureTargets: Array.from(new Set([
+                    ...(this.settingsStore.overlayTitleCaptureTargets?.() ?? []),
+                    ...urls,
+                ])),
+            })
+        );
+    }
+
     /**
      * Emitted at once: the host asks for the PIN itself, after capturing the
      * playlist the toggle belongs to — this view does not know it, and the

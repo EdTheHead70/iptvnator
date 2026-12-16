@@ -458,4 +458,13 @@
             <span>{{ 'CHANNELS.TEST_GROUP' | translate }}</span>
         </button>
     </span>
+    <button
+        mat-menu-item
+        type="button"
+        data-test-id="add-group-to-capture-list"
+        (click)="addGroupToCaptureList()"
+    >
+        <mat-icon>playlist_add</mat-icon>
+        <span>Add group to capture list</span>
+    </button>
 </app-category-lock-menu>
