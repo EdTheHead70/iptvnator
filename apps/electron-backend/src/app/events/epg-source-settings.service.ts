@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm';
+import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../database/connection';
 import {
     appState,
@@ -39,9 +40,13 @@ export function reconcileEpgSources(globalUrls: string[]): Promise<void> {
                     'EPG source reconciliation requires migrated playlists'
                 );
             }
-            const active = new Set(
-                globalUrls.map((url) => url.trim()).filter(Boolean)
-            );
+            // On-screen title EPG is an app-owned persisted source, not a
+            // user-configured XMLTV URL. Keep it active during reconciliation
+            // or every restart would delete the saved capture schedule.
+            const active = new Set([
+                SYNTHETIC_EPG_SOURCE_URL,
+                ...globalUrls.map((url) => url.trim()).filter(Boolean),
+            ]);
             const savedPlaylists = await db
                 .select({ type: playlists.type, urls: playlists.epgUrls })
                 .from(playlists);

@@ -9,6 +9,7 @@ import { getDatabase } from '../database/connection';
 import { epgWorkerService } from './epg-worker.service';
 import { epgSourceGeneration, requestEpgSource } from './epg-source-generation';
 import { reconcileEpgSources } from './epg-source-settings.service';
+import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 
 jest.mock('../database/connection', () => ({ getDatabase: jest.fn() }));
 jest.mock('./epg-worker.service', () => ({
@@ -65,6 +66,20 @@ describe('committed EPG source reconciliation', () => {
                 url
             );
         }
+    });
+
+    it('preserves the app-owned synthetic capture source across reconciliation', async () => {
+        rows.set(epgPrograms, [
+            { url: SYNTHETIC_EPG_SOURCE_URL },
+            { url: 'removed' },
+        ]);
+        await reconcileEpgSources([]);
+        expect(epgWorkerService.clearEpgDataForSource).not.toHaveBeenCalledWith(
+            SYNTHETIC_EPG_SOURCE_URL
+        );
+        expect(epgWorkerService.clearEpgDataForSource).toHaveBeenCalledWith(
+            'removed'
+        );
     });
 
     it('finds metadata-only source owners after restart', async () => {
