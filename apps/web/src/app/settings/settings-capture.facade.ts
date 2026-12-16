@@ -9,7 +9,7 @@ export class SettingsCaptureFacade {
     private readonly store = inject(Store);
     private readonly channels = this.store.selectSignal(selectChannels);
     private readonly settings = inject(SettingsStore);
-    private readonly playlistsService = inject(PlaylistsService);
+    private readonly playlistsService = inject(PlaylistsService, { optional: true });
     private readonly persistedChannels = signal<readonly { name?: string; url?: string }[]>([]);
     readonly availableChannels = () => {
         const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
@@ -34,6 +34,7 @@ export class SettingsCaptureFacade {
     /** Load playlist items directly so Settings does not depend on a group
      * having been opened in the channel-list view first. */
     async loadChannels(): Promise<void> {
+        if (!this.playlistsService) return;
         try {
             const metas = await firstValueFrom(this.playlistsService.getAllPlaylists());
             const playlists = await Promise.all(

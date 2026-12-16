@@ -8,7 +8,7 @@ import { firstValueFrom } from 'rxjs';
 export class OverlayTitleScanSchedulerService {
     private readonly store = inject(Store);
     private readonly settings = inject(SettingsStore);
-    private readonly playlistsService = inject(PlaylistsService);
+    private readonly playlistsService = inject(PlaylistsService, { optional: true });
     private readonly destroyRef = inject(DestroyRef);
     private timer: number | undefined;
     private running = false;
@@ -48,6 +48,7 @@ export class OverlayTitleScanSchedulerService {
     }
 
     private async loadChannels(): Promise<void> {
+        if (!this.playlistsService) return;
         try {
             const metas = await firstValueFrom(this.playlistsService.getAllPlaylists());
             const playlists = await Promise.all(
