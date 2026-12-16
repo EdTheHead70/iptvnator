@@ -301,9 +301,11 @@ export class EpgService {
 
     private getGlobalEpgSourceUrls(excluding: string[] = []): string[] {
         const excludedUrls = new Set(excluding);
-        return [...normalizeEpgUrls(
-            this.settingsStore.getSettings().epgUrl ?? []
-        ), SYNTHETIC_EPG_SOURCE_URL].filter((url) => !excludedUrls.has(url));
+        const settings = this.settingsStore.getSettings();
+        const urls = normalizeEpgUrls(settings.epgUrl ?? []);
+        const captureTargets = settings.overlayTitleCaptureTargets ?? [];
+        if (captureTargets.length > 0) urls.push(SYNTHETIC_EPG_SOURCE_URL);
+        return urls.filter((url) => !excludedUrls.has(url));
     }
 
     /**
