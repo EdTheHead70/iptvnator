@@ -11,12 +11,14 @@ export class SettingsCaptureFacade {
     private readonly channels = this.store.selectSignal(selectChannels);
     private readonly settings = inject(SettingsStore);
     private readonly playlistsService = inject(PlaylistsService);
-    private readonly playlistContext = inject(PlaylistContextFacade);
+    private readonly playlistContext = inject(PlaylistContextFacade, {
+        optional: true,
+    });
     private readonly persistedChannels = signal<readonly { name?: string; url?: string }[]>([]);
     readonly availableChannels = () => {
         const enabled = this.settings.overlayTitleCaptureTargets?.() ?? [];
         const loaded = this.channels() as Array<{ name?: string; url?: string }>;
-        const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
+        const active = this.playlistContext?.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
         const playlistItems = active?.items ?? active?.playlist?.items;
         const persisted = this.persistedChannels();
         const activeItems = Array.isArray(playlistItems)
