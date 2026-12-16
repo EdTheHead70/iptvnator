@@ -2,6 +2,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    inject,
     input,
     output,
     signal,
@@ -11,6 +12,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SettingsStore } from '@iptvnator/services';
+import type { Channel } from '@iptvnator/shared/interfaces';
 
 /** The pointer position a context menu opens at. */
 export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
@@ -41,6 +44,7 @@ export class ChannelContextMenuComponent {
     readonly openInPlaylistName = input<string | null>(null);
     readonly showRemoveFromHistory = input(false);
     readonly showCaptureTitle = input(false);
+    readonly captureTitleChannel = input<Channel | null>(null);
 
     readonly mapEpg = output<void>();
     readonly details = output<void>();
@@ -49,6 +53,11 @@ export class ChannelContextMenuComponent {
     readonly captureTitle = output<void>();
 
     protected readonly position = signal({ x: '0px', y: '0px' });
+    private readonly settings = inject(SettingsStore);
+    protected readonly captureTitleActive = computed(() => {
+        const url = this.captureTitleChannel()?.url?.trim();
+        return !!url && (this.settings.overlayTitleCaptureTargets?.() ?? []).includes(url);
+    });
     protected readonly hasLeadingRows = computed(
         () =>
             this.showMapEpg() ||
@@ -74,5 +83,19 @@ export class ChannelContextMenuComponent {
 
     close(): void {
         this.trigger().closeMenu();
+    }
+
+    toggleCaptureTitle(): void {
+        const url = this.captureTitleChannel()?.url?.trim();
+        if (!url) return;
+        const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
+        const next = targets.includes(url)
+            ? targets.filter((target) => target !== url)
+            : [...targets, url];
+        void this.settings.loadSettings().then(() =>
+            this.settings.updateSettings({ overlayTitleCaptureTargets: next })
+        );
+        this.captureTitle.emit();
+        this.close();
     }
 }

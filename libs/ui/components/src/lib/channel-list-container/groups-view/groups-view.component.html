@@ -426,6 +426,7 @@
 
 <app-channel-context-menu
     [showCaptureTitle]="true"
+    [captureTitleChannel]="contextMenuChannel()"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     (mapEpg)="openEpgMapping()"

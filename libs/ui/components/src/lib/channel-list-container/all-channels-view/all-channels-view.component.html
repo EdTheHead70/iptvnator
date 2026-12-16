@@ -122,6 +122,7 @@
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     [showCaptureTitle]="true"
+    [captureTitleChannel]="contextMenuChannel()"
     (mapEpg)="openEpgMapping()"
     (details)="openChannelDetails()"
     (captureTitle)="captureSelectedTitle()"
