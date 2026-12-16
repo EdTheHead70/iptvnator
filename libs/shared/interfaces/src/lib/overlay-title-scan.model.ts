@@ -55,6 +55,19 @@ export interface OverlayTitleScanProgress {
     readonly cancelled?: boolean;
 }
 
+/** Shared Electron bridge names; kept here so preload and main cannot drift. */
+export const OVERLAY_TITLE_SCAN = 'OVERLAY_TITLE_SCAN';
+export const OVERLAY_TITLE_SCAN_CANCEL = 'OVERLAY_TITLE_SCAN_CANCEL';
+export const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
+export const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
+
+export interface OverlayTitleScanRequest {
+    readonly channels: readonly OverlayTitleScanChannel[];
+    readonly operationId?: string;
+    readonly profile?: unknown;
+    readonly epgHours?: number;
+}
+
 /** Storage boundary for the optional synthetic EPG produced by a scan. */
 export interface OverlayTitleEpgEntry {
     readonly channel: string;

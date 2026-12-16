@@ -1,19 +1,13 @@
 import { BrowserWindow, ipcMain } from 'electron';
 import { randomUUID } from 'node:crypto';
-import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
+import {
+    OVERLAY_TITLE_SCAN,
+    OVERLAY_TITLE_SCAN_CANCEL,
+    OVERLAY_TITLE_SCAN_PROGRESS,
+    OVERLAY_TITLE_TEST_READ,
+    type OverlayTitleScanRequest,
+} from '@iptvnator/shared/interfaces';
 import { OverlayTitleScanService } from './overlay-title-scan.service';
-
-export const OVERLAY_TITLE_SCAN = 'OVERLAY_TITLE_SCAN';
-export const OVERLAY_TITLE_SCAN_CANCEL = 'OVERLAY_TITLE_SCAN_CANCEL';
-export const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
-export const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
-
-export interface OverlayTitleScanRequest {
-    channels: readonly OverlayTitleScanChannel[];
-    operationId?: string;
-    profile?: unknown;
-    epgHours?: number;
-}
 
 /** Registers the cancellable scan lifecycle without coupling it to storage. */
 export function registerOverlayTitleScanIpc(

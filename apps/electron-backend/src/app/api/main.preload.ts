@@ -1,4 +1,11 @@
-import { HOSTED_SERVER_ACCESS_CODE, HOSTED_SERVER_CONTROL } from '@iptvnator/shared/interfaces';
+import {
+    HOSTED_SERVER_ACCESS_CODE,
+    HOSTED_SERVER_CONTROL,
+    OVERLAY_TITLE_SCAN,
+    OVERLAY_TITLE_SCAN_CANCEL,
+    OVERLAY_TITLE_SCAN_PROGRESS,
+    OVERLAY_TITLE_TEST_READ,
+} from '@iptvnator/shared/interfaces';
 import { createAppMenuListener } from './app-menu-listener';
 import type {
     ElectronBridgeFavoriteReorderUpdate,
@@ -121,11 +128,6 @@ const WINDOW_CANCEL_CLOSE = 'WINDOW:CANCEL_CLOSE';
 const WINDOW_CLOSE_REQUESTED = 'WINDOW:CLOSE_REQUESTED';
 const PLAYBACK_SET_KEEP_AWAKE = 'PLAYBACK:SET_KEEP_AWAKE';
 const PARENTAL_LOCK_SET_STATE = 'PARENTAL_LOCK:SET_STATE';
-const OVERLAY_TITLE_SCAN = 'OVERLAY_TITLE_SCAN';
-const OVERLAY_TITLE_SCAN_CANCEL = 'OVERLAY_TITLE_SCAN_CANCEL';
-const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
-const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
-
 const dbSaveContentProgressListeners = new Set<
     (
         event: Electron.IpcRendererEvent,
