@@ -84,8 +84,15 @@ export class OverlayOcrRunner {
         const invertedWords = filterWords(readWords(inverted.data));
         const green = await worker.recognize(toGreenPng(frame), {}, options);
         const greenWords = filterWords(readWords(green.data));
+        // Stretch the local luminance range for pale or translucent title
+        // overlays. This preserves glyph edges that adaptive thresholding can
+        // erase when the background is brighter than the title plate.
+        const contrast = await worker.recognize(toContrastPng(frame), {}, options);
+        const contrastWords = filterWords(readWords(contrast.data));
+        const contrastInverted = await worker.recognize(toContrastPng(frame, true), {}, options);
+        const contrastInvertedWords = filterWords(readWords(contrastInverted.data));
         let blockWords: ReturnType<typeof filterWords> = [];
-        if (thresholdWords.length === 0 && grayscaleWords.length === 0 && invertedWords.length === 0 && greenWords.length === 0) {
+        if (thresholdWords.length === 0 && grayscaleWords.length === 0 && invertedWords.length === 0 && greenWords.length === 0 && contrastWords.length === 0 && contrastInvertedWords.length === 0) {
             // Multiline overlays are uncommon; retain support as a final
             // fallback without running the noisy layout pass on every crop.
             await worker.setParameters({ tessedit_pageseg_mode: '6' as PSM });
@@ -94,7 +101,7 @@ export class OverlayOcrRunner {
         }
         const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
             total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
-        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords, blockWords];
+        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords, contrastWords, contrastInvertedWords, blockWords];
         const words = candidates.reduce((best, candidate) => score(candidate) > score(best) ? candidate : best, [] as ReturnType<typeof filterWords>);
         return words.map((w) => ({
             text: w.text,
@@ -275,6 +282,30 @@ function toGreenPng(frame: GrayFrame): Buffer {
     const rgba = frame.data.length >= frame.width * frame.height * 4;
     for (let i = 0; i < frame.width * frame.height; i++) {
         const value = rgba ? frame.data[i * 4 + 1] : frame.data[i];
+        png.data[i * 4] = value;
+        png.data[i * 4 + 1] = value;
+        png.data[i * 4 + 2] = value;
+        png.data[i * 4 + 3] = 255;
+    }
+    return PNG.sync.write(png);
+}
+
+function toContrastPng(frame: GrayFrame, invert = false): Buffer {
+    const png = new PNG({ width: frame.width, height: frame.height });
+    const rgba = frame.data.length >= frame.width * frame.height * 4;
+    const values = new Uint8Array(frame.width * frame.height);
+    let min = 255;
+    let max = 0;
+    for (let i = 0; i < values.length; i++) {
+        const value = luminance(frame.data, i, rgba);
+        values[i] = value;
+        min = Math.min(min, value);
+        max = Math.max(max, value);
+    }
+    const range = Math.max(1, max - min);
+    for (let i = 0; i < values.length; i++) {
+        const stretched = Math.round(((values[i] - min) * 255) / range);
+        const value = invert ? 255 - stretched : stretched;
         png.data[i * 4] = value;
         png.data[i * 4 + 1] = value;
         png.data[i * 4 + 2] = value;
