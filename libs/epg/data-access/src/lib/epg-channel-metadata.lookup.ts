@@ -94,7 +94,14 @@ export class EpgChannelMetadataLookup {
             }),
             catchError((err) => {
                 console.error('EPG get channel metadata error:', err);
-                return of(new Map<string, EpgChannelMetadata | null>());
+                // Preserve the distinction between a failed read and an
+                // empty result so callers do not retry every channel as if it
+                // simply had no metadata.
+                return of(
+                    new Map<string, EpgChannelMetadata | null>(
+                        channelIds.map((channelId) => [channelId, null])
+                    )
+                );
             })
         );
     }
