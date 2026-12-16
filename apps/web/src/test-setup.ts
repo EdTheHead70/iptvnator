@@ -32,6 +32,10 @@ if (!Element.prototype.scrollTo) {
     Element.prototype.scrollTo = () => undefined;
 }
 
+// jsdom does not provide structuredClone, while the renderer does.
+globalThis.structuredClone ??= <T>(value: T): T =>
+    JSON.parse(JSON.stringify(value)) as T;
+
 installDuplicateVideoJsQualityLevelsWarnFilter();
 
 setupZonelessTestEnv({
