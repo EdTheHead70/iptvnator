@@ -67,6 +67,11 @@ import {
 import { dialogSize } from '../../dialog-shell/dialog-size';
 import { GroupStreamTestDialogComponent } from './group-stream-test-dialog.component';
 import { createGroupsRailReveal } from './groups-rail-reveal';
+import {
+    persistLastChannel,
+    persistLastGroup,
+    restoreLastGroup,
+} from '../channel-list-position.storage';
 
 const GROUP_SORT_STORAGE_KEY = 'm3u-groups-sort-mode';
 const GROUP_CHANNEL_SORT_STORAGE_KEY = 'm3u-groups-channel-sort-mode';
@@ -290,12 +295,8 @@ export class GroupsViewComponent {
             const playlistId = this.playlistId();
             if (playlistId !== this.restoredGroupPlaylistId) {
                 this.restoredGroupPlaylistId = playlistId;
-                try {
-                    const saved = playlistId ? localStorage.getItem(`m3u-last-group:${playlistId}`) : null;
-                    if (saved && visibleGroupKeys.has(saved)) this.selectedGroupKey.set(saved);
-                } catch {
-                    // Ignore storage failures; automatic selection remains available.
-                }
+                const saved = playlistId ? restoreLastGroup(playlistId) : null;
+                if (saved && visibleGroupKeys.has(saved)) this.selectedGroupKey.set(saved);
             }
             const currentSelection = this.selectedGroupKey();
             const activeGroupKey = this.activeChannelGroupKey();
@@ -336,8 +337,14 @@ export class GroupsViewComponent {
             this.selectedGroupChange.emit(selected);
             const playlistId = this.playlistId();
             if (playlistId && selected) {
-                try { localStorage.setItem(`m3u-last-group:${playlistId}`, selected); } catch { /* no-op */ }
+                persistLastGroup(playlistId, selected);
             }
+        });
+
+        effect(() => {
+            const playlistId = this.playlistId();
+            const channelUrl = this.activeChannelUrl();
+            if (playlistId && channelUrl) persistLastChannel(playlistId, channelUrl);
         });
 
         // Reveal lifecycle lives in its own controller: this component
