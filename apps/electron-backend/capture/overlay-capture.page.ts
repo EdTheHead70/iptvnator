@@ -197,7 +197,7 @@ window.overlayCapture.onRequest(async (request) => {
         await discardInitialFrames(controller.signal);
         if (controller.signal.aborted) return;
         if (request.mode === 'full') {
-            const frame = await grabFullFrame();
+            const frame = await grabFullFrameWithRetry(controller.signal);
             if (controller.signal.aborted) return;
             reply({ frames: [frame] });
             return;
@@ -230,6 +230,27 @@ window.overlayCapture.onRequest(async (request) => {
         destroyEngine();
     }
 });
+
+/** A full preview is user-triggered; tolerate a transient decoder handoff. */
+async function grabFullFrameWithRetry(signal: AbortSignal): Promise<{
+    data: Uint8ClampedArray;
+    width: number;
+    height: number;
+}> {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (signal.aborted) throw new Error('capture-cancelled');
+        try {
+            const frame = await grabFullFrame();
+            if (frame.width >= 3 && frame.height >= 3) return frame;
+            lastError = new Error('capture-frame-too-small');
+        } catch (error) {
+            lastError = error;
+        }
+        await sleep(250);
+    }
+    throw lastError instanceof Error ? lastError : new Error('capture-frame-failed');
+}
 
 /** The whole native-resolution frame for the crop configurator's preview. */
 async function grabFullFrame(): Promise<{
