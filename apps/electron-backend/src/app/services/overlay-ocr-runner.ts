@@ -57,9 +57,11 @@ export class OverlayOcrRunner {
                 .flatMap((l) => l.words ?? []),
         );
         await worker.setParameters({
-            // The configured title region is a single burned-in line; the
-            // default page layout often interprets its small glyphs as noise.
-            tessedit_pageseg_mode: '7' as PSM,
+            // The configured title region is a single burned-in line. Raw
+            // line mode avoids Tesseract's layout pass, which can split a
+            // sparse overlay into 1–2 pixel fragments and emit noisy scaling
+            // warnings for each fragment.
+            tessedit_pageseg_mode: '13' as PSM,
             preserve_interword_spaces: '1',
         });
         const first = await worker.recognize(toPng(frame), {}, options);
@@ -82,9 +84,14 @@ export class OverlayOcrRunner {
         const invertedWords = filterWords(readWords(inverted.data));
         const green = await worker.recognize(toGreenPng(frame), {}, options);
         const greenWords = filterWords(readWords(green.data));
-        await worker.setParameters({ tessedit_pageseg_mode: '6' as PSM });
-        const block = await worker.recognize(toGrayscalePng(frame), {}, options);
-        const blockWords = filterWords(readWords(block.data));
+        let blockWords: ReturnType<typeof filterWords> = [];
+        if (thresholdWords.length === 0 && grayscaleWords.length === 0 && invertedWords.length === 0 && greenWords.length === 0) {
+            // Multiline overlays are uncommon; retain support as a final
+            // fallback without running the noisy layout pass on every crop.
+            await worker.setParameters({ tessedit_pageseg_mode: '6' as PSM });
+            const block = await worker.recognize(toGrayscalePng(frame), {}, options);
+            blockWords = filterWords(readWords(block.data));
+        }
         const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
             total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
         const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords, blockWords];
