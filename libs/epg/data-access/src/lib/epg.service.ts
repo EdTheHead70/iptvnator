@@ -7,7 +7,6 @@ import {
     EpgChannelMetadata,
     EpgProgram,
     epgProviderClockMs,
-    SYNTHETIC_EPG_SOURCE_URL,
 } from '@iptvnator/shared/interfaces';
 import {
     EpgPreferencesService,
@@ -26,6 +25,7 @@ import {
     normalizeLookupChannelIds,
     normalizeLookupSourceUrls,
 } from './epg-lookup-normalization.util';
+import { ON_SCREEN_TITLE_EPG_SOURCE } from './on-screen-title-epg-source';
 import { normalizeEpgUrls } from '@iptvnator/shared/m3u-utils';
 
 @Injectable({
@@ -303,8 +303,9 @@ export class EpgService {
         const excludedUrls = new Set(excluding);
         const settings = this.settingsStore.getSettings();
         const urls = normalizeEpgUrls(settings.epgUrl ?? []);
-        const captureTargets = settings.overlayTitleCaptureTargets ?? [];
-        if (captureTargets.length > 0) urls.push(SYNTHETIC_EPG_SOURCE_URL);
+        if (ON_SCREEN_TITLE_EPG_SOURCE.isEnabled(settings)) {
+            urls.push(ON_SCREEN_TITLE_EPG_SOURCE.url);
+        }
         return urls.filter((url) => !excludedUrls.has(url));
     }
 
