@@ -12,6 +12,7 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
         .capture-preview-frame { position:relative; width:min(640px,100%); background:#111; }
         .capture-preview-frame img { display:block; width:100%; }
         .capture-preview-box { position:absolute; border:3px solid #39e75f; background:rgb(57 231 95 / 14%); pointer-events:none; }
+        .capture-scan-log { max-height: 220px; overflow:auto; margin:12px 0 0; padding:10px; background:#111; color:#d5d9e3; font:12px/1.5 monospace; white-space:pre-wrap; }
     `],
     template: `
         <section class="settings-group" id="capture" [formGroup]="form()">
@@ -61,6 +62,10 @@ preview={{ previewUrl() ? 'available' : 'none' }}</pre>
                         <button type="button" [disabled]="scanning()" (click)="scanNow.emit()">{{ scanning() ? 'Scanning…' : 'Scan now' }}</button>
                     </div>
                     @if (scanning()) { <p role="status">Scan in progress… EPG entries will be updated when it completes.</p> }
+                    @if (scanLog().length > 0) {
+                        <div class="setting-item"><div class="setting-item__meta"><h4>Scan log</h4><p>Results from the most recent Scan now run.</p></div></div>
+                        <pre class="capture-scan-log" role="log" aria-live="polite">{{ scanLog().join('\n') }}</pre>
+                    }
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>OCR confidence threshold</h4>
@@ -94,6 +99,7 @@ export class SettingsCaptureSectionComponent {
     readonly testRead = output<void>();
     readonly scanNow = output<void>();
     readonly scanning = input(false);
+    readonly scanLog = input<readonly string[]>([]);
     readonly reading = input(false);
 
     get profileForm(): FormGroup {

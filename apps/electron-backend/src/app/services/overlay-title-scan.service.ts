@@ -10,6 +10,11 @@ export interface OverlayTitleTextReader {
     read(frame: unknown): Promise<string | undefined>;
 }
 
+export interface OverlayTitleScanResult {
+    readonly channel: OverlayTitleScanChannel;
+    readonly title?: string;
+}
+
 export class OverlayTitleScanService {
     constructor(
         private readonly frames: OverlayTitleFrameReader,
@@ -22,6 +27,7 @@ export class OverlayTitleScanService {
         signal: AbortSignal,
         profile?: unknown,
         epgHours = 24,
+        onResult?: (result: OverlayTitleScanResult) => void,
     ): Promise<number> {
         let detected = 0;
         for (const channel of channels) {
@@ -34,6 +40,7 @@ export class OverlayTitleScanService {
                 },
                 signal,
             );
+            onResult?.({ channel, title });
             if (!title) continue;
             await this.epg.writeTitle({
                 channel: channel.channelKey,

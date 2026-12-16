@@ -15,6 +15,7 @@ export class OverlayTitleScanSchedulerService {
     private startupRun = false;
     private initializing = false;
     readonly scanning = signal(false);
+    readonly scanLog = signal<readonly string[]>([]);
 
     start(): void {
         if (!window.electron?.scanOverlayTitles || this.timer !== undefined || this.initializing) return;
@@ -23,6 +24,25 @@ export class OverlayTitleScanSchedulerService {
             this.initializing = false;
             if (this.timer === undefined) this.schedule();
         });
+        const removeProgress = window.electron.onOverlayTitleScanProgress?.((value) => {
+            const progress = value as { status?: string; channel?: string; title?: string | null; detected?: boolean | number; total?: number; message?: string };
+            const detail = progress.status === 'channel'
+                ? `${progress.channel ?? 'Channel'}: ${progress.detected ? progress.title : 'no title detected'}`
+                : progress.status === 'error'
+                    ? `Scan error: ${progress.message ?? 'unknown error'}`
+                    : progress.status === 'complete'
+                        ? `Scan complete: ${progress.detected ?? 0} title(s) detected`
+                        : progress.status === 'cancelled'
+                            ? 'Scan cancelled'
+                            : progress.status === 'started'
+                                ? `Scan started (${progress.total ?? 0} channel(s))`
+                                : null;
+            if (detail) {
+                const stamp = new Date().toLocaleTimeString();
+                this.scanLog.update((entries) => [...entries, `[${stamp}] ${detail}`].slice(-200));
+            }
+        });
+        this.destroyRef.onDestroy(() => removeProgress?.());
         this.destroyRef.onDestroy(() => this.stop());
     }
 
@@ -48,6 +68,7 @@ export class OverlayTitleScanSchedulerService {
         if (channels.length === 0) return;
         this.running = true;
         this.scanning.set(true);
+        this.scanLog.set([]);
         try {
             await scanOverlayTitles({
                 channels,
