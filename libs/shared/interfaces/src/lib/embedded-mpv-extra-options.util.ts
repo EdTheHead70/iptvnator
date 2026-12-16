@@ -46,10 +46,6 @@ export const EMBEDDED_MPV_FORBIDDEN_OPTION_KEYS: readonly string[] = [
  */
 export const EMBEDDED_MPV_NETWORK_DEFAULT_OPTIONS: readonly string[] = [
     'network-timeout=10',
-    // Some live MPEG-TS services begin mid-GOP and need more probing before
-    // FFmpeg can discover H.264 SPS and AAC parameters.
-    'demuxer-lavf-analyzeduration=5',
-    'demuxer-lavf-probesize=5000000',
     'demuxer-lavf-o=reconnect=1,reconnect_delay_max=5',
 ];
 
