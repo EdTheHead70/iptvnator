@@ -2,7 +2,6 @@ import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
 import { PlaylistsService, SettingsStore } from '@iptvnator/services';
-import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -10,7 +9,6 @@ export class OverlayTitleScanSchedulerService {
     private readonly store = inject(Store);
     private readonly settings = inject(SettingsStore);
     private readonly playlistsService = inject(PlaylistsService);
-    private readonly playlistContext = inject(PlaylistContextFacade);
     private readonly destroyRef = inject(DestroyRef);
     private timer: number | undefined;
     private running = false;
@@ -81,11 +79,8 @@ export class OverlayTitleScanSchedulerService {
         if (!scanOverlayTitles || this.running || (!manual && this.settings.overlayTitleScanEnabled?.() !== true)) return;
         const targets = this.settings.overlayTitleCaptureTargets?.() ?? [];
         const loaded = this.store.selectSignal(selectChannels)() as Array<{ name?: string; url?: string; tvg?: { id?: string; name?: string } }>;
-        const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
-        const fallback = active?.items ?? active?.playlist?.items;
         const persisted = this.persistedChannels();
-        const activeChannels = Array.isArray(fallback) ? fallback : [];
-        const candidates = [...loaded, ...persisted, ...activeChannels];
+        const candidates = [...loaded, ...persisted];
         const channels = candidates
             .filter((channel): channel is { name?: string; url: string; tvg?: { id?: string; name?: string } } => typeof (channel as { url?: unknown }).url === 'string' && targets.includes((channel as { url: string }).url))
             .filter((channel, index, all) => all.findIndex((other) => other.url === channel.url) === index)
