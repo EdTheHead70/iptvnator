@@ -218,7 +218,14 @@ export class EpgDatabase {
             displayName: [{ value: id }],
             icon: [],
             url: [],
-        } as ParsedChannel)), sourceUrl, true);
+        } as ParsedChannel)), sourceUrl, false);
+        // A scan writes one channel at a time. Replace only that channel's
+        // synthetic schedule; clearing the whole source here would erase all
+        // earlier channels from the same scan.
+        const placeholders = channelIds.map(() => '?').join(', ');
+        this.db.prepare(
+            `DELETE FROM epg_programs WHERE source_url = ? AND channel_id IN (${placeholders})`
+        ).run(sourceUrl, ...channelIds);
         this.db.prepare("DELETE FROM epg_programs WHERE source_url = ? AND start < datetime('now', '-1 day')").run(sourceUrl);
         return this.insertPrograms(
             programs.map((program) => ({
