@@ -18,14 +18,18 @@ export class SettingsCaptureFacade {
         const loaded = this.channels() as Array<{ name?: string; url?: string }>;
         const active = this.playlistContext.activePlaylist() as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
         const playlistItems = active?.items ?? active?.playlist?.items;
-        const channels = loaded.length > 0
-            ? loaded
-            : this.persistedChannels().length > 0
-                ? this.persistedChannels()
-                : Array.isArray(playlistItems)
-                    ? playlistItems as Array<{ name?: string; url?: string }>
-                    : [];
-        return channels.filter((channel) => channel.url && enabled.includes(channel.url));
+        const persisted = this.persistedChannels();
+        const activeItems = Array.isArray(playlistItems)
+            ? playlistItems as Array<{ name?: string; url?: string }>
+            : [];
+        const channels = [...loaded, ...persisted, ...activeItems];
+        const unique = new Map<string, { name?: string; url?: string }>();
+        for (const channel of channels) {
+            if (channel.url && enabled.includes(channel.url)) {
+                unique.set(channel.url, channel);
+            }
+        }
+        return [...unique.values()];
     };
     readonly selectedChannelUrl = signal<string | null>(null);
     readonly previewUrl = signal<string | null>(null);
@@ -40,10 +44,11 @@ export class SettingsCaptureFacade {
         try {
             const metas = await firstValueFrom(this.playlistsService.getAllPlaylists());
             const playlists = await Promise.all(
-                metas.map((meta) => firstValueFrom(this.playlistsService.getPlaylistById(meta._id)))
+                metas.map((meta) => firstValueFrom(this.playlistsService.getPlaylist(meta._id)))
             );
             const channels = playlists.reduce<Array<{ name?: string; url?: string }>>((all, playlist) => {
-                const items = (playlist as unknown as { items?: unknown[] } | null)?.items;
+                const value = playlist as unknown as { items?: unknown[]; playlist?: { items?: unknown[] } } | null;
+                const items = value?.items ?? value?.playlist?.items;
                 if (Array.isArray(items)) all.push(...items as Array<{ name?: string; url?: string }>);
                 return all;
             }, []);
