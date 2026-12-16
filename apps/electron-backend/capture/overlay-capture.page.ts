@@ -61,7 +61,8 @@ video.playsInline = true;
 document.body.append(video);
 
 const METADATA_TIMEOUT_MS = 15_000;
-const FIRST_FRAME_DELAY_MS = 500; // let the first frames settle after play
+const FIRST_FRAME_DELAY_MS = 500; // let the decoder attach after play
+const DISCARDED_FRAMES = 4; // MPEG-TS streams can expose partial pre-keyframes
 
 /** The loaded engine; destroyed before (and after) the next load. */
 let engine: CaptureEngine | undefined;
@@ -143,6 +144,40 @@ let activeCancel: (() => void) | undefined;
 const sleep = (ms: number) =>
     new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Do not OCR the first frame reported by the media element.  Live MPEG-TS
+ * streams commonly need a few decoded frames before SPS/PPS and the first
+ * complete keyframe are available.  requestVideoFrameCallback is preferable
+ * to a timer because it only advances after a frame was actually decoded.
+ */
+async function discardInitialFrames(signal: AbortSignal): Promise<void> {
+    const callbackVideo = video as HTMLVideoElement & {
+        requestVideoFrameCallback?: (
+            callback: (now: number, metadata: unknown) => void,
+        ) => number;
+    };
+    for (let index = 0; index < DISCARDED_FRAMES; index++) {
+        if (signal.aborted) return;
+        if (callbackVideo.requestVideoFrameCallback) {
+            await new Promise<void>((resolve) => {
+                let settled = false;
+                const finish = () => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve();
+                };
+                const timer = setTimeout(finish, 1_000);
+                callbackVideo.requestVideoFrameCallback?.(() => finish());
+            });
+        } else {
+            await new Promise<void>((resolve) =>
+                requestAnimationFrame(() => resolve()),
+            );
+        }
+    }
+}
+
 window.overlayCapture.onRequest(async (request) => {
     activeCancel?.();
     let settled = false;
@@ -159,6 +194,7 @@ window.overlayCapture.onRequest(async (request) => {
     try {
         await loadStream(request.streamUrl);
         await sleep(FIRST_FRAME_DELAY_MS);
+        await discardInitialFrames(controller.signal);
         if (controller.signal.aborted) return;
         if (request.mode === 'full') {
             const frame = await grabFullFrame();

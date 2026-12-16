@@ -630,6 +630,14 @@ export class EmbeddedMpvNativeService {
             options?.extraOptions ?? [],
             usesFrameCopyAddon
         );
+        // Keep this as a plain, single-line main-process log: object logging
+        // is easy to miss in Electron's mixed renderer/main console output.
+        // Values are redacted by formatStartupOption before they reach stdout.
+        console.log(
+            `[embedded-mpv] startup options ${JSON.stringify(
+                addonOptions.map(formatStartupOption)
+            )} optionsFile=${optionsFile ? 'yes' : 'no'}`
+        );
         let sessionId: string;
         try {
             sessionId = addon.createSession(
@@ -641,11 +649,6 @@ export class EmbeddedMpvNativeService {
                 initialVolume,
                 addonOptions
             );
-            console.log('[embedded-mpv] startup', {
-                sessionId,
-                options: addonOptions.map(formatStartupOption),
-                optionsFile: Boolean(optionsFile),
-            });
         } catch (error) {
             removeSessionOptionsFile(optionsFile);
             throw error;
