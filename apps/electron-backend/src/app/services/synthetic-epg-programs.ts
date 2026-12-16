@@ -1,10 +1,9 @@
-import type { EpgProgram } from '@iptvnator/shared/interfaces';
+import type {
+    EpgProgram,
+    OverlayTitleEpgEntry,
+} from '@iptvnator/shared/interfaces';
 
-export interface SyntheticTitleEntry {
-    readonly channel: string;
-    readonly title: string;
-    readonly description?: string | null;
-}
+export type SyntheticTitleEntry = OverlayTitleEpgEntry;
 
 /** Creates repeated one-hour entries for a captured title over the scan horizon. */
 export function createSyntheticHourlyPrograms(

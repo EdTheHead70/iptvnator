@@ -55,6 +55,21 @@ export interface OverlayTitleScanProgress {
     readonly cancelled?: boolean;
 }
 
+/** Storage boundary for the optional synthetic EPG produced by a scan. */
+export interface OverlayTitleEpgEntry {
+    readonly channel: string;
+    readonly title: string;
+    readonly description?: string | null;
+}
+
+export interface OverlayTitleEpgSink {
+    writeTitle(
+        entry: OverlayTitleEpgEntry,
+        now?: Date,
+        hours?: number
+    ): Promise<unknown>;
+}
+
 /** Dedicated EPG source: synthetic programs never mix with XMLTV imports. */
 export const SYNTHETIC_EPG_SOURCE_URL = 'synthetic://on-screen-titles';
 

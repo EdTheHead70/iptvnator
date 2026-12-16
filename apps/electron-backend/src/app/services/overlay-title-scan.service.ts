@@ -1,6 +1,8 @@
-import type { OverlayTitleScanChannel } from '@iptvnator/shared/interfaces';
+import type {
+    OverlayTitleEpgSink,
+    OverlayTitleScanChannel,
+} from '@iptvnator/shared/interfaces';
 import { retryOverlayTitleRead } from './overlay-title-scan-policy';
-import { SyntheticEpgWriter } from './synthetic-epg-writer';
 
 export interface OverlayTitleFrameReader {
     read(channel: OverlayTitleScanChannel, signal: AbortSignal, profile?: unknown): Promise<unknown>;
@@ -23,7 +25,7 @@ export class OverlayTitleScanService {
     constructor(
         private readonly frames: OverlayTitleFrameReader,
         private readonly text: OverlayTitleTextReader,
-        private readonly epg: SyntheticEpgWriter,
+        private readonly epg: OverlayTitleEpgSink,
     ) {}
 
     async scan(
