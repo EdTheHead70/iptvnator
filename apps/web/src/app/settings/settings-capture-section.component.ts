@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { JsonPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { SettingsCaptureRegionComponent } from './settings-capture-region.component';
 
 @Component({
     selector: 'app-settings-capture-section',
-    imports: [JsonPipe, MatSlideToggleModule, ReactiveFormsModule, SettingsCaptureRegionComponent],
+    imports: [MatSlideToggleModule, ReactiveFormsModule, SettingsCaptureRegionComponent],
     styles: [`
         .capture-preview-actions { display:flex; gap:8px; margin:8px 0; }
         .capture-preview-frame { position:relative; width:min(640px,100%); background:#111; }
@@ -22,11 +21,6 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
             </header>
             <section class="settings-section">
                 <div class="settings-card">
-                    @if (showDebug()) {
-                        <pre class="capture-debug">channel={{ selectedChannelUrl() || 'none' }}
-profile={{ profileForm.value | json }}
-preview={{ previewUrl() ? 'available' : 'none' }}</pre>
-                    }
                     <div class="setting-item">
                         <div class="setting-item__meta">
                             <h4>Enable title scanning</h4>
@@ -78,7 +72,6 @@ export class SettingsCaptureSectionComponent {
     readonly channels = input<readonly { name?: string; url?: string }[]>([]);
     readonly selectedChannelUrl = input<string | null>(null);
     readonly channelSelected = output<string>();
-    readonly showDebug = signal(false);
     readonly grab = output<void>();
     readonly testRead = output<void>();
     readonly scanNow = output<void>();

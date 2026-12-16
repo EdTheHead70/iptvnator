@@ -1,10 +1,9 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 
 @Component({
     selector: 'app-settings-capture-region',
-    imports: [MatButtonModule, ReactiveFormsModule],
+    imports: [ReactiveFormsModule],
     template: `
         <div class="capture-region">
             <div class="capture-region__zoom">
