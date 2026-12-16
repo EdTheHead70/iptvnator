@@ -83,6 +83,49 @@ export interface OverlayTitleEpgSink {
     ): Promise<unknown>;
 }
 
+export interface OverlayTitleRegionProfile {
+    readonly xFrac: number;
+    readonly yFrac: number;
+    readonly wFrac: number;
+    readonly hFrac: number;
+    readonly minConfidence?: number;
+    readonly retryCount?: number;
+}
+
+export interface OverlayTitleCaptureProfile {
+    readonly minConfidence: number;
+    readonly retryCount: number;
+    readonly crop: OverlayTitleRegionProfile;
+    readonly regions: Readonly<Record<string, OverlayTitleRegionProfile>>;
+}
+
+export function createDefaultOverlayTitleProfile(): OverlayTitleCaptureProfile {
+    return {
+        minConfidence: 50,
+        retryCount: 2,
+        crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
+        regions: {
+            title: {
+                xFrac: 0.22,
+                yFrac: 0.08,
+                wFrac: 0.55,
+                hFrac: 0.12,
+                minConfidence: 50,
+                retryCount: 2,
+            },
+            date: {
+                xFrac: 0.22,
+                yFrac: 0.72,
+                wFrac: 0.56,
+                hFrac: 0.22,
+                minConfidence: 70,
+                retryCount: 3,
+            },
+            seasonEpisode: { xFrac: 0, yFrac: 0.42, wFrac: 0.4, hFrac: 0.12 },
+        },
+    };
+}
+
 /** Dedicated EPG source: synthetic programs never mix with XMLTV imports. */
 export const SYNTHETIC_EPG_SOURCE_URL = 'synthetic://on-screen-titles';
 

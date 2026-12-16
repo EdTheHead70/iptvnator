@@ -14,6 +14,7 @@ import {
     DEFAULT_DASHBOARD_RAILS_SETTINGS,
     DEFAULT_TMDB_SETTINGS,
     DEFAULT_STREAM_TESTING_SETTINGS,
+    createDefaultOverlayTitleProfile,
     normalizeStreamTestingSettings,
     EpgViewMode,
     Language,
@@ -327,16 +328,9 @@ export function createSettingsFromFormValue(
         overlayTitleEpgHours:
             Number(value.overlayTitleEpgHours ?? currentSettings.overlayTitleEpgHours ?? 24),
         overlayTitleProfile:
-            value.overlayTitleProfile ?? currentSettings.overlayTitleProfile ?? {
-                minConfidence: 50,
-                retryCount: 2,
-                crop: { xFrac: 0, yFrac: 0.08, wFrac: 0.175, hFrac: 0.2 },
-                regions: {
-                    title: { xFrac: 0.22, yFrac: 0.08, wFrac: 0.55, hFrac: 0.12, minConfidence: 50, retryCount: 2 },
-                    date: { xFrac: 0.22, yFrac: 0.72, wFrac: 0.56, hFrac: 0.22, minConfidence: 70, retryCount: 3 },
-                    seasonEpisode: { xFrac: 0, yFrac: 0.42, wFrac: 0.4, hFrac: 0.12 },
-                },
-            },
+            value.overlayTitleProfile ??
+            currentSettings.overlayTitleProfile ??
+            createDefaultOverlayTitleProfile(),
         trustedPrivateNetworkEpgUrls:
             currentSettings.trustedPrivateNetworkEpgUrls ?? [],
         trustedInsecureTlsHosts: currentSettings.trustedInsecureTlsHosts ?? [],
