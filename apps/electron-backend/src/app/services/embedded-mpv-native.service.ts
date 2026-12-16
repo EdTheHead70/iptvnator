@@ -641,6 +641,11 @@ export class EmbeddedMpvNativeService {
                 initialVolume,
                 addonOptions
             );
+            console.log('[embedded-mpv] startup', {
+                sessionId,
+                options: addonOptions.map(formatStartupOption),
+                optionsFile: Boolean(optionsFile),
+            });
         } catch (error) {
             removeSessionOptionsFile(optionsFile);
             throw error;
@@ -1750,6 +1755,21 @@ export class EmbeddedMpvNativeService {
                 return [];
         }
     }
+}
+
+function formatStartupOption(option: string): string {
+    const separator = option.indexOf('=');
+    if (separator < 0) return option;
+    const key = option.slice(0, separator);
+    const value = option.slice(separator + 1);
+    if (/header|cookie|auth|token|password|secret|url/i.test(key)) {
+        return `${key}=[Redacted]`;
+    }
+    // Probe and reconnect values are useful when diagnosing stream startup;
+    // all other custom values are represented without exposing free-form data.
+    return /^(demuxer-lavf-(analyzeduration|probesize)|network-timeout|hwdec|sid)$/.test(key)
+        ? `${key}=${value}`
+        : `${key}=[configured]`;
 }
 
 export const embeddedMpvNativeService = new EmbeddedMpvNativeService();
