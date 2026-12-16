@@ -70,6 +70,7 @@ import { createGroupsRailReveal } from './groups-rail-reveal';
 import {
     persistLastChannel,
     persistLastGroup,
+    restoreLastChannel,
     restoreLastGroup,
 } from '../channel-list-position.storage';
 
@@ -282,6 +283,7 @@ export class GroupsViewComponent {
 
     private previousActiveGroupKey: string | null = null;
     private restoredGroupPlaylistId: string | null = null;
+    private restoredChannelPlaylistId: string | null = null;
     private preservedContentWidth = 0;
     /** The outer sidebar's width when a rail resize started. */
     private sidebarWidthAtResizeStart: number | null = null;
@@ -327,6 +329,21 @@ export class GroupsViewComponent {
             if (nextSelection !== currentSelection) {
                 this.selectedGroupKey.set(nextSelection);
             }
+        });
+
+        effect(() => {
+            const playlistId = this.playlistId();
+            const groups = this.groupedChannels();
+            if (!playlistId || playlistId === this.restoredChannelPlaylistId) {
+                return;
+            }
+            const savedUrl = restoreLastChannel(playlistId);
+            this.restoredChannelPlaylistId = playlistId;
+            if (!savedUrl) return;
+            const channel = Object.values(groups)
+                .flat()
+                .find((candidate) => candidate.url === savedUrl);
+            if (channel) this.channelSelected.emit(channel);
         });
 
         // A signal effect only re-runs when the value actually changes, so
