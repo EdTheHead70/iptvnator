@@ -49,6 +49,7 @@ export const SETTINGS_CONTROL_SECTIONS: Readonly<Record<string, string>> = {
     overlayTitleScanOnStartup: 'epg',
     overlayTitleScanIntervalMinutes: 'epg',
     overlayTitleEpgHours: 'epg',
+    overlayTitleProfile: 'epg',
     showDashboard: 'dashboard',
     dashboardRails: 'dashboard',
     remoteControl: 'remote-control',
