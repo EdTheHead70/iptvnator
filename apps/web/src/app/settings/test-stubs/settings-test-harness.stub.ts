@@ -135,6 +135,7 @@ export const DEFAULT_SETTINGS = {
     overlayTitleScanEnabled: false,
     overlayTitleScanOnStartup: true,
     overlayTitleScanIntervalMinutes: 60,
+    overlayTitleMaxStreams: 1,
     overlayTitleEpgHours: 24,
     overlayTitleProfile: {
         minConfidence: 50,

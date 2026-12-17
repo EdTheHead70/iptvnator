@@ -62,6 +62,7 @@ export const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
 export const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
 
 export interface OverlayTitleScanRequest {
+    readonly maxStreams?: number;
     readonly channels: readonly OverlayTitleScanChannel[];
     readonly operationId?: string;
     readonly profile?: unknown;

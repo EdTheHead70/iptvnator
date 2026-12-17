@@ -1077,8 +1077,11 @@ controls host. The renderer files live under
   `overlayActive: signal<boolean>`. Tracks `MatDialog.afterOpened`/
   `afterAllClosed` for dialog-shaped overlays and falls back to a
   `MutationObserver` on the CDK overlay container for remaining
-  backdrop-bearing CDK overlays. Native-view uses it to move the platform host
-  off-screen; frame-copy uses it to gate shared playback shortcuts.
+  backdrop-bearing CDK overlays. Both engines suspend shortcuts during menus.
+  Native-view moves the platform host off-screen for modal surfaces. The
+  channel context menu marks its backdrop and panel separately so only its
+  positioned CDK pane counts toward video overlap. Other backdrops still
+  hide the native host regardless of position.
 - `embedded-mpv-ui-state.ts` — legacy native-view
   `EmbeddedMpvMenuState` (single-open menu state machine, incl. the
   `dockPanelOpen` chip-panel signal that suspends arrow shortcuts) and
@@ -1684,3 +1687,13 @@ Do not expose embedded MPV broadly until these pass on every supported target:
 - audio-track switching works on a stream with multiple audio tracks
 - live stream recording starts, stops, writes a `.ts` file in Downloads/custom recording folder, and stops on route/playback changes
 - fallback behavior is clear when the addon or native dependencies are unavailable
+
+### On-screen title capture
+
+The embedded service reserves a playback slot before loading and releases it
+on disposal or a terminal state without a pending reconnect. The main and
+deferred bundles share the [capture allowance](../../apps/electron-backend/capture/README.md#connection-limits).
+The optional macOS native-view `captureVideoFrame` command requests
+`screenshot-raw video` asynchronously. The event thread copies MPV-owned
+pixels before the next event. Only the matching request may consume the
+result. No screenshot is written to disk or exposed through a new renderer API.

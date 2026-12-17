@@ -144,6 +144,7 @@ export interface Settings {
     overlayTitleScanOnStartup?: boolean;
     /** Minutes between automatic title scans; values below five are ignored. */
     overlayTitleScanIntervalMinutes?: number;
+    overlayTitleMaxStreams?: number;
     /** Number of hourly synthetic EPG entries written for each detected title. */
     overlayTitleEpgHours?: number;
     player: VideoPlayer;

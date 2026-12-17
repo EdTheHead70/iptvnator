@@ -86,7 +86,6 @@ export class RecentViewComponent {
 
     readonly channelSelected = output<Channel>();
     readonly channelPlaybackRequested = output<Channel>();
-    readonly captureTitleRequested = output<Channel>();
     readonly removeRecent = output<string>();
 
     readonly contextMenuChannel = signal<Channel | null>(null);
@@ -189,12 +188,6 @@ export class RecentViewComponent {
 
         this.channelContextMenu().close();
         ChannelDetailsDialogComponent.open(this.dialog, channel);
-    }
-
-    captureSelectedTitle(): void {
-        const channel = this.contextMenuChannel();
-        if (channel) this.captureTitleRequested.emit(channel);
-        this.channelContextMenu().close();
     }
 
     removeContextMenuChannel(): void {

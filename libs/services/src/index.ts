@@ -1,4 +1,5 @@
 export * from './lib/catalog-title-match.service';
+export * from './lib/channel-title-scanner.token';
 export * from './lib/cross-portal-similar.service';
 export * from './lib/data.service';
 export * from './lib/host-connectivity-reset';

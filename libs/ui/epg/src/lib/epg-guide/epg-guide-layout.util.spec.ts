@@ -25,6 +25,32 @@ function program(startMs: number, stopMs: number, title = 'P'): EpgProgram {
 describe('epg-guide-layout.util', () => {
     const axis = buildGuideDayAxis('2026-09-06');
 
+    it('shows one card per slot even when several sources cover the same channel', () => {
+        const start = axis.startMs + 9 * HOUR;
+        const first = program(start, start + HOUR, 'Morning');
+        const next = program(start + 0.75 * HOUR, start + 2 * HOUR, 'Next');
+        const blocks = buildGuideRowBlocks([
+            next, first, { ...first }, { ...first, title: 'Alternate' },
+            program(start + HOUR / 4, start + HOUR / 2, 'Nested'),
+        ], {
+            axis, hourWidthPx: 240, nowMs: start + 0.8 * HOUR, offsetMinutes: 0,
+        });
+        expect(blocks.map(item => item.block.program)).toEqual([first, next]);
+        expect(blocks.map(item => item.block.when)).toEqual(['past', 'now']);
+        expect(blocks[0].leftPx + blocks[0].widthPx).toBeLessThan(blocks[1].leftPx);
+        expect(first.stop).toBe(new Date(start + HOUR).toISOString());
+    });
+
+    it('does not stretch short programmes over the next card at minimum zoom', () => {
+        const start = axis.startMs;
+        const [short, next] = buildGuideRowBlocks([
+            program(start, start + 60_000),
+            program(start + 60_000, start + HOUR),
+        ], { axis, hourWidthPx: 120, nowMs: start, offsetMinutes: 0 });
+        expect(short.widthPx).toBeGreaterThan(0);
+        expect(short.leftPx + short.widthPx).toBeLessThanOrEqual(next.leftPx);
+    });
+
     it('builds a local-midnight day axis of exactly 24 hours', () => {
         expect(axis.dayKey).toBe('2026-09-06');
         expect(axis.endMs - axis.startMs).toBe(24 * HOUR);

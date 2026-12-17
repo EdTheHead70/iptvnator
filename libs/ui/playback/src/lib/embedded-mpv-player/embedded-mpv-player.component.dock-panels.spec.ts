@@ -108,7 +108,7 @@ describe('EmbeddedMpvPlayerComponent dock panels', () => {
             providers: [
                 {
                     provide: EmbeddedMpvOverlayVisibilityService,
-                    useValue: { overlayActive },
+                    useValue: { overlayActive, hidesNativeVideo: overlayActive },
                 },
             ],
         }).compileComponents();

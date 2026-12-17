@@ -190,6 +190,14 @@ export const PLAYBACK_SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] =
             keywords: ['hls', 'm3u8', 'mpeg-ts', 'ts', 'format', 'xtream'],
         },
         {
+            id: 'stream-limit',
+            section: 'playback',
+            labelKey: 'SETTINGS.STREAM_LIMIT',
+            descriptionKey: 'SETTINGS.STREAM_LIMIT_DESCRIPTION',
+            keywords: ['connections', 'concurrent', 'ocr', 'title capture', 'scan', 'mpv'],
+            requires: ['desktop'],
+        },
+        {
             id: 'show-external-playback-bar',
             section: 'playback',
             labelKey: 'SETTINGS.SHOW_EXTERNAL_PLAYBACK_BAR',

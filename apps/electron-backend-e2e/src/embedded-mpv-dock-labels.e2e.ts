@@ -117,6 +117,45 @@ test('@playback @electron native MPV button labels stay inside the dock', async 
         await expect(label).toHaveText(
             (await button.getAttribute('aria-label')) ?? ''
         );
+        // Observe the native bounds requested by the renderer after playback
+        // has started. A menu beside the video must never send hidden bounds.
+        await app.electronApp.evaluate(({ ipcMain }) => {
+            const state = globalThis as typeof globalThis & { viewportWidths: number[] };
+            state.viewportWidths = [];
+            ipcMain.removeHandler('EMBEDDED_MPV_SET_BOUNDS');
+            ipcMain.handle('EMBEDDED_MPV_SET_BOUNDS', (_, _id, bounds) => {
+                state.viewportWidths.push(bounds.width);
+            });
+        });
+        const electron = app.electronApp;
+        const widths = () => electron.evaluate(() =>
+            (globalThis as typeof globalThis & { viewportWidths: number[] }).viewportWidths
+        );
+        const row = channelItemByTitle(page, 'Dock labels').first();
+        const viewport = await page.locator('.embedded-mpv-player__viewport').boundingBox();
+        if (!viewport) throw new Error('Missing viewport');
+        const menu = page.locator('.channel-context-menu-panel');
+        const rowBox = await row.boundingBox();
+        if (!rowBox) throw new Error('Missing channel');
+        await row.click({ button: 'right', position: { x: 6, y: 24 } });
+        await expect(menu).toBeVisible();
+        const box = await menu.boundingBox();
+        if (!box) throw new Error('Missing menu');
+        expect(box.x + box.width).toBeLessThanOrEqual(viewport.x);
+        await expect.poll(async () => (await widths()).length).toBeGreaterThan(0);
+        expect(await widths()).not.toContain(1);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+
+        await row.click({ button: 'right', position: { x: rowBox.width - 10, y: 24 } });
+        await expect(menu).toBeVisible();
+        await expect.poll(async () => {
+            const overlapping = await menu.boundingBox();
+            return overlapping ? overlapping.x + overlapping.width : 0;
+        }).toBeGreaterThan(viewport.x);
+        await expect.poll(async () => (await widths()).at(-1)).toBe(1);
+        await page.keyboard.press('Escape');
+        await expect.poll(async () => (await widths()).at(-1)).toBeGreaterThan(1);
     } finally {
         try {
             if (app) await closeElectronApp(app);

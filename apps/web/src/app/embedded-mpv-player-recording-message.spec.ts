@@ -39,7 +39,7 @@ describe('EmbeddedMpvPlayerComponent recording status message', () => {
             providers: [
                 {
                     provide: EmbeddedMpvOverlayVisibilityService,
-                    useValue: { overlayActive: signal(false) },
+                    useValue: { overlayActive: signal(false), hidesNativeVideo: () => false },
                 },
             ],
         })

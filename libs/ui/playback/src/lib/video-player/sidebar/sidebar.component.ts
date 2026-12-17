@@ -8,7 +8,6 @@ import {
     ChangeDetectionStrategy,
 } from '@angular/core';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
-import { SettingsStore } from '@iptvnator/services';
 import { Channel } from '@iptvnator/shared/interfaces';
 import { ChannelListContainerComponent } from '@iptvnator/ui/components';
 
@@ -28,11 +27,9 @@ export class SidebarComponent {
     readonly sidebarToggleRequested = output<void>();
     /** Groups view only: the group whose channels are currently listed. */
     readonly selectedGroupChange = output<string | null>();
-    readonly captureTitleRequested = output<void>();
     readonly titleScanProgress = signal<{ operationId?: string; status?: string; detected?: number } | null>(null);
 
     private readonly playlistContext = inject(PlaylistContextFacade);
-    private readonly settingsStore = inject(SettingsStore);
     private readonly destroyRef = inject(DestroyRef);
 
     readonly activePlaylist = this.playlistContext.activePlaylist;
@@ -56,30 +53,6 @@ export class SidebarComponent {
 
     onSidebarWidthRequestEnded(width: number): void {
         this.sidebarWidthRequestEnded.emit(width);
-    }
-
-    onCaptureTitle(channel: Channel): void {
-        const streamUrl = channel.url?.trim();
-        if (!streamUrl) return;
-        const enabled = this.settingsStore.overlayTitleCaptureTargets?.() ?? [];
-        if (!enabled.includes(streamUrl)) {
-            void this.settingsStore.loadSettings().then(() =>
-                this.settingsStore.updateSettings({
-                    overlayTitleCaptureTargets: [
-                        ...(this.settingsStore.overlayTitleCaptureTargets?.() ?? []),
-                        streamUrl,
-                    ],
-                })
-            );
-        }
-        void window.electron?.scanOverlayTitles?.({
-            channels: [{
-                channelKey: channel.tvg?.id || channel.tvg?.name || channel.name || streamUrl,
-                displayName: channel.name ?? streamUrl,
-                streamUrl,
-            }],
-        });
-        this.captureTitleRequested.emit();
     }
 
     cancelTitleScan(): void {

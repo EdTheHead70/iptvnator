@@ -233,6 +233,10 @@
         gap: 8px;
         border-radius: 6px;
         padding: 0 9px;
+
+        &[data-tier='micro'] {
+            padding: 0;
+        }
     }
 }
 

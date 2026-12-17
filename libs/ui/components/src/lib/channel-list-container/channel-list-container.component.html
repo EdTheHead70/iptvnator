@@ -36,7 +36,6 @@
                 [favoriteIds]="favoriteIds()"
                 (channelSelected)="onChannelSelected($event)"
                 (channelPlaybackRequested)="onChannelPlaybackRequested($event)"
-                (captureTitleRequested)="captureTitleRequested.emit($event)"
                 (favoriteToggled)="onFavoriteToggled($event)"
                 (sidebarToggleRequested)="sidebarToggleRequested.emit()"
             />
@@ -66,7 +65,6 @@
                 [sidebarWidth]="sidebarWidth()"
                 (channelSelected)="onChannelSelected($event)"
                 (channelPlaybackRequested)="onChannelPlaybackRequested($event)"
-                (captureTitleRequested)="captureTitleRequested.emit($event)"
                 (favoriteToggled)="onFavoriteToggled($event)"
                 (hiddenGroupTitlesChanged)="onHiddenGroupTitlesChanged($event)"
                 (lockedGroupTitlesChanged)="onLockedGroupTitlesChanged($event)"
@@ -94,7 +92,6 @@
                     (channelPlaybackRequested)="
                         onChannelPlaybackRequested($event)
                     "
-                    (captureTitleRequested)="captureTitleRequested.emit($event)"
                     (favoriteToggled)="onFavoriteToggled($event)"
                     (favoritesReordered)="onFavoritesReordered($event)"
                 />

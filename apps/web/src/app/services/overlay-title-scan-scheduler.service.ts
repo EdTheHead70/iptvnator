@@ -1,20 +1,25 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
-import { PlaylistsService, SettingsStore } from '@iptvnator/services';
+import { LazySnackBar, PlaylistsService, SettingsStore, type ChannelTitleScanner } from '@iptvnator/services';
 import { firstValueFrom } from 'rxjs';
 import {
+    type Channel,
+    type OverlayTitleScanChannel,
+    resolveChannelEpgLookupKey,
     normalizeOverlayTitleScanInterval,
     shouldRunOverlayTitleScanOnStartup,
 } from '@iptvnator/shared/interfaces';
 
 @Injectable({ providedIn: 'root' })
-export class OverlayTitleScanSchedulerService {
+export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
+    private readonly snackBar = inject(LazySnackBar);
     private readonly store = inject(Store);
     private readonly settings = inject(SettingsStore);
     private readonly playlistsService = inject(PlaylistsService, { optional: true });
     private readonly destroyRef = inject(DestroyRef);
     private timer: number | undefined;
+    private deferred?: number;
     private running = false;
     private startupRun = false;
     private initializing = false;
@@ -95,15 +100,67 @@ export class OverlayTitleScanSchedulerService {
             if (manual) this.scanLog.set([`[${new Date().toLocaleTimeString()}] No enabled capture channels are available`]);
             return;
         }
+        const result = await this.runScan(channels, profileOverride, epgHoursOverride);
+        if (result?.limited) {
+            const message = manual ? 'Stream limit reached. Stop playback and try again.' :
+                'Waiting for a free stream. Automatic scan will retry in 30 seconds.';
+            this.scanLog.update(log => [...log, message]);
+            if (manual) void this.snackBar.open(message, undefined, { duration: 4000 });
+        }
+        if (!manual && (result?.limited || result?.busy) && !this.destroyRef.destroyed) {
+            window.clearTimeout(this.deferred);
+            this.deferred = window.setTimeout(() => void this.scanNow(), 30_000);
+        } else if (!result?.limited && !result?.busy) {
+            window.clearTimeout(this.deferred);
+        }
+    }
+
+    /** One manual scan, independent of the automatic schedule and saved targets. */
+    async scanChannel(channel: Channel): Promise<void> {
+        const streamUrl = channel.url?.trim();
+        const channelKey = resolveChannelEpgLookupKey(channel);
+        if (!streamUrl || !channelKey || !window.electron?.scanOverlayTitles) return;
+        const notify = (message: string) => {
+            void this.snackBar.open(message, undefined, { duration: 4000 });
+        };
+        if (this.running) return notify('A title scan is already running.');
+        const displayName = channel.name?.trim() || channelKey;
+        notify('Scanning ' + displayName + '…');
+        try {
+            const result = await this.runScan([{
+                channelKey, displayName, streamUrl,
+                userAgent: channel.http?.['user-agent'],
+                referer: channel.http?.referrer,
+                origin: channel.http?.origin,
+            }]);
+            if (result?.busy) return notify('A title scan is already running.');
+            if (result?.limited) return notify('Stream limit reached. Stop playback and try again.');
+            if (result?.cancelled) return notify('Title scan cancelled.');
+            notify(result?.detected
+                ? 'EPG updated for ' + displayName + '.'
+                : 'No title detected for ' + displayName + '.');
+        } catch {
+            notify('Title scan failed for ' + displayName + '.');
+        }
+    }
+
+    private async runScan(
+        channels: readonly OverlayTitleScanChannel[],
+        profileOverride?: unknown,
+        epgHoursOverride?: number
+    ) {
+        const scanOverlayTitles = window.electron?.scanOverlayTitles;
+        if (!scanOverlayTitles || this.running) return { busy: true };
         this.running = true;
         this.scanning.set(true);
         this.scanLog.set([]);
         try {
-            await scanOverlayTitles({
+            return await scanOverlayTitles({
                 channels,
+                maxStreams: this.settings.overlayTitleMaxStreams?.() ?? 1,
                 profile: profileOverride ?? this.settings.overlayTitleProfile?.(),
                 epgHours: epgHoursOverride ?? this.settings.overlayTitleEpgHours?.() ?? 24,
-            });
+            }) as { limited?: boolean; busy?: boolean; cancelled?: boolean; detected?: number };
         } finally {
             this.running = false;
             this.scanning.set(false);
@@ -111,6 +168,7 @@ export class OverlayTitleScanSchedulerService {
     }
 
     private stop(): void {
+        window.clearTimeout(this.deferred);
         if (this.timer !== undefined) window.clearInterval(this.timer);
         this.timer = undefined;
     }

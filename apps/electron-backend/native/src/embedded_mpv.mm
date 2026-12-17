@@ -192,6 +192,10 @@ struct Session {
     std::atomic<uint64_t> totalRenderNanoseconds{0};
     std::mutex mutex;
     SessionSnapshot snapshot;
+    uint64_t frameRequest = 0;
+    bool framePending = false;
+    int frameWidth = 0, frameHeight = 0;
+    std::vector<uint8_t> framePixels;
     uint64_t pendingRecordingStartRequestId = 0;
     uint64_t pendingRecordingStopRequestId = 0;
     std::string pendingRecordingTargetPath;
@@ -1277,6 +1281,41 @@ double clampVolumePercent(double volume)
     return std::clamp(volume, 0.0, 1.0) * 100.0;
 }
 
+// Called on the event thread under the session lock. The reply's pixel
+// storage belongs to mpv and expires on the next mpv_wait_event call.
+void receiveVideoFrame(Session& session, const mpv_event& event)
+{
+    session.framePending = false;
+    if (event.error < 0 || !event.data) return;
+    const auto& result = static_cast<const mpv_event_command*>(event.data)->result;
+    const auto* width = getNodeMapValue(result, "w");
+    const auto* height = getNodeMapValue(result, "h");
+    const auto* stride = getNodeMapValue(result, "stride");
+    const auto* format = getNodeMapValue(result, "format");
+    const auto* data = getNodeMapValue(result, "data");
+    if (!width || !height || !stride || !format || !data ||
+        width->format != MPV_FORMAT_INT64 || height->format != MPV_FORMAT_INT64 ||
+        stride->format != MPV_FORMAT_INT64 || readNodeString(*format) != "bgr0" ||
+        data->format != MPV_FORMAT_BYTE_ARRAY || !data->u.ba || !data->u.ba->data) return;
+    const auto w = width->u.int64, h = height->u.int64, pitch = stride->u.int64;
+    if (w <= 0 || w > 8192 || h <= 0 || h > 8192 || w*h > 33554432 ||
+        pitch < w*4 || static_cast<size_t>(pitch) > data->u.ba->size / h) return;
+    const auto* src = static_cast<const uint8_t*>(data->u.ba->data);
+    session.frameWidth = w;
+    session.frameHeight = h;
+    session.framePixels.resize(w*h*4);
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const auto* pixel = src + y*pitch + x*4;
+            auto* out = session.framePixels.data() + (y*w+x)*4;
+            out[0] = pixel[2];
+            out[1] = pixel[1];
+            out[2] = pixel[0];
+            out[3] = 255;
+        }
+    }
+}
+
 void runEventLoop(const std::shared_ptr<Session>& session)
 {
     while (session->running.load()) {
@@ -1579,6 +1618,11 @@ void runEventLoop(const std::shared_ptr<Session>& session)
                 break;
             }
             case MPV_EVENT_COMMAND_REPLY:
+                if (session->framePending && event->reply_userdata == session->frameRequest) {
+                    receiveVideoFrame(*session, *event);
+                    break;
+                }
+                [[fallthrough]];
             case MPV_EVENT_SET_PROPERTY_REPLY:
                 if (reconcilePlaybackLoadReply(
                         session,
@@ -2809,6 +2853,33 @@ void writeStreamStats(
     }
 }
 
+// Queue a screenshot without blocking the renderer. Poll with the returned
+// request id. Undefined means pending, null means unavailable.
+Napi::Value CaptureVideoFrame(const Napi::CallbackInfo& info)
+{
+    auto env = info.Env();
+    auto session = getSessionOrThrow(env, info[0].As<Napi::String>().Utf8Value());
+    std::lock_guard<std::mutex> lock(session->mutex);
+    if (info.Length() == 1) {
+        const char* args[] = {"screenshot-raw", "video", nullptr};
+        session->framePixels.clear();
+        session->frameRequest = nextAsyncRequestId();
+        session->framePending = mpv_command_async(session->handle, session->frameRequest, args) >= 0;
+        return Napi::Number::New(env, session->frameRequest);
+    }
+    if (info[1].As<Napi::Number>().Int64Value() != session->frameRequest) return env.Null();
+    if (session->framePending) return env.Undefined();
+    if (session->framePixels.empty()) return env.Null();
+    auto result = Napi::Object::New(env);
+    result.Set("width", session->frameWidth);
+    result.Set("height", session->frameHeight);
+    auto pixels = Napi::Uint8Array::New(env, session->framePixels.size());
+    std::memcpy(pixels.Data(), session->framePixels.data(), session->framePixels.size());
+    result.Set("data", pixels);
+    std::vector<uint8_t>().swap(session->framePixels);
+    return result;
+}
+
 Napi::Value GetSessionSnapshot(const Napi::CallbackInfo& info)
 {
     Napi::Env env = info.Env();
@@ -3032,6 +3103,7 @@ Napi::Object Init(Napi::Env env, Napi::Object exports)
         "getSessionSnapshot",
         Napi::Function::New(env, GetSessionSnapshot)
     );
+    exports.Set("captureVideoFrame", Napi::Function::New(env, CaptureVideoFrame));
     exports.Set("disposeSession", Napi::Function::New(env, DisposeSession));
     return exports;
 }

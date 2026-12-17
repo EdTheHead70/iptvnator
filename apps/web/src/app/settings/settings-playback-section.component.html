@@ -798,6 +798,43 @@
         </div>
     </section>
 
+    @if (isDesktop() && form().get('overlayTitleMaxStreams')) {
+        <section class="settings-section">
+            <div class="settings-section__header">
+                <h3>{{ 'SETTINGS.STREAM_CONNECTIONS' | translate }}</h3>
+            </div>
+            <div class="settings-card">
+                <div class="setting-item" data-setting-id="stream-limit">
+                    <div class="setting-item__meta">
+                        <h4 id="stream-limit-label">
+                            {{ 'SETTINGS.STREAM_LIMIT' | translate }}
+                        </h4>
+                        <p id="stream-limit-hint">
+                            {{ 'SETTINGS.STREAM_LIMIT_DESCRIPTION' | translate }}
+                        </p>
+                    </div>
+                    <div class="setting-item__control">
+                        <mat-form-field
+                            appearance="outline"
+                            subscriptSizing="dynamic"
+                            class="settings-select"
+                        >
+                            <input
+                                matInput
+                                type="number"
+                                formControlName="overlayTitleMaxStreams"
+                                min="1"
+                                step="1"
+                                aria-labelledby="stream-limit-label"
+                                aria-describedby="stream-limit-hint"
+                            />
+                        </mat-form-field>
+                    </div>
+                </div>
+            </div>
+        </section>
+    }
+
     @if (isDesktop()) {
         <section class="settings-section">
             <div class="settings-section__header">

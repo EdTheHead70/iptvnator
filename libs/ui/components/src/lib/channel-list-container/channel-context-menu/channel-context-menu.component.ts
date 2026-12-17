@@ -12,8 +12,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SettingsStore } from '@iptvnator/services';
-import type { Channel } from '@iptvnator/shared/interfaces';
+import { CHANNEL_TITLE_SCANNER, SettingsStore } from '@iptvnator/services';
+import { resolveChannelEpgLookupKey, type Channel } from '@iptvnator/shared/interfaces';
 
 /** The pointer position a context menu opens at. */
 export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
@@ -50,7 +50,13 @@ export class ChannelContextMenuComponent {
     readonly details = output<void>();
     readonly openInPlaylist = output<void>();
     readonly removeFromHistory = output<void>();
-    readonly captureTitle = output<void>();
+    protected readonly scanner = inject(CHANNEL_TITLE_SCANNER, { optional: true });
+    protected readonly scanTarget = computed(() => {
+        const channel = this.captureTitleChannel();
+        return this.scanner && window.electron?.scanOverlayTitles && channel?.url?.trim()
+            && resolveChannelEpgLookupKey(channel) && !/^(true|1)$/i.test(channel.radio)
+            ? channel : null;
+    });
 
     protected readonly position = signal({ x: '0px', y: '0px' });
     private readonly settings = inject(SettingsStore);
@@ -62,6 +68,7 @@ export class ChannelContextMenuComponent {
         () =>
             this.showMapEpg() ||
             this.showDetails() ||
+            this.showCaptureTitle() ||
             this.openInPlaylistName() !== null
     );
 
@@ -95,7 +102,6 @@ export class ChannelContextMenuComponent {
         void this.settings.loadSettings().then(() =>
             this.settings.updateSettings({ overlayTitleCaptureTargets: next })
         );
-        this.captureTitle.emit();
         this.close();
     }
 }

@@ -181,6 +181,7 @@ export function createSettingsForm(
                       Validators.pattern(/^-?\d+$/),
                   ]),
                   preferEpgIcons: false,
+                  overlayTitleMaxStreams: new FormControl<number>(1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
                   overlayTitleScanEnabled: false,
                   overlayTitleScanOnStartup: true,
                   overlayTitleScanIntervalMinutes: new FormControl<number>(60, [Validators.required, Validators.min(5), Validators.max(1440), Validators.pattern(/^\d+$/)]),
@@ -319,6 +320,7 @@ export function createSettingsFromFormValue(
         ),
         preferEpgIcons:
             value.preferEpgIcons ?? currentSettings.preferEpgIcons ?? false,
+        overlayTitleMaxStreams: Number(value.overlayTitleMaxStreams ?? currentSettings.overlayTitleMaxStreams ?? 1),
         overlayTitleScanEnabled:
             value.overlayTitleScanEnabled ?? currentSettings.overlayTitleScanEnabled ?? false,
         overlayTitleScanOnStartup:

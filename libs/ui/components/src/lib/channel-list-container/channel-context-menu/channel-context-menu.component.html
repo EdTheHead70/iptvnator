@@ -6,7 +6,11 @@
     [matMenuTriggerFor]="menu"
 ></div>
 
-<mat-menu #menu="matMenu">
+<mat-menu
+    #menu="matMenu"
+    class="channel-context-menu-panel"
+    backdropClass="channel-context-menu-backdrop"
+>
     @if (showMapEpg()) {
         <button mat-menu-item type="button" (click)="mapEpg.emit()">
             <mat-icon>settings_remote</mat-icon>
@@ -20,6 +24,18 @@
         </button>
     }
     @if (showCaptureTitle()) {
+        @if (scanTarget(); as channel) {
+            <button
+                mat-menu-item
+                type="button"
+                data-testid="channel-scan-title-now"
+                [disabled]="scanner?.scanning()"
+                (click)="scanner?.scanChannel(channel)"
+            >
+                <mat-icon>refresh</mat-icon>
+                <span>Scan this channel now</span>
+            </button>
+        }
         <button mat-menu-item type="button" data-testid="channel-capture-title" (click)="toggleCaptureTitle()">
             <mat-icon>text_fields</mat-icon>
             <span>{{ captureTitleActive() ? 'Remove from screen capture' : 'Add to screen capture' }}</span>

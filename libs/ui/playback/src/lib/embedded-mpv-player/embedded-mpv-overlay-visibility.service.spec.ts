@@ -29,6 +29,36 @@ describe('EmbeddedMpvOverlayVisibilityService', () => {
         service = TestBed.inject(EmbeddedMpvOverlayVisibilityService);
     });
 
+    it('hides only for intersecting channel menus while blocking shortcuts throughout', async () => {
+        const host = document.createElement('div');
+        host.getBoundingClientRect = () => new DOMRect(300, 50, 640, 360);
+        const backdrop = document.createElement('div');
+        backdrop.className = 'cdk-overlay-backdrop channel-context-menu-backdrop';
+        const pane = document.createElement('div');
+        pane.className = 'cdk-overlay-pane';
+        pane.innerHTML = '<div class="channel-context-menu-panel"></div>';
+        container.append(backdrop, pane);
+        await Promise.resolve();
+
+        expect(service.overlayActive()).toBe(true);
+        pane.getBoundingClientRect = () => new DOMRect(100, 60, 200, 150);
+        expect(service.hidesNativeVideo(host)).toBe(false);
+        pane.getBoundingClientRect = () => new DOMRect(101, 60, 200, 150);
+        expect(service.hidesNativeVideo(host)).toBe(true);
+        pane.getBoundingClientRect = () => new DOMRect(400, 410, 200, 150);
+        expect(service.hidesNativeVideo(host)).toBe(false);
+
+        const other = document.createElement('div');
+        other.className = 'cdk-overlay-backdrop';
+        container.append(other);
+        await Promise.resolve();
+        expect(service.hidesNativeVideo(host)).toBe(true);
+        container.replaceChildren();
+        await Promise.resolve();
+        expect(service.hidesNativeVideo(host)).toBe(false);
+        expect(service.overlayActive()).toBe(false);
+    });
+
     it('starts with no active overlay', () => {
         expect(service.overlayActive()).toBe(false);
     });

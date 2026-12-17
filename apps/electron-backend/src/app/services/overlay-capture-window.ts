@@ -1,3 +1,5 @@
+import { streamBudget } from './overlay-stream-budget';
+import { playingFrames } from './overlay-playing-frame';
 import path from 'node:path';
 import { redactSensitiveData } from '@iptvnator/shared/logging';
 import { randomUUID } from 'node:crypto';
@@ -34,7 +36,7 @@ function normalizeCaptureProfile(profile: unknown): typeof DEFAULT_CAPTURE_PROFI
             wFrac: number(crop.wFrac, DEFAULT_CAPTURE_PROFILE.crop.wFrac),
             hFrac: number(crop.hFrac, DEFAULT_CAPTURE_PROFILE.crop.hFrac),
         },
-        scale: number(value.scale, 10),
+        scale: number(value.scale, DEFAULT_CAPTURE_PROFILE.scale),
         stability: {
             grabs: Math.max(1, Math.min(5, number((value.stability as Record<string, unknown> | undefined)?.grabs, 3))),
             grabDelayMs: Math.max(0, Math.min(2000, number((value.stability as Record<string, unknown> | undefined)?.grabDelayMs, 250))),
@@ -55,16 +57,21 @@ export function requestFrames(
     profile: unknown,
     mode: 'band' | 'full' = 'band',
 ): Promise<readonly CapturedFrame[] | 'open-failed'> {
+    const { signal } = streamBudget;
+    signal?.throwIfAborted();
     if (contents.isDestroyed()) return Promise.resolve('open-failed');
     const url = new URL(channel.streamUrl);
     if (!['http:', 'https:'].includes(url.protocol)) return Promise.resolve('open-failed');
     const requestId = randomUUID();
     const clearHeaders = installCaptureHeaders(contents, channel);
     return new Promise((resolve) => {
-        const timer = setTimeout(() => {
+        const interrupt = () => {
             cleanup();
+            if (!contents.isDestroyed()) BrowserWindow.fromWebContents(contents)?.destroy();
             resolve('open-failed');
-        }, CHANNEL_TIMEOUT_MS);
+        };
+        const timer = setTimeout(interrupt, CHANNEL_TIMEOUT_MS);
+        signal?.addEventListener('abort', interrupt, { once: true });
         const onFrames = (
             event: Electron.IpcMainEvent,
             reply: { requestId?: string; frames?: CapturedFrame[]; error?: string },
@@ -86,6 +93,7 @@ export function requestFrames(
         const onDestroyed = () => { cleanup(); resolve('open-failed'); };
         contents.once('destroyed', onDestroyed);
         const cleanup = () => {
+            signal?.removeEventListener('abort', interrupt);
             clearHeaders();
             contents.removeListener('destroyed', onDestroyed);
             clearTimeout(timer);
@@ -133,31 +141,45 @@ export async function openCaptureWindow(): Promise<BrowserWindow> {
             preload: path.join(__dirname, 'overlay-capture/preload.js'),
         },
     });
-    await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'));
-    return win;
+    try {
+        await win.loadFile(path.join(__dirname, 'overlay-capture/index.html'));
+        return win;
+    } catch (error) {
+        if (!win.isDestroyed()) win.destroy();
+        throw error;
+    }
 }
 
 let captureWindow: BrowserWindow | null = null;
 
-export function registerOverlayCaptureHandler(): void {
-    ipcMain.handle(OVERLAY_TITLE_CAPTURE_FRAME, async (_event, request) => {
-        if (!captureWindow || captureWindow.isDestroyed()) {
-            captureWindow = await openCaptureWindow();
-            captureWindow.on('closed', () => {
-                captureWindow = null;
-            });
+export async function captureFrames(
+    channel: OverlayTitleScanChannel,
+    profile: unknown,
+    mode: 'band' | 'full' = 'band',
+) {
+    const { signal, reuse } = streamBudget;
+    signal?.throwIfAborted();
+    if (reuse) return playingFrames(reuse, normalizeCaptureProfile(profile), mode === 'full', signal);
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            if (!captureWindow || captureWindow.isDestroyed()) {
+                captureWindow = await openCaptureWindow();
+            }
+            const frames = await requestFrames(captureWindow.webContents, channel, profile, mode);
+            signal?.throwIfAborted();
+            if (frames !== 'open-failed') return frames;
+        } catch {
+            signal?.throwIfAborted();
         }
-        const result = await requestFrames(
-            captureWindow.webContents,
-            request.channel,
-            request.profile,
-            request.mode ?? 'band'
-        );
-        if (result !== 'open-failed') return result;
         if (captureWindow && !captureWindow.isDestroyed()) captureWindow.destroy();
-        captureWindow = await openCaptureWindow();
-        captureWindow.on('closed', () => { captureWindow = null; });
-        return requestFrames(captureWindow.webContents, request.channel, request.profile, request.mode ?? 'band');
-    });
+        captureWindow = null;
+    }
+    return 'open-failed' as const;
 }
 
+export function registerOverlayCaptureHandler(): void {
+    ipcMain.handle(OVERLAY_TITLE_CAPTURE_FRAME, (_event, request) =>
+        streamBudget.run(request.maxStreams, request.channel.streamUrl, new AbortController(),
+            () => captureFrames(request.channel, request.profile, request.mode))
+    );
+}

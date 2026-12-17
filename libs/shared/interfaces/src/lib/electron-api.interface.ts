@@ -754,6 +754,7 @@ export interface ElectronRecordingItem {
 
 export interface ElectronBridgeApi {
     captureOverlayTitleFrame?: (request: {
+        maxStreams?: number;
         channel: OverlayTitleScanChannel;
         profile: unknown;
         mode?: 'band' | 'full';

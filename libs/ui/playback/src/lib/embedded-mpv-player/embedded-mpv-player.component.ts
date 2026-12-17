@@ -537,7 +537,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
             if (this.isFrameCopyEngine()) {
                 return measureBounds(host);
             }
-            if (this.overlayVisibility.overlayActive()) {
+            if (this.overlayVisibility.hidesNativeVideo(host)) {
                 return HIDDEN_BOUNDS;
             }
             // Control menus render as horizontal panels inside the
@@ -597,7 +597,10 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         });
 
         effect(() => {
-            this.overlayVisibility.overlayActive();
+            const host = this.viewport()?.nativeElement;
+            if (host && !this.isFrameCopyEngine()) {
+                this.overlayVisibility.hidesNativeVideo(host);
+            }
             this.controller.triggerBoundsSync();
         });
 

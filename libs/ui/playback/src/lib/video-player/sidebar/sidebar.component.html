@@ -8,7 +8,6 @@
     (sidebarWidthRequestEnded)="onSidebarWidthRequestEnded($event)"
     (sidebarToggleRequested)="sidebarToggleRequested.emit()"
     (selectedGroupChange)="selectedGroupChange.emit($event)"
-    (captureTitleRequested)="onCaptureTitle($event)"
 />
 @if (titleScanProgress(); as progress) {
     <div class="sidebar-title-scan-status" role="status" aria-live="polite">

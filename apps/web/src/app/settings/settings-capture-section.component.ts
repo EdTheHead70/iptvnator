@@ -50,8 +50,8 @@ import { SettingsCaptureRegionComponent } from './settings-capture-region.compon
                         </div>
                     }
                     <div class="capture-preview-actions">
-                        <button type="button" (click)="grab.emit()">Grab frame</button>
-                        <button type="button" [disabled]="reading() || !previewUrl()" (click)="testRead.emit()">{{ reading() ? 'Reading…' : 'Test read' }}</button>
+                        <button type="button" [disabled]="!selectedChannelUrl()" (click)="grab.emit()">Grab frame</button>
+                        <button type="button" [disabled]="!selectedChannelUrl() || reading() || !previewUrl()" (click)="testRead.emit()">{{ reading() ? 'Reading…' : 'Test read' }}</button>
                         <button type="button" [disabled]="scanning()" (click)="scanNow.emit()">{{ scanning() ? 'Scanning…' : 'Scan now' }}</button>
                     </div>
                     @if (scanning()) { <p role="status">Scan in progress… EPG entries will be updated when it completes.</p> }

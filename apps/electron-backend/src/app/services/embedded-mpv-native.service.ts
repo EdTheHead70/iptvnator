@@ -1,3 +1,5 @@
+import { streamBudget, type PlayingFrame } from './overlay-stream-budget';
+import { mpvFrame, type NativeFrameReader } from './overlay-playing-frame';
 import { app, dialog, powerSaveBlocker, screen } from 'electron';
 import { spawnSync } from 'child_process';
 import {
@@ -93,6 +95,7 @@ export interface NativeEmbeddedMpvSessionSnapshot {
 }
 
 export interface NativeEmbeddedMpvAddon {
+    captureVideoFrame?: NativeFrameReader;
     isSupported(): boolean;
     createSession(
         windowHandle: Buffer,
@@ -135,6 +138,7 @@ interface EmbeddedMpvRuntimeSession {
     startedAt: string;
     updatedAt: string;
     lastPayloadKey: string;
+    frame?: PlayingFrame;
     lastStatus: EmbeddedMpvSessionStatus | null;
     reconnect: EmbeddedMpvReconnectState;
     /** Linux native-view only: the `--include` file carrying the options. */
@@ -210,6 +214,7 @@ export class EmbeddedMpvNativeService {
                 // user's file once the reload plays.
                 session.restoreSubtitleAfterReconnect = true;
             }
+            streamBudget.playback(sessionId, { url: playback.streamUrl });
             addon.loadPlayback(sessionId, playback);
             // Sessions run with keep-open=yes, so EOF on a live stream leaves
             // mpv paused at the end of the old file and a plain loadfile
@@ -715,7 +720,14 @@ export class EmbeddedMpvNativeService {
         // External subtitles are source-scoped: a user-driven load drops them.
         session.externalSubtitlePath = null;
         session.restoreSubtitleAfterReconnect = false;
-        addon.loadPlayback(sessionId, playback);
+        session.frame = addon.captureVideoFrame ? mpvFrame(sessionId, addon.captureVideoFrame) : undefined;
+        streamBudget.playback(sessionId, { url: session.streamUrl });
+        try {
+            addon.loadPlayback(sessionId, playback);
+        } catch (error) {
+            streamBudget.playback(sessionId);
+            throw error;
+        }
         this.refreshSession(sessionId);
     }
 
@@ -1095,6 +1107,7 @@ export class EmbeddedMpvNativeService {
             // closed-session broadcast below.
         }
 
+        streamBudget.playback(sessionId);
         this.sessions.delete(sessionId);
         this.pollFailuresLogged.delete(sessionId);
         const payload: EmbeddedMpvSession = {
@@ -1363,6 +1376,15 @@ export class EmbeddedMpvNativeService {
         );
         if (reconnect) {
             payload.reconnect = reconnect;
+        }
+        const decoded = payload.status === 'playing' || payload.status === 'paused';
+        if (decoded || reconnect || payload.status === 'loading') {
+            streamBudget.playback(sessionId, {
+                url: payload.streamUrl,
+                frame: decoded && !reconnect ? session.frame : undefined,
+            });
+        } else {
+            streamBudget.playback(sessionId);
         }
         if (
             reconnect &&

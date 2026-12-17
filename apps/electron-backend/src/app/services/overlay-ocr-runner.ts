@@ -2,7 +2,9 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { app } from 'electron';
 import { PNG } from 'pngjs';
-import type { PSM } from 'tesseract.js';
+import type { PSM, Word } from 'tesseract.js';
+import { readDottedInitials } from './overlay-ocr-initials';
+import { readOverlayYear, vote, wordsOf } from './overlay-ocr-year';
 
 export interface GrayFrame {
     readonly data: Uint8Array | Uint8ClampedArray;
@@ -27,7 +29,7 @@ export interface OcrWord {
  */
 export class OverlayOcrRunner {
     private worker: Awaited<ReturnType<typeof createOcrWorker>> | undefined;
-    private lastUsedAt = 0;
+    private pending?: Promise<OcrWord[]>;
     private idleTimer: NodeJS.Timeout | undefined;
     /** Set when the current worker init failed; the next call retries. */
     private initFailure: unknown | undefined;
@@ -37,78 +39,77 @@ export class OverlayOcrRunner {
         private readonly idleTearDownMs = 60_000,
     ) {}
 
-    /** OCR one grayscale band; returns only confident title words. */
+    // Test read and a scheduled scan can share a worker. Keep the digit
+    // whitelist scoped to one frame, including when callers overlap.
     async recognize(frame: GrayFrame): Promise<OcrWord[]> {
-        if (frame.width < 3 || frame.height < 3) return [];
-        // Tesseract can split a mostly blank crop into one- or two-pixel line
-        // images and then print "Image too small to scale" for each fragment.
-        // Require visible horizontal signal before starting the worker. This
-        // is deliberately conservative: a real title contains several
-        // columns with measurable luminance variation.
-        if (!hasReadableHorizontalSignal(frame)) return [];
-        const worker = await this.acquire();
-        this.lastUsedAt = Date.now();
-        const options = {
-            blocks: true,
-        } as const;
-        const readWords = (data: { blocks?: Array<{ paragraphs?: Array<{ lines?: Array<{ words?: Array<{ text: string; confidence: number; bbox: { y0: number; y1: number } }> }> }> }> }) => (data.blocks ?? []).flatMap((b) =>
-            (b.paragraphs ?? [])
-                .flatMap((p) => p.lines ?? [])
-                .flatMap((l) => l.words ?? []),
-        );
-        await worker.setParameters({
-            // The configured title region is a single burned-in line. Raw
-            // line mode avoids Tesseract's layout pass, which can split a
-            // sparse overlay into 1–2 pixel fragments and emit noisy scaling
-            // warnings for each fragment.
-            tessedit_pageseg_mode: '13' as PSM,
-            preserve_interword_spaces: '1',
-        });
-        const first = await worker.recognize(toPng(frame), {}, options);
-        const filterWords = (words: ReturnType<typeof readWords>) => words.filter((w) => {
-            const text = w.text.trim();
-            // Years are often rendered smaller and with lower contrast than
-            // the title. Keep a plausible four-digit year even when it falls
-            // below the normal word-confidence threshold.
-            const isYear = /[([{]?\b(?:19|20)\d{2}\b[)\]}]?/.test(text);
-            const hasText = /[A-Za-z0-9]/.test(text);
-            return hasText && (w.confidence >= this.minConfidence || isYear);
-        });
-        const thresholdWords = filterWords(readWords(first.data));
-        // Compare the thresholded and original grayscale crops. A hard local
-        // threshold can turn a small translucent title into punctuation even
-        // when the grayscale crop still contains recognizable letter shapes.
-        const fallback = await worker.recognize(toGrayscalePng(frame), {}, options);
-        const grayscaleWords = filterWords(readWords(fallback.data));
-        const inverted = await worker.recognize(toInvertedPng(frame), {}, options);
-        const invertedWords = filterWords(readWords(inverted.data));
-        const green = await worker.recognize(toGreenPng(frame), {}, options);
-        const greenWords = filterWords(readWords(green.data));
-        // Stretch the local luminance range for pale or translucent title
-        // overlays. This preserves glyph edges that adaptive thresholding can
-        // erase when the background is brighter than the title plate.
-        const contrast = await worker.recognize(toContrastPng(frame), {}, options);
-        const contrastWords = filterWords(readWords(contrast.data));
-        const contrastInverted = await worker.recognize(toContrastPng(frame, true), {}, options);
-        const contrastInvertedWords = filterWords(readWords(contrastInverted.data));
-        let blockWords: ReturnType<typeof filterWords> = [];
-        if (thresholdWords.length === 0 && grayscaleWords.length === 0 && invertedWords.length === 0 && greenWords.length === 0 && contrastWords.length === 0 && contrastInvertedWords.length === 0) {
-            // Multiline overlays are uncommon; retain support as a final
-            // fallback without running the noisy layout pass on every crop.
-            await worker.setParameters({ tessedit_pageseg_mode: '6' as PSM });
-            const block = await worker.recognize(toGrayscalePng(frame), {}, options);
-            blockWords = filterWords(readWords(block.data));
+        const previous = this.pending;
+        const task = previous
+            ? previous.catch(() => undefined).then(() => this.readFrame(frame))
+            : this.readFrame(frame);
+        this.pending = task;
+        try {
+            return await task;
+        } finally {
+            if (this.pending === task) {
+                this.pending = undefined;
+                if (this.worker) {
+                    clearTimeout(this.idleTimer);
+                    this.idleTimer = setTimeout(() => void this.dispose(), this.idleTearDownMs);
+                    this.idleTimer.unref();
+                }
+            }
         }
-        const score = (words: ReturnType<typeof filterWords>) => words.reduce((total, word) =>
-            total + word.confidence + (word.text.match(/[A-Za-z0-9]/g)?.length ?? 0) * 20, 0);
-        const candidates = [thresholdWords, grayscaleWords, invertedWords, greenWords, contrastWords, contrastInvertedWords, blockWords];
-        const words = candidates.reduce((best, candidate) => score(candidate) > score(best) ? candidate : best, [] as ReturnType<typeof filterWords>);
-        return words.map((w) => ({
-            text: w.text,
-            confidence: w.confidence,
-            y0: w.bbox.y0,
-            y1: w.bbox.y1,
+    }
+
+    private async readFrame(frame: GrayFrame): Promise<OcrWord[]> {
+        if (frame.width < 3 || frame.height < 3 || !hasReadableHorizontalSignal(frame)) return [];
+        const worker = await this.acquire();
+        const grayscale = toGrayscalePng(frame);
+        const variants: Word[][] = [];
+        const read = async (png: Buffer) => {
+            const { data } = await worker.recognize(png, {}, { blocks: true });
+            variants.push(wordsOf(data));
+        };
+        await worker.setParameters({
+            tessedit_pageseg_mode: '6' as PSM,
+            preserve_interword_spaces: '1',
+            user_defined_dpi: '300',
+            tessedit_char_whitelist: '',
+        });
+        await read(grayscale);
+        await read(toInvertedPng(frame));
+        const fast = process.env.IPTVNATOR_OCR_FULL_SEARCH !== '1';
+        let title = selectTitle(variants, this.minConfidence);
+        // A pair of partial reads can agree after filtering out faint words.
+        // Only skip the other passes when both complete reads are confident.
+        if (!fast || !title || variants.some(words => words.some(word => word.confidence < 85))) {
+            await read(toContrastPng(frame));
+            await read(toContrastPng(frame, true));
+            await read(grayFrameToPng(frame));
+            await read(toGreenPng(frame));
+            title = selectTitle(variants, this.minConfidence);
+        }
+        if (!title) {
+            await worker.setParameters({ tessedit_pageseg_mode: '13' as PSM });
+            await read(grayscale);
+            await read(toInvertedPng(frame));
+            title = selectTitle(variants, this.minConfidence);
+        }
+        // A short, noisy read can win even when the actual initials were
+        // fused with a smaller date. Only replace it with a corroborated read.
+        const initials = !title || title.map(word => word.text).join('').length <= 6
+            ? await readDottedInitials(worker, grayscale, this.minConfidence)
+            : undefined;
+        if (!title && !initials) return [];
+        const words = initials ? [initials] : (title ?? []).map(({ text, confidence, bbox }) => ({
+            text: text.trim(), confidence, y0: bbox.y0, y1: bbox.y1,
         }));
+        const year = await readOverlayYear(worker, grayscale, variants, fast);
+        // A digits-only pass can rediscover a number in the title itself.
+        if (year && !words.some(word => word.text === year.text)) {
+            words.push({ text: '(' + year.text + ')', confidence: year.confidence, y0: year.y0, y1: year.y1 });
+        }
+        return words;
     }
 
     /** Destroys the worker immediately (used on scan end and shutdown). */
@@ -131,13 +132,8 @@ export class OverlayOcrRunner {
             }
             this.worker = await this.createTrackedWorker();
         }
-        // Tear down after quiet spells so idle memory drops back.
+        // Start the idle clock only after all OCR passes finish.
         clearTimeout(this.idleTimer);
-        this.idleTimer = setTimeout(
-            () => void this.dispose(),
-            this.idleTearDownMs,
-        );
-        this.idleTimer.unref();
         return this.worker;
     }
     /**
@@ -247,8 +243,35 @@ export function grayFrameToPng(frame: GrayFrame): Buffer {
     return PNG.sync.write(png);
 }
 
-function toPng(frame: GrayFrame): Buffer {
-    return grayFrameToPng(frame);
+function titleKey(text: string): string {
+    return text.toUpperCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function selectTitle(variants: Word[][], minConfidence: number) {
+    const candidates = variants.map(words => words.filter(word => {
+        const token = word.text.trim();
+        return word.confidence >= minConfidence && /[\p{L}\p{N}]/u.test(token)
+            && !(/^[([{]?(?:19|20)\d{2}[)\]}]?$/.test(token) && /\D/.test(token))
+            && !/^[([{]?\d{2,3}[)\]}]$/.test(token);
+    }));
+    const keys = candidates.map(words => titleKey(words.map(word => word.text).join(' ')));
+    // Keep four-digit titles without accepting stray digits from a date crop.
+    const winner = vote(keys.filter(key => /\p{L}/u.test(key) || /^\d{4}$/.test(key)), 2);
+    return winner ? candidates[keys.indexOf(winner)] : undefined;
+}
+
+/** A missing or misread date must not split a vote for the same title. */
+export function combineOverlayTitles(titles: string[]): string | undefined {
+    const frames = titles.map(value => {
+        const title = value.replace(/\s*\((?:19|20)\d{2}\)$/, '').trim();
+        const year = value.match(/\(((?:19|20)\d{2})\)$/)?.[1];
+        return { title, key: titleKey(title), year };
+    });
+    const winner = vote(frames.map(frame => frame.key).filter(Boolean), frames.length > 1 ? 2 : 1);
+    if (!winner) return;
+    const matching = frames.filter(frame => frame.key === winner);
+    const year = vote(matching.flatMap(frame => frame.year ? [frame.year] : []), matching.length > 1 ? 2 : 1);
+    return matching[0].title + (year ? ' (' + year + ')' : '');
 }
 
 function toGrayscalePng(frame: GrayFrame): Buffer {

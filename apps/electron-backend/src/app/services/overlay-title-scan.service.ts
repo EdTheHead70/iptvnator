@@ -41,12 +41,13 @@ export class OverlayTitleScanService {
             const title = await retryOverlayTitleRead(
                 async () => {
                     const frame = await this.frames.read(channel, signal, profile);
-                    if (isCaptureFailure(frame)) return { value: undefined, retryable: false };
+                    if (signal.aborted || isCaptureFailure(frame)) return { value: undefined, retryable: false };
                     const value = await this.text.read(frame);
                     return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
                 },
                 signal,
             );
+            if (signal.aborted) break;
             onResult?.({ channel, title });
             if (!title) continue;
             await this.epg.writeTitle({
@@ -66,7 +67,7 @@ export class OverlayTitleScanService {
     ): Promise<string | undefined> {
         return retryOverlayTitleRead(async () => {
             const frame = await this.frames.read(channel, signal, profile);
-            if (isCaptureFailure(frame)) return { value: undefined, retryable: false };
+            if (signal.aborted || isCaptureFailure(frame)) return { value: undefined, retryable: false };
             const value = await this.text.read(frame);
             return { value: value ? moveYearToEnd(value) : value, retryable: value === undefined };
         }, signal);
@@ -91,10 +92,11 @@ function isCaptureFailure(value: unknown): value is OverlayTitleCaptureFailure {
 
 /** Keep a broadcast year attached to the end of the normalized title. */
 export function moveYearToEnd(title: string): string {
-    const years = title.match(/\(?\b(?:19|20)\d{2}\b\)?/g) ?? [];
+    const releaseDate = /\((?:19|20)\d{2}\)|\[(?:19|20)\d{2}\]/g;
+    const years = title.match(releaseDate) ?? [];
     if (years.length === 0) return title.trim();
     const withoutYears = title
-        .replace(/\(?\b(?:19|20)\d{2}\b\)?/g, ' ')
+        .replace(releaseDate, ' ')
         .replace(/\s+/g, ' ')
         .trim();
     return `${withoutYears} ${years.join(' ')}`.trim();

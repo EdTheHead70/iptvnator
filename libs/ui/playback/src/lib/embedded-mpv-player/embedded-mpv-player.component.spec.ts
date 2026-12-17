@@ -105,7 +105,7 @@ describe('EmbeddedMpvPlayerComponent series navigation', () => {
             providers: [
                 {
                     provide: EmbeddedMpvOverlayVisibilityService,
-                    useValue: { overlayActive: signal(false) },
+                    useValue: { overlayActive: signal(false), hidesNativeVideo: () => false },
                 },
             ],
         }).compileComponents();

@@ -1691,6 +1691,12 @@ in the main process (manual mappings first, then the metadata lookup shared
 with the sidebar) and return programmes keyed by the requested key. Queries
 are unscoped, like the timeline.
 
+The grid resolves conflicting listings per row before rendering and keyboard
+navigation. For a shared start it keeps the longest listing, with the first
+entry winning ties. It skips fully contained listings and ends a partially
+overlapping card at the next start. Details and replay retain the original
+programme data.
+
 Row ids are not channel ids: `createChannel` falls back to the stream URL for
 an entry without an explicit id, so one stream listed in two groups yields two
 channels sharing an id. The adapter therefore builds SCOPE-LOCAL row ids by

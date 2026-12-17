@@ -237,7 +237,6 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
     readonly sidebarToggleRequested = output<void>();
     /** Groups view only: the group whose channels are currently listed. */
     readonly selectedGroupChange = output<string | null>();
-    readonly captureTitleRequested = output<Channel>();
     private readonly routeSearchTerm = queryParamSignal(
         this.route,
         'q',

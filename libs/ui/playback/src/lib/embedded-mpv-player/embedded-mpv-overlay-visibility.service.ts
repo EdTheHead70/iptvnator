@@ -1,10 +1,25 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { computed, Injectable, inject, signal } from '@angular/core';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { MatDialog } from '@angular/material/dialog';
 
 @Injectable({ providedIn: 'root' })
 export class EmbeddedMpvOverlayVisibilityService {
-    readonly overlayActive = signal(false);
+    // Keep input blocked for the whole menu, even beside the video.
+    private readonly surface = signal<boolean | readonly HTMLElement[]>(false);
+    readonly overlayActive = computed(() => !!this.surface());
+
+    hidesNativeVideo(host: HTMLElement): boolean {
+        const surface = this.surface();
+        if (typeof surface === 'boolean') return surface;
+        const video = host.getBoundingClientRect();
+        return surface.some(panel => {
+            // Material animates the panel. Its CDK pane has the final bounds.
+            const menu = (panel.closest('.cdk-overlay-pane') ?? panel).getBoundingClientRect();
+            return menu.width > 0 && menu.height > 0 &&
+                menu.left < video.right && menu.right > video.left &&
+                menu.top < video.bottom && menu.bottom > video.top;
+        });
+    }
 
     private readonly overlayContainer = inject(OverlayContainer);
     private readonly dialog = inject(MatDialog);
@@ -52,17 +67,13 @@ export class EmbeddedMpvOverlayVisibilityService {
 
     private recompute(): void {
         const dialogOpen = this.dialog.openDialogs.length > 0;
-        const backdropPresent =
-            this.overlayContainer
-                .getContainerElement()
-                .querySelector('.cdk-overlay-backdrop') !== null;
-        const next =
-            dialogOpen || backdropPresent || this.externalModalSurfaces > 0;
-        // Plain set, no read-back guard: signals already skip notification
-        // for equal values, and reading overlayActive here would silently
-        // register it as a dependency of any reactive context that calls
-        // into this service (acquireExternalModalSurface from an effect
-        // looped forever on exactly that).
-        this.overlayActive.set(next);
+        const container = this.overlayContainer.getContainerElement();
+        if (dialogOpen || this.externalModalSurfaces > 0 ||
+            container.querySelector('.cdk-overlay-backdrop:not(.channel-context-menu-backdrop)')) {
+            this.surface.set(true);
+            return;
+        }
+        const panels = container.querySelectorAll<HTMLElement>('.channel-context-menu-panel');
+        this.surface.set(panels.length ? Array.from(panels) : false);
     }
 }

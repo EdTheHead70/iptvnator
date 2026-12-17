@@ -75,6 +75,7 @@ registerOverlayTitleScanIpc(() =>
         const service = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
         try {
             const title = await service.readTitle(value.channel, signal, value.profile);
+            signal.throwIfAborted();
             if (title) await service.persistTitle(value.channel, title);
             return { supported: true, title: title ?? '' };
         } catch (error) {
@@ -83,6 +84,7 @@ registerOverlayTitleScanIpc(() =>
             overlayTitleScanServicePromise = undefined;
             const recovered = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
             const title = await recovered.readTitle(value.channel, signal, value.profile);
+            signal.throwIfAborted();
             if (title) await recovered.persistTitle(value.channel, title);
             return { supported: true, title: title ?? '' };
         }

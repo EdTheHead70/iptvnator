@@ -66,7 +66,7 @@ describe('EmbeddedMpvPlayerComponent shared controls host', () => {
             providers: [
                 {
                     provide: EmbeddedMpvOverlayVisibilityService,
-                    useValue: { overlayActive },
+                    useValue: { overlayActive, hidesNativeVideo: overlayActive },
                 },
             ],
         }).compileComponents();

@@ -15,6 +15,7 @@ export const SETTINGS_CONTROL_SECTIONS: Readonly<Record<string, string>> = {
     stripCountryPrefix: 'general',
     portalConnectivityGuard: 'general',
     hideDuplicateChannels: 'general',
+    overlayTitleMaxStreams: 'playback',
     streamTesting: 'playback',
     player: 'playback',
     streamFormat: 'playback',

@@ -10,7 +10,10 @@ export {
 import { parseEpgDateKey } from '../epg-date';
 import {
     buildTimelineBlocks,
+    classifyTimelineWhen,
+    TIMELINE_MINUTE_MS,
     TimelineAxis,
+    TimelineBlock,
 } from '../epg-timeline/epg-timeline.utils';
 import {
     buildTimelineRenderItems,
@@ -83,6 +86,31 @@ export function buildGuideDayAxis(dayKey: string): EpgGuideDayAxis {
     };
 }
 
+// A channel can receive several schedules. Keep the first listing for an
+// identical slot, ignore contained repeats and let a later show take over
+// at its start. Only adjust display times, never the source used for replay.
+function resolveGuideOverlaps(sorted: TimelineBlock[], nowMs: number) {
+    const lane: TimelineBlock[] = [];
+    for (const block of sorted) {
+        const previous = lane[lane.length - 1];
+        if (previous && previous.stopMs > block.startMs) {
+            if (block.startMs === previous.startMs) {
+                if (block.stopMs > previous.stopMs) lane[lane.length - 1] = block;
+                continue;
+            }
+            if (block.stopMs <= previous.stopMs) continue;
+            lane[lane.length - 1] = {
+                ...previous,
+                stopMs: block.startMs,
+                durationMin: (block.startMs - previous.startMs) / TIMELINE_MINUTE_MS,
+                when: classifyTimelineWhen(previous.startMs, block.startMs, nowMs),
+            };
+        }
+        lane.push(block);
+    }
+    return lane;
+}
+
 /**
  * Positioned blocks for one channel row, sharing the timeline's block maths
  * (`buildTimelineBlocks` → `buildTimelineRenderItems`) so both guides agree
@@ -111,7 +139,8 @@ export function buildGuideRowBlocks(
     ).filter(
         (block) => block.stopMs > axis.startMs && block.startMs < axis.endMs
     );
-    const items = buildTimelineRenderItems(blocks, hourWidthPx / 60, {
+    const lane = resolveGuideOverlaps(blocks, nowMs);
+    const items = buildTimelineRenderItems(lane, hourWidthPx / 60, {
         minWidthPx: EPG_GUIDE_MIN_BLOCK_WIDTH_PX,
         gapPx: EPG_GUIDE_BLOCK_GAP_PX,
         allowGroup: false,
@@ -120,9 +149,15 @@ export function buildGuideRowBlocks(
     });
     return items
         .filter((item): item is TimelineRenderBlock => item.kind === 'block')
-        .map((item) =>
-            item.canCatchUp && !canWatch?.(item.block.program)
-                ? { ...item, canCatchUp: false }
-                : item
-        );
+        .map((item, index, blocks) => {
+            // The minimum card width is only safe when there is room for it.
+            const next = blocks[index + 1];
+            const widthPx = next && next.leftPx > item.leftPx
+                ? Math.min(item.widthPx, next.leftPx - item.leftPx)
+                : item.widthPx;
+            const canCatchUp = item.canCatchUp && !!canWatch?.(item.block.program);
+            return widthPx === item.widthPx && canCatchUp === item.canCatchUp
+                ? item
+                : { ...item, widthPx, canCatchUp };
+        });
 }

@@ -38,6 +38,7 @@ import { STALKER_PLAYLIST_CONNECTION_EDITOR } from '@iptvnator/playlist/shared/u
 import { provideXtreamDataSource } from '@iptvnator/portal/xtream/data-access';
 import {
     provideParentalLockPlaylistCleanup,
+    CHANNEL_TITLE_SCANNER,
     DataService,
 } from '@iptvnator/services';
 import { dbConfig } from '@iptvnator/shared/interfaces';
@@ -45,6 +46,7 @@ import { getInitialLanguage } from './app-language-preference';
 import { storeDevtoolsProviders } from '../environments/store-devtools.providers';
 import { routes } from './app.routes';
 import { ElectronService } from './services/electron.service';
+import { OverlayTitleScanSchedulerService } from './services/overlay-title-scan-scheduler.service';
 import { ExternalPlaybackService } from './services/external-playback.service';
 import { PlayerService } from './services/player.service';
 import { provideParentalLockPrompt } from './services/parental-lock-prompt.service';
@@ -94,6 +96,7 @@ export function DataFactory() {
 
 export const appConfig: ApplicationConfig = {
     providers: [
+        { provide: CHANNEL_TITLE_SCANNER, useExisting: OverlayTitleScanSchedulerService },
         provideZonelessChangeDetection(),
         provideRouter(routes, withComponentInputBinding()),
         // No provideAnimations(): nothing declares an Angular animation

@@ -15,7 +15,8 @@ const path = require('node:path');
 const { app, BrowserWindow, ipcMain } = require('electron');
 const { PNG } = require('pngjs');
 const { createWorker } = require('tesseract.js');
-const { loadChannels, parseArgs, safeFileName } = require('./capture-channel-list-utils.cjs');
+const { retryUnreadable } = require('./capture-channel-list-utils.cjs');
+const { loadChannels, parseArgs, safeFileName, retryFrameTimeout, verifiedYear, readTitle, combineFrames, adaptivePng } = require('./capture-channel-list-utils.cjs');
 
 const REQUEST_CHANNEL = 'OVERLAY_CAPTURE_REQUEST';
 const RESPONSE_CHANNEL = 'OVERLAY_CAPTURE_FRAMES';
@@ -30,7 +31,9 @@ function help() {
     console.log(`Usage: pnpm run ocr:capture-list -- --input channels.json [options]
 
 Options:
-  --input FILE       JSON channel array (required)
+  --input FILE       Stream URL list or JSON channel array (required)
+  --ffmpeg           Use FFmpeg first for plain HTTP(S) MPEG-TS streams
+  --keyframes        Use FFmpeg and sample I-frames only
   --output DIR       Result directory (default: dist/ocr-capture-results)
   --profile FILE     JSON capture profile override
   --crop X,Y,W,H     Crop fractions (0..1), e.g. 0.05,0.05,0.4,0.15
@@ -41,7 +44,11 @@ Options:
 
 Each line in a text input is a stream URL. JSON channels may also include
 channelKey, displayName, headers, userAgent, referer, origin, and profile.
-The stream URL is never written to the log or result JSON.`);
+The stream URL is never written to the log or result JSON.
+
+Each frame gets a separate digits-only year check. Unverified years and
+years beyond next year are omitted from combinedTitle. A missing title
+triggers one fresh capture after two seconds. Retry images go in retry/.`);
 }
 
 function profileFor(channel, profileOverride, cropOverride) {
@@ -147,13 +154,17 @@ const variants = {
     contrast: (r, g, b) => Math.max(0, Math.min(255, (luminance(r, g, b) - 96) * 2.2)),
 };
 
-async function recognizeAll(worker, frame, pageMode = '6') {
-    await worker.setParameters({ tessedit_pageseg_mode: pageMode, preserve_interword_spaces: '1' });
+async function recognizeAll(worker, images, pageMode = '6') {
+    await worker.setParameters({ tessedit_pageseg_mode: pageMode, preserve_interword_spaces: '1', tessedit_char_whitelist: '' });
     const result = {};
-    for (const [name, transform] of Object.entries(variants)) {
-        const image = pngFor(frame, transform);
-        const recognized = await worker.recognize(image);
+    for (const [name, image] of Object.entries(images)) {
+        const recognized = await worker.recognize(image, {}, { blocks: true });
         result[name] = {
+            words: (recognized.data.blocks ?? []).flatMap(block =>
+                block.paragraphs.flatMap(paragraph => paragraph.lines.flatMap(line =>
+                    line.words.map(({ text, confidence }) => ({ text, confidence }))
+                ))
+            ),
             text: String(recognized.data?.text ?? '').replace(/\s+/g, ' ').trim(),
             confidence: Number(recognized.data?.confidence ?? 0),
         };
@@ -191,22 +202,49 @@ function cropFrame(frame, x, y, width, height) {
     return { data, width: right - left, height: bottom - top };
 }
 
-async function findYear(worker, frame) {
+async function findYear(worker, frame, lines, writeLog) {
     const source = frameBuffer(frame);
     const windowWidth = Math.max(90, Math.round(source.width * 0.3));
     const windowHeight = Math.max(36, Math.round(source.height * 0.58));
-    let best;
-    await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789()' });
-    for (let x = Math.round(source.width * 0.25); x <= Math.round(source.width * 0.78); x += Math.max(12, Math.round(source.width * 0.05))) {
+    const reads = [];
+    const regions = new Map();
+    await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: '0123456789' });
+    const last = Math.max(0, source.width - windowWidth);
+    const step = Math.max(12, Math.round(source.width * 0.05));
+    for (let offset = 0; offset < last + step; offset += step) {
+        const x = Math.min(offset, last);
         const candidate = cropFrame(frame, x, 0, windowWidth, windowHeight);
-        const recognized = await worker.recognize(pngFor(candidate, variants.grayscale));
-        const text = String(recognized.data?.text ?? '').replace(/\s+/g, ' ').trim();
-        const match = text.match(/(?:19|20)\d{2}/);
-        if (!match) continue;
-        const confidence = Number(recognized.data?.confidence ?? 0);
-        if (!best || confidence > best.confidence) best = { text: match[0], confidence, x, candidate };
+        const { data } = await worker.recognize(pngFor(candidate, variants.grayscale), {}, { blocks: true });
+        const words = (data.blocks ?? []).flatMap(block =>
+            block.paragraphs.flatMap(paragraph => paragraph.lines.flatMap(line => line.words)));
+        const matches = words.filter(word => /^(19|20)\d{2}$/.test(word.text.trim()));
+        if (matches.length === 1) {
+            const { text, confidence, bbox } = matches[0];
+            reads.push({ text: text.trim(), confidence, candidate });
+            if (bbox && bbox.x0 > 0 && bbox.x1 < candidate.width) {
+                const left = x + bbox.x0;
+                regions.set([left, bbox.y0, bbox.x1 - bbox.x0, bbox.y1].join(','), {
+                    left, top: bbox.y0, width: bbox.x1 - bbox.x0, height: bbox.y1 - bbox.y0,
+                });
+            }
+        }
     }
-    return best;
+    // Brackets can drive digit confidence to zero. Re-read the interior of
+    // each complete word at two insets without assuming a channel layout.
+    await worker.setParameters({ tessedit_pageseg_mode: '7' });
+    for (const { left, top, width, height } of regions.values()) {
+        if (width < 20 || height < 6) continue;
+        const padding = Math.round(height / 9);
+        for (const inset of new Set([Math.round(width * 0.08), Math.round(width * 0.1)])) {
+            const candidate = cropFrame(frame, left + inset, top - padding, width - 2 * inset, height + 2 * padding);
+            const { data } = await worker.recognize(pngFor(candidate, variants.grayscale));
+            const text = data.text.trim();
+            if (/^(19|20)\d{2}$/.test(text)) reads.push({ text, confidence: data.confidence, candidate });
+        }
+    }
+    writeLog({ message: 'Digits-only year candidates: ' + (reads.map(read =>
+        read.text + ' [' + Math.round(read.confidence) + '%]').join(', ') || 'none') });
+    return verifiedYear(lines, reads);
 }
 
 async function main() {
@@ -243,75 +281,119 @@ async function main() {
         for (let index = 0; index < channels.length; index += 1) {
             const channel = channels[index];
             const slug = `${String(index + 1).padStart(3, '0')}-${safeFileName(channel.displayName)}`;
-            const dir = path.join(args.output, slug);
-            fs.mkdirSync(dir, { recursive: true });
+            const channelDir = path.join(args.output, slug);
             const profile = profileFor(channel, profileOverride, args.crop);
             writeLog({ channel: channel.displayName, message: `${index + 1}/${channels.length} starting` });
             writeLog({ channel: channel.displayName, message: `crop x=${profile.crop.xFrac} y=${profile.crop.yFrac} width=${profile.crop.wFrac} height=${profile.crop.hFrac}` });
-            const captureResult = await capture(window.webContents, channel, profile, 'band', args.timeout);
-            if (captureResult.error) {
-                writeLog({ channel: channel.displayName, status: 'failed', message: `${index + 1}/${channels.length} failed: ${captureResult.error}` });
-                results.push({ channelKey: channel.channelKey, displayName: channel.displayName, status: 'failed', error: captureResult.error });
-                continue;
-            }
-            const frames = captureResult.frames ?? [];
-            writeLog({ channel: channel.displayName, message: `${index + 1}/${channels.length} received ${frames.length} crop frame(s)` });
-            const variantsByFrame = [];
-            for (let frameIndex = 0; frameIndex < frames.length; frameIndex += 1) {
-                const frame = frames[frameIndex];
-                writeLog({ channel: channel.displayName, message: `frame ${frameIndex + 1}/${frames.length}: ${frame.width}x${frame.height}` });
-                const lineFrames = args.lines > 1 ? splitFrame(frame, args.lines) : [frame];
-                const lineResults = [];
-                for (let lineIndex = 0; lineIndex < lineFrames.length; lineIndex += 1) {
-                    const lineFrame = lineFrames[lineIndex];
-                    const prefix = args.lines > 1 ? `frame-${frameIndex + 1}-line-${lineIndex + 1}` : `crop-${frameIndex + 1}`;
-                    for (const [variantName, transform] of Object.entries(variants)) {
-                        const variantPath = path.join(dir, `${prefix}-${variantName}.png`);
-                        fs.writeFileSync(variantPath, pngFor(lineFrame, transform));
-                        writeLog({ channel: channel.displayName, message: `saved ${path.relative(process.cwd(), variantPath)}` });
+            const grab = (mode) => retryFrameTimeout(
+                () => capture(window.webContents, channel, profile, mode, args.timeout),
+                () => writeLog({ channel: channel.displayName, message: `${mode}: capture-frame-timeout after 15s, retrying once` }),
+            );
+            const plainTs = !Object.keys(channel.headers ?? {}).length &&
+                !channel.userAgent && !channel.referer && !channel.origin &&
+                !/\.m3u8($|[?#])/i.test(channel.streamUrl);
+            const direct = args.ffmpeg && plainTs;
+            const record = await retryUnreadable(async (attempt) => {
+                const dir = attempt === 1 ? channelDir : path.join(channelDir, 'retry');
+                fs.mkdirSync(dir, { recursive: true });
+                writeLog({ message: `Channel ${index + 1} attempt ${attempt}/2` });
+                let captureResult = direct ? undefined : await grab('band');
+                if (direct || (plainTs && captureResult.error === 'capture-frame-timeout')) {
+                    writeLog({ message: args.keyframes ? 'FFmpeg I-frame capture' : 'FFmpeg timed capture' });
+                    captureResult = await require('./capture-ts.cjs').captureTs(channel.streamUrl, profile, args.timeout, args.keyframes);
+                }
+                if (captureResult.error) {
+                    writeLog({ channel: channel.displayName, status: 'failed', message: `${index + 1}/${channels.length} failed: ${captureResult.error}` });
+                    return { status: 'failed', error: captureResult.error };
+                }
+                const frames = captureResult.frames ?? [];
+                writeLog({ channel: channel.displayName, message: `${index + 1}/${channels.length} received ${frames.length} crop frame(s)` });
+                const variantsByFrame = [];
+                for (let frameIndex = 0; frameIndex < frames.length; frameIndex += 1) {
+                    const frame = frames[frameIndex];
+                    if (frame.image && args.full) {
+                        const file = path.join(dir, `frame-${frameIndex + 1}-native.png`);
+                        fs.writeFileSync(file, frame.image);
+                        writeLog({ message: `saved ${file}` });
                     }
-                    const recognized = await recognizeAll(worker, lineFrame, args.lines > 1 ? '7' : '6');
-                    lineResults.push(recognized);
-                    for (const [variantName, value] of Object.entries(recognized)) {
-                        writeLog({ channel: channel.displayName, message: `${prefix} ${variantName}: ${value.text || '(no text)'} [${Math.round(value.confidence)}%]` });
+                    const enhanced = frame.image ? require('./capture-ts.cjs').enhance(frame) : null;
+                    const enhancedLines = enhanced && (args.lines > 1 ? splitFrame(enhanced, args.lines) : [enhanced]);
+                    writeLog({ channel: channel.displayName, message: `frame ${frameIndex + 1}/${frames.length}: ${frame.width}x${frame.height}` });
+                    const lineFrames = args.lines > 1 ? splitFrame(frame, args.lines) : [frame];
+                    const lineResults = [];
+                    for (let lineIndex = 0; lineIndex < lineFrames.length; lineIndex += 1) {
+                        const lineFrame = lineFrames[lineIndex];
+                        const prefix = args.lines > 1 ? `frame-${frameIndex + 1}-line-${lineIndex + 1}` : `crop-${frameIndex + 1}`;
+                        const images = Object.fromEntries(Object.entries(variants).map(
+                            ([name, transform]) => [name, pngFor(lineFrame, transform)]
+                        ));
+                        if (enhancedLines) images.lanczos = pngFor(enhancedLines[lineIndex], variants.grayscale);
+                        images.adaptive = await adaptivePng(images.grayscale);
+                        for (const [variantName, image] of Object.entries(images)) {
+                            const variantPath = path.join(dir, `${prefix}-${variantName}.png`);
+                            fs.writeFileSync(variantPath, image);
+                            writeLog({ channel: channel.displayName, message: `saved ${path.relative(process.cwd(), variantPath)}` });
+                        }
+                        const recognized = await recognizeAll(worker, images, args.lines > 1 ? '7' : '6');
+                        lineResults.push(recognized);
+                        for (const [variantName, value] of Object.entries(recognized)) {
+                            writeLog({ channel: channel.displayName, message: `${prefix} ${variantName}: ${value.text || '(no text)'} [${Math.round(value.confidence)}%]` });
+                        }
+                    }
+                    const year = await findYear(worker, frame, lineResults, writeLog);
+                    if (year) {
+                        const yearPath = path.join(dir, `frame-${frameIndex + 1}-year-candidate.png`);
+                        fs.writeFileSync(yearPath, pngFor(year.candidate, variants.grayscale));
+                        writeLog({ channel: channel.displayName, message: `year search: ${year.text} [${Math.round(year.confidence)}%] saved ${path.relative(process.cwd(), yearPath)}` });
+                    } else {
+                        writeLog({ channel: channel.displayName, message: 'year search: no verified year, keeping title separately' });
+                    }
+                    const title = readTitle(lineResults, year?.text);
+                    writeLog({ message: 'frame ' + (frameIndex + 1) + ' title: ' + (title ?? '(no agreement)') });
+                    variantsByFrame.push({
+                        ...(args.lines > 1 ? { lines: lineResults } : lineResults[0]),
+                        title,
+                        year: year ? { text: year.text, confidence: year.confidence } : null,
+                    });
+                }
+                if (args.full) {
+                    writeLog({ channel: channel.displayName, message: 'requesting full-resolution frame' });
+                    const full = captureResult.full ? { frames: [captureResult.full] } : await grab('full');
+                    if (full.error) {
+                        writeLog({ channel: channel.displayName, message: `full-resolution capture failed: ${full.error}` });
+                    } else if (full.frames?.[0]) {
+                        const fullPath = path.join(dir, 'full.png');
+                        fs.writeFileSync(fullPath, frames[0].image ?? pngFor(full.frames[0], variants.grayscale));
+                        writeLog({ channel: channel.displayName, message: `saved ${path.relative(process.cwd(), fullPath)} (${full.frames[0].width}x${full.frames[0].height})` });
                     }
                 }
-                const year = await findYear(worker, frame);
-                if (year) {
-                    const yearPath = path.join(dir, `frame-${frameIndex + 1}-year-candidate.png`);
-                    fs.writeFileSync(yearPath, pngFor(year.candidate, variants.grayscale));
-                    writeLog({ channel: channel.displayName, message: `year search: ${year.text} [${Math.round(year.confidence)}%] saved ${path.relative(process.cwd(), yearPath)}` });
-                } else {
-                    writeLog({ channel: channel.displayName, message: `year search: no valid 19xx/20xx candidate` });
-                }
-                variantsByFrame.push(args.lines > 1 ? { lines: lineResults, year: year ? { text: year.text, confidence: year.confidence } : null } : { ...lineResults[0], year: year ? { text: year.text, confidence: year.confidence } : null });
-            }
-            if (args.full) {
-                writeLog({ channel: channel.displayName, message: 'requesting full-resolution frame' });
-                const full = await capture(window.webContents, channel, profile, 'full', args.timeout);
-                if (full.error) {
-                    writeLog({ channel: channel.displayName, message: `full-resolution capture failed: ${full.error}` });
-                } else if (full.frames?.[0]) {
-                    const fullPath = path.join(dir, 'full.png');
-                    fs.writeFileSync(fullPath, pngFor(full.frames[0], variants.grayscale));
-                    writeLog({ channel: channel.displayName, message: `saved ${path.relative(process.cwd(), fullPath)} (${full.frames[0].width}x${full.frames[0].height})` });
-                }
-            }
-            const record = { channelKey: channel.channelKey, displayName: channel.displayName, status: 'captured', frames: variantsByFrame };
-            fs.writeFileSync(path.join(dir, 'result.json'), JSON.stringify(record, null, 2));
-            writeLog({ channel: channel.displayName, message: `saved ${path.relative(process.cwd(), path.join(dir, 'result.json'))}` });
+                const record = { channelKey: channel.channelKey, displayName: channel.displayName, status: 'captured', frames: variantsByFrame, ...combineFrames(variantsByFrame) };
+                const summary = variantsByFrame.flatMap((frame) => {
+                    const groups = frame.lines ?? [frame];
+                    return groups.flatMap((group, lineIndex) => Object.entries(group).filter(([, value]) => value?.text).map(([name, value]) => `${frame.lines ? `line${lineIndex + 1}-` : ''}${name}="${value.text}" (${Math.round(value.confidence)}%)`));
+                }).join('; ') || 'no text';
+                writeLog({ message: 'Combined title: ' + (record.combinedTitle ??
+                    (record.year ? 'year only (' + record.year + ') — check the crop includes the title' : 'no agreement')) });
+                writeLog({ channel: channel.displayName, status: 'captured', message: `${index + 1}/${channels.length} result: ${summary}` });
+                return record;
+            }, async () => {
+                writeLog({ message: 'No agreed title. Capturing fresh frames in 2 seconds.' });
+                await new Promise(resolve => setTimeout(resolve, 2000));
+            });
+            record.channelKey = channel.channelKey;
+            record.displayName = channel.displayName;
+            const resultPath = path.join(channelDir, 'result.json');
+            fs.writeFileSync(resultPath, JSON.stringify(record, null, 2));
+            writeLog({ message: 'saved ' + resultPath });
             results.push(record);
-            const summary = variantsByFrame.flatMap((frame) => {
-                const groups = frame.lines ?? [frame];
-                return groups.flatMap((group, lineIndex) => Object.entries(group).filter(([, value]) => value.text).map(([name, value]) => `${frame.lines ? `line${lineIndex + 1}-` : ''}${name}="${value.text}" (${Math.round(value.confidence)}%)`));
-            }).join('; ') || 'no text';
-            writeLog({ channel: channel.displayName, status: 'captured', message: `${index + 1}/${channels.length} result: ${summary}` });
         }
     } finally {
         await worker.terminate();
         if (!window.isDestroyed()) window.destroy();
         fs.writeFileSync(path.join(args.output, 'results.json'), JSON.stringify(results, null, 2));
-        writeLog({ message: `complete: ${results.filter((entry) => entry.status === 'captured').length}/${channels.length} captured` });
+        const captured = results.filter(entry => entry.status === 'captured').length;
+        const titles = results.filter(entry => entry.title).length;
+        writeLog({ message: `complete: ${captured}/${channels.length} captured, ${titles}/${channels.length} titles recognized` });
         app.quit();
     }
 }

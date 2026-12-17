@@ -1,3 +1,4 @@
+import { streamBudget, streamLimitMessage } from './overlay-stream-budget';
 import { BrowserWindow, ipcMain } from 'electron';
 import { randomUUID } from 'node:crypto';
 import {
@@ -31,23 +32,39 @@ export function registerOverlayTitleScanIpc(
                 })
             );
         };
-        send('started', { total: request.channels.length });
         try {
-            const resolved = typeof service === 'function' ? await service() : await service;
-            const detected = await resolved.scan(
-                request.channels,
-                controller.signal,
-                request.profile,
-                request.epgHours,
-                (result) => send('channel', {
-                    channel: result.channel.displayName,
-                    detected: Boolean(result.title),
-                    title: result.title ?? null,
-                }),
-            );
-            send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
-            return { operationId, detected, cancelled: controller.signal.aborted };
+            const singleUrl = request.channels.length === 1 ? request.channels[0].streamUrl : undefined;
+            return await streamBudget.run(request.maxStreams, singleUrl, controller, async () => {
+                send('started', { total: request.channels.length });
+                const resolved = typeof service === 'function' ? await service() : await service;
+                const detected = await resolved.scan(
+                    request.channels,
+                    controller.signal,
+                    request.profile,
+                    request.epgHours,
+                    (result) => send('channel', {
+                        channel: result.channel.displayName,
+                        detected: Boolean(result.title),
+                        title: result.title ?? null,
+                    }),
+                );
+                if (controller.signal.reason?.message === streamLimitMessage) throw controller.signal.reason;
+                send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
+                return { operationId, detected, cancelled: controller.signal.aborted };
+            });
         } catch (error) {
+            if (controller.signal.aborted && controller.signal.reason?.message !== streamLimitMessage) {
+                send('cancelled');
+                return { operationId, cancelled: true };
+            }
+            if (controller.signal.reason?.message === streamLimitMessage || (error instanceof Error && error.message === streamLimitMessage)) {
+                send('error', { message: streamLimitMessage });
+                return { limited: true, cancelled: controller.signal.aborted };
+            }
+            if (error instanceof Error && error.message === 'Another title capture is running.') {
+                send('error', { message: error.message });
+                return { busy: true };
+            }
             send('error', { message: error instanceof Error ? error.message : 'scan failed' });
             throw error;
         } finally {
@@ -61,6 +78,12 @@ export function registerOverlayTitleScanIpc(
     });
     ipcMain.handle(OVERLAY_TITLE_TEST_READ, async (_event, request: unknown) => {
         if (!readTestTitle) return { supported: false };
-        return readTestTitle(request, new AbortController().signal);
+        const input = request as { maxStreams?: number; channel?: { streamUrl?: string } };
+        const controller = new AbortController();
+        return streamBudget.run(input.maxStreams, input.channel?.streamUrl, controller, async () => {
+            const result = await readTestTitle(request, controller.signal);
+            controller.signal.throwIfAborted();
+            return result;
+        });
     });
 }
