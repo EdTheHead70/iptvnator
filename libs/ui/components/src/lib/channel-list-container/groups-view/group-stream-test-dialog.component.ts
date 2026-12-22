@@ -105,10 +105,56 @@ export class GroupStreamTestDialogComponent {
         void this.runBatch().catch(() => this.stop());
     }
 
+    private request(channel: Channel) {
+        const headers = resolveExternalPlayerHttpHeaders(
+            channel,
+            this.data.playlistHeaders
+        );
+        const fresh =
+            this.data.retest ||
+            this.settings.hideFailed ||
+            this.visibility.hidden(this.data.playlistId ?? null, channel);
+        return {
+            headers: {
+                userAgent: headers['user-agent'],
+                referer: headers.referer,
+                origin: headers.origin,
+            },
+            options: fresh
+                ? { ...this.settings, cacheSeconds: 0 }
+                : this.settings,
+        };
+    }
+
     private async runBatch(): Promise<void> {
         const bridge = window.electron;
         let id: string | undefined;
         try {
+            const cached = this.rows.map(({ channel }) => {
+                const { headers, options } = this.request(channel);
+                return options.cacheSeconds
+                    ? this.probe.peek?.(
+                          channel.url,
+                          this.settings.method,
+                          headers,
+                          options
+                      )
+                    : null;
+            });
+            if (
+                cached.every((r) => r?.status === 'ok' || r?.status === 'fail')
+            ) {
+                cached.forEach((result, index) => {
+                    if (!result) return;
+                    this.rows[index].result.set(result);
+                    const status = result.status === 'ok' ? 'ok' : 'fail';
+                    this.counts.update((c) => ({
+                        ...c,
+                        [status]: c[status] + 1,
+                    }));
+                });
+                return;
+            }
             if (bridge?.beginChannelTest && bridge.endChannelTest) {
                 id = await bridge.beginChannelTest();
             }
@@ -208,28 +254,14 @@ export class GroupStreamTestDialogComponent {
             const row = this.rows[this.nextIndex++];
             if (!row) return;
             row.result.set({ status: 'probing' });
-            const headers = resolveExternalPlayerHttpHeaders(
-                row.channel,
-                this.data.playlistHeaders
-            );
+            const { headers, options } = this.request(row.channel);
             const check = async (): Promise<VodSourceProbeResult> => {
                 try {
                     return await this.probe.probe(
                         row.channel.url,
                         this.settings.method,
-                        {
-                            userAgent: headers['user-agent'],
-                            referer: headers.referer,
-                            origin: headers.origin,
-                        },
-                        this.data.retest ||
-                            this.settings.hideFailed ||
-                            this.visibility.hidden(
-                                this.data.playlistId ?? null,
-                                row.channel
-                            )
-                            ? { ...this.settings, cacheSeconds: 0 }
-                            : this.settings,
+                        headers,
+                        options,
                         this.data.maxStreams ?? 1
                     );
                 } catch {

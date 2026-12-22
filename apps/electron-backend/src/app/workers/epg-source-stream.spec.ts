@@ -6,6 +6,10 @@ import { pathToFileURL } from 'url';
 import { gzipSync } from 'zlib';
 
 const requestWithValidatedRedirects = jest.fn();
+jest.mock('@iptvnator/shared/interfaces', () => ({
+    ...jest.requireActual('@iptvnator/shared/interfaces'),
+    isSuperSportsPak: (url: string) => url.startsWith('https://schedule.example.test/ssp'),
+}));
 
 jest.mock('../util/validated-axios', () => ({
     requestWithValidatedRedirects: (...args: unknown[]) =>
@@ -171,7 +175,7 @@ describe('Super Sports Pak schedule import', () => {
         capture?: Parameters<typeof openEpgSourceStream>[2]
     ) {
         const url =
-            'https://output.webupdates.tv/api/ssp?provider=rogers&f=schedule';
+            'https://schedule.example.test/ssp';
         requestWithValidatedRedirects.mockResolvedValue({
             config: { url },
             data: Readable.from([gzipSync(JSON.stringify({ schedule }))]),

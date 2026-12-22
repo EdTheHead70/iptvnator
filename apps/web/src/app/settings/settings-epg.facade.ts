@@ -1,3 +1,4 @@
+import { isSuperSportsPak } from '@iptvnator/shared/interfaces';
 import { EpgPreferencesService } from '@iptvnator/services';
 import { inject, Injectable, signal } from '@angular/core';
 import {
@@ -26,6 +27,11 @@ export class SettingsEpgFacade {
     private readonly translate = inject(TranslateService);
 
     readonly isClearing = signal(false);
+
+    // A provider change can migrate mappings. Only saved choices may do that.
+    private canRefresh(url: string): boolean {
+        return !isSuperSportsPak(url) || this.settingsStore.epgUrl().includes(url);
+    }
 
     get supportsFilePicker(): boolean {
         return this.epgBridge.supportsFilePicker;
@@ -60,7 +66,7 @@ export class SettingsEpgFacade {
         if (
             !this.epgPreferences.enabled() ||
             !this.epgBridge.supportsDataManagement ||
-            !url
+            !url || !this.canRefresh(url)
         ) {
             return;
         }
@@ -82,7 +88,7 @@ export class SettingsEpgFacade {
         )
             return;
         const options = this.settingsStore.getTrustOptions();
-        this.formFacade.epgUrls.forEach(
+        this.formFacade.epgUrls.filter(url => this.canRefresh(url)).forEach(
             (url) => void this.epgBridge.forceFetchEpg(url, options)
         );
     }
@@ -147,7 +153,7 @@ export class SettingsEpgFacade {
         }
 
         const validEpgUrls = (Array.isArray(epgUrl) ? epgUrl : [epgUrl]).filter(
-            (url): url is string => typeof url === 'string' && url !== ''
+            (url): url is string => typeof url === 'string' && url !== '' && this.canRefresh(url)
         );
 
         if (validEpgUrls.length > 0) {

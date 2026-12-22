@@ -146,13 +146,14 @@ export class ChannelVisibilityService {
         settings: StreamTestingSettings
     ) {
         const entries = this.state(id);
-        const seen = new Set<string>();
-        let changed = false;
+        const outcomes = new Map<string, Status>();
         for (const [channel, status] of results) {
             if (!channel.url) continue;
             const key = this.key(channel);
-            if (seen.has(key)) continue;
-            seen.add(key);
+            if (outcomes.get(key) !== 'ok') outcomes.set(key, status);
+        }
+        let changed = false;
+        for (const [key, status] of outcomes) {
             const old = entries.get(key);
             if (old?.manual) continue;
             if (status === 'ok') {

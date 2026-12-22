@@ -214,7 +214,10 @@ export class EmbeddedMpvNativeService {
                 // user's file once the reload plays.
                 session.restoreSubtitleAfterReconnect = true;
             }
-            streamBudget.playback(sessionId, { url: playback.streamUrl });
+            streamBudget.playback(sessionId, {
+                url: playback.streamUrl,
+                recording: session?.restartRecordingAfterReconnect || session?.recordingRunningAtLoss || session?.lastRecordingActive,
+            });
             addon.loadPlayback(sessionId, playback);
             // Sessions run with keep-open=yes, so EOF on a live stream leaves
             // mpv paused at the end of the old file and a plain loadfile
@@ -1381,7 +1384,8 @@ export class EmbeddedMpvNativeService {
         if (decoded || reconnect || payload.status === 'loading') {
             streamBudget.playback(sessionId, {
                 url: payload.streamUrl,
-                recording: payload.recording?.active,
+                recording: payload.recording?.active || session.recordingRunningAtLoss ||
+                    session.restartRecordingAfterReconnect || (!!reconnect && session.lastRecordingActive),
                 frame: decoded && !reconnect ? session.frame : undefined,
             });
         } else {

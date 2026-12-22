@@ -68,8 +68,7 @@ export class EpgGuideShowsComponent {
             : collectShows(
                   this.source.channels(),
                   this.listings(),
-                  this.start(),
-                  this.end(),
+                  this.view().axis(),
                   this.offset(),
                   this.locale()
               )
@@ -162,9 +161,14 @@ export class EpgGuideShowsComponent {
         channels: EpgGuideChannel[],
         fromMs: number,
         toMs: number,
-        signal: AbortSignal
+        signal: AbortSignal,
+        refresh = false
     ) {
-        const listings = new Map<string, readonly EpgProgram[]>();
+        const listings = new Map<string, readonly EpgProgram[]>(
+            refresh ? this.listings() : undefined
+        );
+        const expires = this.source.programsExpireAt;
+        const expiry = new Map<string, number>();
         const size = Math.max(
             1,
             Math.min(
@@ -176,6 +180,7 @@ export class EpgGuideShowsComponent {
         for (let i = 0; i < channels.length; i += size) {
             const batch = channels.slice(i, i + size);
             const pending = batch.filter((channel) => {
+                if (refresh) return true;
                 if (
                     this.cache.statusFor(channel.id) !== 'loaded' ||
                     (this.source.programsExpireAt?.(channel.id) ?? Infinity) <=
@@ -194,6 +199,9 @@ export class EpgGuideShowsComponent {
                         signal,
                     });
                     if (signal.aborted) return;
+                    for (const channel of pending) {
+                        if (!rows.has(channel.id)) this.failed.set(true);
+                    }
                     for (const [id, programs] of rows)
                         listings.set(id, programs);
                 } catch {
@@ -201,7 +209,11 @@ export class EpgGuideShowsComponent {
                     this.failed.set(true);
                 }
             }
-            this.progress.set(i + batch.length + ' / ' + channels.length);
+            if (expires)
+                for (const c of batch)
+                    expiry.set(c.id, expires(c.id) ?? Date.now() + 60000);
+            if (!refresh)
+                this.progress.set(i + batch.length + ' / ' + channels.length);
             if (performance.now() - published > 750) {
                 this.listings.set(new Map(listings));
                 published = performance.now();
@@ -209,5 +221,33 @@ export class EpgGuideShowsComponent {
         }
         this.listings.set(listings);
         this.loading.set(false);
+        if (refresh || !expires || !channels.length || signal.aborted) return;
+        // Bound each pass to one batch and yield between passes even on failures.
+        let cursor = 0;
+        const tick = async () => {
+            const due: EpgGuideChannel[] = [];
+            for (
+                let checked = 0;
+                checked < channels.length && due.length < size;
+                checked++
+            ) {
+                const c = channels[cursor];
+                cursor = (cursor + 1) % channels.length;
+                if ((expiry.get(c.id) ?? Infinity) <= Date.now()) due.push(c);
+            }
+            if (due.length) {
+                await this.load(due, fromMs, toMs, signal, true);
+                for (const c of due)
+                    expiry.set(
+                        c.id,
+                        Math.max(expires(c.id) ?? 0, Date.now() + 60000)
+                    );
+            }
+            if (!signal.aborted) timer = setTimeout(tick, 5000);
+        };
+        let timer = setTimeout(tick, 5000);
+        signal.addEventListener('abort', () => clearTimeout(timer), {
+            once: true,
+        });
     }
 }

@@ -89,7 +89,7 @@ export function buildGuideDayAxis(dayKey: string): EpgGuideDayAxis {
 // A channel can receive several schedules. Keep the first listing for an
 // identical slot, ignore contained repeats and let a later show take over
 // at its start. Only adjust display times, never the source used for replay.
-function resolveGuideOverlaps(sorted: TimelineBlock[], nowMs: number) {
+export function resolveGuideOverlaps(sorted: TimelineBlock[], nowMs: number) {
     const lane: TimelineBlock[] = [];
     for (const block of sorted) {
         const previous = lane[lane.length - 1];

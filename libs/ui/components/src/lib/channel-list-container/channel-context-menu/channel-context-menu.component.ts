@@ -12,7 +12,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CHANNEL_TITLE_SCANNER, SettingsStore } from '@iptvnator/services';
+import { CHANNEL_TITLE_SCANNER, SettingsStore, StreamProbeService } from '@iptvnator/services';
 import { resolveChannelEpgLookupKey, type Channel } from '@iptvnator/shared/interfaces';
 
 /** The pointer position a context menu opens at. */
@@ -55,6 +55,7 @@ export class ChannelContextMenuComponent {
     readonly details = output<void>();
     readonly openInPlaylist = output<void>();
     readonly removeFromHistory = output<void>();
+    protected readonly probe = inject(StreamProbeService);
     protected readonly scanner = inject(CHANNEL_TITLE_SCANNER, { optional: true });
     protected readonly scanTarget = computed(() => {
         const channel = this.captureTitleChannel();

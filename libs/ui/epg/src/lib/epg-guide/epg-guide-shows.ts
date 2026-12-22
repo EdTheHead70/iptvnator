@@ -1,5 +1,9 @@
 import { EpgProgram, foldSearchText } from '@iptvnator/shared/interfaces';
-import { getProgramTimeMs } from '../epg-program.utils';
+import {
+    buildTimelineBlocks,
+    TimelineAxis,
+} from '../epg-timeline/epg-timeline.utils';
+import { resolveGuideOverlaps } from './epg-guide-layout.util';
 import { EpgGuideChannel } from './epg-guide-source';
 
 export interface ShowAiring {
@@ -29,32 +33,26 @@ export function showKey(title: string): string {
 export function collectShows(
     channels: readonly EpgGuideChannel[],
     listings: ReadonlyMap<string, readonly EpgProgram[]>,
-    startMs: number,
-    endMs: number,
+    axis: TimelineAxis,
     offset: number,
     locale: string
 ): GuideShow[] {
     const groups = new Map<string, GuideShow>();
     for (const channel of channels) {
-        const seen = new Set<string>();
-        for (const program of listings.get(channel.id) ?? []) {
+        const sorted = buildTimelineBlocks(
+            listings.get(channel.id) ?? [],
+            axis,
+            axis.startMs,
+            offset
+        ).filter((b) => b.stopMs > axis.startMs && b.startMs < axis.endMs);
+        for (const {
+            program,
+            startMs: start,
+            stopMs: stop,
+        } of resolveGuideOverlaps(sorted, axis.startMs)) {
             const title = program.title?.trim().replace(/\s+/g, ' ');
-            if (!title) continue;
-            const start = getProgramTimeMs(
-                program.start,
-                program.startTimestamp,
-                offset
-            );
-            const stop = getProgramTimeMs(
-                program.stop,
-                program.stopTimestamp,
-                offset
-            );
-            if (!(start < endMs && stop > startMs && start < stop)) continue;
+            if (!title || start >= stop) continue;
             const key = showKey(title);
-            const slot = JSON.stringify([key, start, stop]);
-            if (seen.has(slot)) continue;
-            seen.add(slot);
             let group = groups.get(key);
             if (!group) {
                 group = { key, title, airings: [] };

@@ -1,3 +1,4 @@
+import { isSuperSportsPak } from '@iptvnator/shared/interfaces';
 import { normalizeAgeRatingCountry } from '@iptvnator/shared/interfaces/age-rating';
 import {
     AbstractControl,
@@ -226,6 +227,15 @@ export function createSettingsForm(
     form.get('player')?.valueChanges.subscribe(() =>
         form.get('embeddedMpvExtraOptions')?.updateValueAndValidity()
     );
+    const resetHiddenInterval = () => {
+        const hours = form.get('scheduleRefreshHours');
+        const sources = form.get('epgUrl')?.value ?? [];
+        if (hours?.invalid && (!form.get('epgEnabled')?.value || !sources.some(isSuperSportsPak))) {
+            hours.reset(12, { emitEvent: false });
+        }
+    };
+    form.get('epgUrl')?.valueChanges.subscribe(resetHiddenInterval);
+    form.get('epgEnabled')?.valueChanges.subscribe(resetHiddenInterval);
     const syncEpgControls = (enabled: boolean): void => {
         for (const name of [
             'epgUrl',

@@ -16,10 +16,12 @@
             <mat-icon>visibility</mat-icon>
             <span>{{ 'CHANNELS.UNHIDE' | translate }}</span>
         </button>
+        @if (probe.isAvailable) {
         <button mat-menu-item type="button" (click)="retest.emit()">
             <mat-icon>refresh</mat-icon>
             <span>{{ 'CHANNELS.RETEST' | translate }}</span>
         </button>
+        }
     } @else if (canHide()) {
         <button mat-menu-item type="button" (click)="hide.emit()">
             <mat-icon>visibility_off</mat-icon>
