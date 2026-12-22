@@ -6,6 +6,7 @@ import {
     ElectronBridgeSecurityErrorCode,
     ElectronBridgeTrustOptions,
 } from '@iptvnator/shared/interfaces';
+import { selectedSportsPakProviders } from '@iptvnator/shared/interfaces';
 import { saveSchedule, type ScheduleSnapshot } from "./schedule-storage";
 import { parentPort, workerData } from 'worker_threads';
 import type { Readable } from 'node:stream';
@@ -165,7 +166,8 @@ async function fetchAndParseEpgStreaming(
         }
         // Publish all batches, source metadata and freshness together. A SQL
         // failure rolls back the replacement; parsing never changes live rows.
-        staged.commit(snapshot?.replacements);
+        staged.commit(snapshot?.replacements, snapshot?.replacements?.size
+            ? selectedSportsPakProviders(url).join(',') : undefined);
         if (snapshot && workerData?.profileRoot) {
             try {
                 await saveSchedule(workerData.profileRoot, url, snapshot, stats);

@@ -112,6 +112,8 @@ export class StreamProbeService {
         }
 
         const key = this.cacheKey(url, method, headers, options);
+        // A forced retest supersedes any previous verdict for this request.
+        if (options?.cacheSeconds === 0) this.cache.delete(key);
         const cached = this.peek(url, method, headers, options);
         if (cached) {
             return cached;

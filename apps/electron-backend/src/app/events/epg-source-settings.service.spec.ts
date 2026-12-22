@@ -40,6 +40,7 @@ describe('committed EPG source reconciliation', () => {
         (getDatabase as jest.Mock).mockResolvedValue({
             select,
             selectDistinct: select,
+            insert: () => ({values: () => ({onConflictDoUpdate: jest.fn()})}),
         });
     });
 

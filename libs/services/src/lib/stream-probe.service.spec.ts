@@ -31,6 +31,20 @@ describe('StreamProbeService', () => {
         delete (window as unknown as { electron?: unknown }).electron;
     });
 
+    it('drops a cached failure on a fresh retest', async () => {
+        const bridge = ok(200);
+        bridge.mockResolvedValueOnce({ status: 403, url: 'u' });
+        const service = withBridge(bridge);
+        const url = 'https://example.test/channel';
+        const options = { cacheSeconds: 30 };
+        await service.probe(url, 'HEAD', undefined, options);
+        expect(service.peek(url, 'HEAD', undefined, options)?.status).toBe(
+            'fail'
+        );
+        await service.probe(url, 'HEAD', undefined, { cacheSeconds: 0 });
+        expect(service.peek(url, 'HEAD', undefined, options)).toBeNull();
+    });
+
     it('forwards custom timeout/range settings and can disable HEAD fallback and caching', async () => {
         const bridge = ok(405);
         const service = withBridge(bridge);

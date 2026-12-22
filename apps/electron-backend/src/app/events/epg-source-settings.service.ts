@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import { SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
+import { isSuperSportsPak, selectedSportsPakProviders, SYNTHETIC_EPG_SOURCE_URL } from '@iptvnator/shared/interfaces';
 import { getDatabase } from '../database/connection';
 import {
     appState,
@@ -40,6 +40,15 @@ export function reconcileEpgSources(globalUrls: string[]): Promise<void> {
                     'EPG source reconciliation requires migrated playlists'
                 );
             }
+            // A playlist can independently import the same schedule. Only
+            // committed global settings authorize migrating manual mappings.
+            const presets = globalUrls.filter(isSuperSportsPak);
+            const value = presets.length === 1
+                ? selectedSportsPakProviders(presets[0]).join(',')
+                : '';
+            await db.insert(appState)
+                .values({ key: 'ssp-mapping-providers', value })
+                .onConflictDoUpdate({ target: appState.key, set: { value } });
             // On-screen title EPG is an app-owned persisted source, not a
             // user-configured XMLTV URL. Keep it active during reconciliation
             // or every restart would delete the saved capture schedule.

@@ -273,6 +273,19 @@ describe('AppComponent', () => {
 
     const guideUrl = 'https://example.test/epg.xml';
 
+    it('keeps schedule imports on Electron bridges without force refresh', async () => {
+        const settings = TestBed.inject(SettingsStore);
+        await settings.loadSettings();
+        const urls = [guideUrl, SUPER_SPORTS_PAK.url];
+        jest.spyOn(settings, 'epgUrl').mockReturnValue(urls);
+        settingsService.getValueFromLocalStorage.mockReturnValue(
+            of({ ...DEFAULT_SETTINGS, epgUrl: urls })
+        );
+        component.initSettings();
+        await fixture.whenStable();
+        expect(epgBridge.checkFreshness).toHaveBeenCalledWith(urls, 12);
+    });
+
     it.each([true, false])(
         'honours sports schedule startup refresh (%s)',
         async (enabled) => {
@@ -287,7 +300,10 @@ describe('AppComponent', () => {
                 of({ ...DEFAULT_SETTINGS, epgUrl: urls })
             );
             const forceFetchEpg = jest.fn().mockResolvedValue(null);
-            Object.assign(epgBridge, { forceFetchEpg });
+            Object.assign(epgBridge, {
+                forceFetchEpg,
+                supportsDataManagement: true,
+            });
             epgBridge.checkFreshness = jest
                 .fn()
                 .mockResolvedValue({ freshUrls: [guideUrl], staleUrls: [] });

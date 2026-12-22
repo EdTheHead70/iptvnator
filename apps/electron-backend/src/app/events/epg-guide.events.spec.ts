@@ -199,6 +199,33 @@ describe('EPG guide IPC handlers', () => {
         expect(result).toEqual(['a']);
     });
 
+    it('keeps mapped programs in the playlist scope when present', async () => {
+        const mapping = new Map([['sports', 'xmltv.id']]);
+        resolveChannelIds.mockResolvedValue(mapping);
+        resolveChannelIdsStrict.mockResolvedValue(mapping);
+        const request = {
+            channelIds: ['sports'],
+            sourceUrls: ['https://example.test/local.xml'],
+            fromMs: 0,
+            toMs: 1,
+        };
+        getProgramsForChannels.mockResolvedValue({ 'xmltv.id': [program] });
+        getProgramCoverage.mockResolvedValue(['xmltv.id']);
+        await expect(
+            invoke('EPG_GET_PROGRAMS_FOR_CHANNELS', request)
+        ).resolves.toEqual({ sports: [program] });
+        await expect(
+            invoke('EPG_GET_PROGRAM_COVERAGE', request)
+        ).resolves.toEqual(['sports']);
+        for (const query of [getProgramsForChannels, getProgramCoverage]) {
+            expect(query).toHaveBeenCalledTimes(1);
+            expect(query).toHaveBeenCalledWith({
+                ...request,
+                channelIds: ['xmltv.id'],
+            });
+        }
+    });
+
     it('shows manually mapped events outside playlist sources without exposing them to automatic matches', async () => {
         const mapping = new Map([['sports', 'xmltv.id']]);
         resolveChannelIds.mockResolvedValue(mapping);

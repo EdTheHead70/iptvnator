@@ -152,7 +152,14 @@ export class EpgGuideShowsComponent {
                         this.cache.isCovered(c.id))
             );
             untracked(
-                () => void this.load(eligible, fromMs, toMs, controller.signal)
+                () =>
+                    void this.load(
+                        eligible,
+                        fromMs,
+                        toMs,
+                        controller.signal,
+                        new Set<string>()
+                    )
             );
         });
     }
@@ -162,6 +169,7 @@ export class EpgGuideShowsComponent {
         fromMs: number,
         toMs: number,
         signal: AbortSignal,
+        failures: Set<string>,
         refresh = false
     ) {
         const listings = new Map<string, readonly EpgProgram[]>(
@@ -200,13 +208,14 @@ export class EpgGuideShowsComponent {
                     });
                     if (signal.aborted) return;
                     for (const channel of pending) {
-                        if (!rows.has(channel.id)) this.failed.set(true);
+                        if (!rows.has(channel.id)) failures.add(channel.id);
+                        else failures.delete(channel.id);
                     }
                     for (const [id, programs] of rows)
                         listings.set(id, programs);
                 } catch {
                     if (signal.aborted) return;
-                    this.failed.set(true);
+                    for (const channel of pending) failures.add(channel.id);
                 }
             }
             if (expires)
@@ -219,6 +228,7 @@ export class EpgGuideShowsComponent {
                 published = performance.now();
             }
         }
+        this.failed.set(failures.size > 0);
         this.listings.set(listings);
         this.loading.set(false);
         if (refresh || !expires || !channels.length || signal.aborted) return;
@@ -236,14 +246,15 @@ export class EpgGuideShowsComponent {
                 if ((expiry.get(c.id) ?? Infinity) <= Date.now()) due.push(c);
             }
             if (due.length) {
-                await this.load(due, fromMs, toMs, signal, true);
+                await this.load(due, fromMs, toMs, signal, failures, true);
                 for (const c of due)
                     expiry.set(
                         c.id,
                         Math.max(expires(c.id) ?? 0, Date.now() + 60000)
                     );
             }
-            if (!signal.aborted) timer = setTimeout(tick, 5000);
+            if (!signal.aborted)
+                timer = setTimeout(tick, due.length === size ? 0 : 5000);
         };
         let timer = setTimeout(tick, 5000);
         signal.addEventListener('abort', () => clearTimeout(timer), {

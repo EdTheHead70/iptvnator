@@ -255,7 +255,7 @@ export class AppComponent implements OnInit {
     private refreshingSportsPak = false;
 
     private async refreshSportsPak(url: string): Promise<void> {
-        if (this.refreshingSportsPak) return;
+        if (this.refreshingSportsPak || !this.epgBridge.supportsDataManagement) return;
         this.refreshingSportsPak = true;
         try {
             await this.epgSources.waitForReconciliation();
@@ -278,7 +278,7 @@ export class AppComponent implements OnInit {
     private async fetchStaleEpgData(): Promise<void> {
         await this.settingsStore.loadSettings();
         const sources = this.settingsStore.epgUrl();
-        const sportsPak = this.runtime.isElectron
+        const sportsPak = this.runtime.isElectron && this.epgBridge.supportsDataManagement
             ? sources.find(isSuperSportsPak)
             : undefined;
         if (

@@ -82,14 +82,19 @@ export class GroupStreamTestDialogComponent {
     readonly visibleFailures = computed(() => {
         const id = this.data.playlistId;
         if (!id || this.running()) return [];
-        return this.rows
-            .filter(
-                ({ channel, result }) =>
-                    result().status === 'fail' &&
-                    channel.url &&
-                    !this.visibility.hidden(id, channel)
-            )
-            .map(({ channel }) => channel);
+        const passed = new Set<string>();
+        const failed = new Map<string, Channel>();
+        for (const { channel, result } of this.rows) {
+            const url = channel.url.trim();
+            if (!url) continue;
+            if (result().status === 'ok') passed.add(url);
+            if (result().status === 'fail') failed.set(url, channel);
+        }
+        return [...failed.values()].filter(
+            (channel) =>
+                !passed.has(channel.url.trim()) &&
+                !this.visibility.hidden(id, channel)
+        );
     });
 
     hideFailedNow(): void {

@@ -76,7 +76,7 @@ export class EpgQueryService {
         try {
             const db = await getDatabase();
             let trimmedChannelId = channelId.trim();
-            let sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
+            const sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
 
             if (!trimmedChannelId) {
                 return [];
@@ -88,7 +88,7 @@ export class EpgQueryService {
             const mapped = await this.getMapping(db, trimmedChannelId);
             if (mapped) {
                 trimmedChannelId = mapped;
-                sourceUrls = [];
+
             }
 
             const now = this.toAiringInstantIso(options.nowMs);
@@ -104,11 +104,8 @@ export class EpgQueryService {
                 if (programs.length > 0 || sourceUrls.length === 0)
                     return programs;
                 return this.selectChannelScheduleWindow(
-                    db,
-                    id,
-                    sourceUrls,
-                    now,
-                    { archiveDays, legacyOnly: true }
+                    db, id, mapped ? [] : sourceUrls, now,
+                    mapped ? {archiveDays} : { archiveDays, legacyOnly: true }
                 );
             };
 

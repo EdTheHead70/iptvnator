@@ -442,7 +442,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
     private readonly unregisterScanPlayer = inject(ChannelScanPlayback).register(() => {
         const session = this.session();
         if (!session || !this.isLivePlayback() || this.isStopped() || this.isRecording() ||
-            (session.status !== 'playing' && session.status !== 'loading' && !session.reconnect)) {
+            session.reconnect || (session.status !== 'playing' && session.status !== 'loading')) {
             return undefined;
         }
         const playback = this.playback();

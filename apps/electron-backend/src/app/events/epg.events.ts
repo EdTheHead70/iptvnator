@@ -351,7 +351,7 @@ export default class EpgEvents {
             : [];
         const mapping = await resolveChannelIds(requested);
         const answer: Record<string, EpgProgram[]> = Object.create(null);
-        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_CHANNELS_PER_REQUEST);
+        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_CHANNELS_PER_REQUEST, id => !!answer[id]?.length);
         for (const batch of batches) {
             const programs = await epgGuideQueryService.getProgramsForChannels(batch.window);
             for (const id of batch.keys) {
@@ -374,8 +374,8 @@ export default class EpgEvents {
         // Strict on purpose: a mapping lookup failure must reject (coverage
         // unknown), not report mapped channels as unmapped and uncovered.
         const mapping = await resolveChannelIdsStrict(requested);
-        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_COVERAGE_KEYS_PER_REQUEST);
         const matched = new Set<string>();
+        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_COVERAGE_KEYS_PER_REQUEST, id => matched.has(id));
         for (const batch of batches) {
             const covered = new Set(await epgGuideQueryService.getProgramCoverage(batch.window));
             for (const id of batch.keys) {

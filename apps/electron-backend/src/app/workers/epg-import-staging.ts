@@ -44,7 +44,7 @@ export class EpgImportStaging {
         this.stageProgrammes(rows);
     }
 
-    commit(replacements?: ReadonlyMap<string, string>): void {
+    commit(replacements?: ReadonlyMap<string, string>, providers?: string): void {
         this.assertPending();
         this.db.transaction(() => {
             let clear = true;
@@ -61,7 +61,9 @@ export class EpgImportStaging {
                 1000,
                 (rows) => this.applyProgrammes(rows)
             );
-            if (replacements?.size) {
+            if (replacements?.size && providers && this.db.prepare(
+                "SELECT 1 FROM app_state WHERE key = 'ssp-mapping-providers' AND value = ?"
+            ).get(providers)) {
                 const update = this.db.prepare(
                     'UPDATE epg_channel_mappings SET epg_channel_id = ?, updated_at = CURRENT_TIMESTAMP WHERE epg_channel_id = ?'
                 );
