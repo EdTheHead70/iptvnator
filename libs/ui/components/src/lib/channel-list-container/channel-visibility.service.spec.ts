@@ -9,6 +9,15 @@ describe('M3U channel test history', () => {
     const config = { ...DEFAULT_STREAM_TESTING_SETTINGS, hideFailed: true };
     let store: ChannelVisibilityService;
 
+    it('forgets persisted and cached history when the playlist is deleted', () => {
+        store.hide('one', channel);
+        store.clearPlaylist('one');
+        expect(store.hidden('one', channel)).toBe(false);
+        expect(new ChannelVisibilityService().hidden('one', channel)).toBe(
+            false
+        );
+    });
+
     beforeEach(() => {
         localStorage.clear();
         store = new ChannelVisibilityService();

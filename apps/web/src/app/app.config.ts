@@ -17,6 +17,7 @@ import {
 import {
     ApplicationConfig,
     inject,
+    Injector,
     importProvidersFrom,
     provideZonelessChangeDetection,
 } from '@angular/core';
@@ -37,6 +38,7 @@ import {
 import { STALKER_PLAYLIST_CONNECTION_EDITOR } from '@iptvnator/playlist/shared/ui/stalker-connection-editor';
 import { provideXtreamDataSource } from '@iptvnator/portal/xtream/data-access';
 import {
+    PLAYLIST_DELETE_CLEANUP,
     provideParentalLockPlaylistCleanup,
     CHANNEL_TITLE_SCANNER,
     DataService,
@@ -163,6 +165,17 @@ export const appConfig: ApplicationConfig = {
         ...provideWorkspaceShellActions(),
         ...provideParentalLockPrompt(),
         provideParentalLockPlaylistCleanup(),
+        {
+            provide: PLAYLIST_DELETE_CLEANUP,
+            multi: true,
+            useFactory: () => {
+                const injector = inject(Injector);
+                return async (id: string) => {
+                    const { ChannelVisibilityService } = await import('@iptvnator/ui/components');
+                    injector.get(ChannelVisibilityService).clearPlaylist(id);
+                };
+            },
+        },
         {
             provide: HISTORY_PLAYLIST_BRIDGE,
             useFactory: historyPlaylistBridgeFactory,

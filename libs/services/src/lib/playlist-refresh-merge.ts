@@ -1,5 +1,7 @@
 import {
     dbConfig,
+    type Channel,
+    resolveChannelEpgLookupKey,
     PlaylistUpdateState,
     type Playlist,
 } from '@iptvnator/shared/interfaces';
@@ -11,6 +13,38 @@ import {
 } from '@iptvnator/shared/m3u-utils';
 import { mutateIndexedDbPlaylist } from './source-sync/indexeddb-playlist-mutation';
 import { inheritSourceRowSnapshot } from './source-sync/source-row-snapshot-context';
+
+/** Preserve only identities from the same escaped source entry. */
+function retainQuotedMappings(
+    current: Playlist | undefined,
+    updated: Playlist
+) {
+    const previous: Channel[] | undefined = current?.playlist?.items;
+    const items: Channel[] | undefined = updated.playlist?.items;
+    if (!Array.isArray(previous) || !Array.isArray(items)) return updated;
+    const prior = new Map<string, string>();
+    for (const item of previous) {
+        if (!item?.raw?.includes(String.raw`\"`) || item.tvg?.id?.trim())
+            continue;
+        const key = resolveChannelEpgLookupKey(item);
+        if (key) prior.set(item.raw, key);
+    }
+    if (!prior.size) return updated;
+    return {
+        ...updated,
+        playlist: {
+            ...updated.playlist,
+            items: items.map((item) => {
+                const key = item?.raw && prior.get(item.raw);
+                return key &&
+                    !item.tvg?.id?.trim() &&
+                    key !== resolveChannelEpgLookupKey(item)
+                    ? { ...item, legacyEpgKey: key }
+                    : item;
+            }),
+        },
+    };
+}
 
 /** Refresh owns parsed content; the current row owns connection and device activity. */
 export function mergeRefreshedPlaylist(
@@ -39,7 +73,7 @@ export function mergeRefreshedPlaylist(
 
     const merged = {
         ...currentPlaylist,
-        ...updatedPlaylist,
+        ...retainQuotedMappings(currentPlaylist, updatedPlaylist),
         ...retainPlaylistRefreshSource(currentPlaylist),
         _id: playlistId,
         count:

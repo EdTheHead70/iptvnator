@@ -438,11 +438,12 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         );
     }
 
+    private startingRecording = false;
     private scanStop?: symbol;
     private readonly unregisterScanPlayer = inject(ChannelScanPlayback).register(() => {
         const session = this.session();
         if (!session || !this.isLivePlayback() || this.isStopped() || this.isRecording() ||
-            session.reconnect || (session.status !== 'playing' && session.status !== 'loading')) {
+            this.startingRecording || session.recording?.pending || session.reconnect || (session.status !== 'playing' && session.status !== 'loading')) {
             return undefined;
         }
         const playback = this.playback();
@@ -461,7 +462,7 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
     private readonly removeTestListener =
         window.electron?.onChannelTestStopPlayback?.((id) => {
-            if (this.controller.sessionId() === id && !this.isRecording())
+            if (this.controller.sessionId() === id && !this.isRecording() && !this.startingRecording && !this.session()?.recording?.pending)
                 this.stop();
         });
 
@@ -964,11 +965,12 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
         }
 
         this.setRecordingMessage(null);
+        this.startingRecording = true;
         const recording = await this.controller.startRecording(
             this.recordingFolder(),
             this.playback().title,
             this.recordingMetadata() ?? undefined
-        );
+        ).finally(() => { this.startingRecording = false; });
         if (recording?.active) {
             this.feedback.flash(
                 'fiber_manual_record',

@@ -1,4 +1,7 @@
-import type { Playlist } from '@iptvnator/shared/interfaces';
+import {
+    type Playlist,
+    resolveChannelEpgLookupKey,
+} from '@iptvnator/shared/interfaces';
 import { mergeRefreshedPlaylist } from './playlist-refresh-merge';
 
 describe('canonical playlist refresh merge', () => {
@@ -13,6 +16,21 @@ describe('canonical playlist refresh merge', () => {
         playlist: { items: [{ id: 'current' }] },
         count: 1,
     } as Playlist;
+    it('retains a manual key when refresh repairs a quoted name', () => {
+        const raw = String.raw`#EXTINF:-1 tvg-name="Sample \"News\"",News`;
+        const source = (name: string) => ({
+            ...current,
+            playlist: { items: [{ raw, tvg: { name } }] },
+        });
+        const result = mergeRefreshedPlaylist(
+            source('Sample \\'),
+            source('Sample "News"'),
+            current._id
+        );
+        const entry = result.playlist.items[0];
+        expect(entry.tvg.name).toBe('Sample "News"');
+        expect(resolveChannelEpgLookupKey(entry)).toBe('Sample \\');
+    });
     it('returns the current cache unchanged when the response belongs to an older connection', () => {
         const delayed = {
             ...current,

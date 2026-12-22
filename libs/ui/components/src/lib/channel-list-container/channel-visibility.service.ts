@@ -1,4 +1,5 @@
 import { resolveExternalPlayerHttpHeaders } from '@iptvnator/m3u-state';
+import { sourceProfileStorageKey } from '@iptvnator/services';
 import { Injectable, signal } from '@angular/core';
 import type {
     Channel,
@@ -58,12 +59,22 @@ export class ChannelVisibilityService {
     }
 
     private storageKey(id: string) {
-        return 'm3u-probe-visibility:' + fingerprint(id);
+        return sourceProfileStorageKey(
+            'm3u-probe-visibility:' + fingerprint(id)
+        );
+    }
+
+    clearPlaylist(id: string) {
+        const key = this.storageKey(id);
+        localStorage.removeItem(key);
+        this.playlists.delete(key);
+        if (this.showing(id)) this.revealed.set(null);
+        this.revision.update((v) => v + 1);
     }
 
     private state(id: string) {
         this.revision();
-        const stored = this.playlists.get(id);
+        const stored = this.playlists.get(this.storageKey(id));
         if (stored) return stored;
         const entries = new Map<string, RecordState>();
         try {
@@ -83,7 +94,7 @@ export class ChannelVisibilityService {
         } catch {
             /* Private mode and malformed storage fall back to in-memory state. */
         }
-        this.playlists.set(id, entries);
+        this.playlists.set(this.storageKey(id), entries);
         return entries;
     }
 

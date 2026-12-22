@@ -116,16 +116,23 @@ export class GroupStreamTestDialogComponent {
             channel,
             this.data.playlistHeaders
         );
+        const requestHeaders = {
+            userAgent: headers['user-agent'],
+            referer: headers.referer,
+            origin: headers.origin,
+        };
         const fresh =
+            this.probe.peek?.(
+                channel.url,
+                this.settings.method,
+                requestHeaders,
+                this.settings
+            )?.status === 'fail' ||
             this.data.retest ||
             this.settings.hideFailed ||
             this.visibility.hidden(this.data.playlistId ?? null, channel);
         return {
-            headers: {
-                userAgent: headers['user-agent'],
-                referer: headers.referer,
-                origin: headers.origin,
-            },
+            headers: requestHeaders,
             options: fresh
                 ? { ...this.settings, cacheSeconds: 0 }
                 : this.settings,

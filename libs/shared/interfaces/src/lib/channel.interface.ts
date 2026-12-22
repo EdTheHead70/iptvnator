@@ -10,6 +10,8 @@ export interface Channel {
     name: string;
     /** Standalone EXTINF content type; absent entries belong to Live TV. */
     type?: string;
+    /** Legacy manual mapping identity retained when a quoted name is repaired. */
+    legacyEpgKey?: string;
     group: {
         title: string;
     };
@@ -24,6 +26,8 @@ export interface Channel {
     timeshift?: string;
     catchup?: {
         type?: string;
+    /** Legacy manual mapping identity retained when a quoted name is repaired. */
+    legacyEpgKey?: string;
         source?: string;
         days?: string;
     };

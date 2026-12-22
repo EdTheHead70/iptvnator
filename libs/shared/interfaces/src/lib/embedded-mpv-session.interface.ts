@@ -99,6 +99,7 @@ export interface EmbeddedMpvChapter {
 }
 
 export interface EmbeddedMpvRecordingState {
+    pending?: boolean;
     active: boolean;
     targetPath?: string;
     startedAt?: string;

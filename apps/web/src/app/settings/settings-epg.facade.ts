@@ -33,6 +33,11 @@ export class SettingsEpgFacade {
         return !isSuperSportsPak(url) || this.settingsStore.epgUrl().includes(url);
     }
 
+    get supportsSchedulePresets(): boolean {
+        return this.epgBridge.supportsDataManagement &&
+            typeof window.electron?.openScheduleFolder === 'function';
+    }
+
     get supportsFilePicker(): boolean {
         return this.epgBridge.supportsFilePicker;
     }

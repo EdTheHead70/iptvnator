@@ -147,6 +147,7 @@ interface EmbeddedMpvRuntimeSession {
     lastRecordingStart: EmbeddedMpvRecordingStartOptions | null;
     /** Whether the previous refresh reported an active recording. */
     lastRecordingActive: boolean;
+    recordingPending?: boolean;
     /** A recording was running when the outage began. */
     recordingRunningAtLoss: boolean;
     /** The reload replaced the recorded stream; restart the recording once it plays. */
@@ -216,7 +217,7 @@ export class EmbeddedMpvNativeService {
             }
             streamBudget.playback(sessionId, {
                 url: playback.streamUrl,
-                recording: session?.restartRecordingAfterReconnect || session?.recordingRunningAtLoss || session?.lastRecordingActive,
+                recording: session?.recordingPending || session?.restartRecordingAfterReconnect || session?.recordingRunningAtLoss || session?.lastRecordingActive,
             });
             addon.loadPlayback(sessionId, playback);
             // Sessions run with keep-open=yes, so EOF on a live stream leaves
@@ -982,6 +983,7 @@ export class EmbeddedMpvNativeService {
             metadata: options.metadata,
         });
         session.lastRecordingStart = { ...options };
+        session.recordingPending = true;
         return this.refreshSession(sessionId);
     }
 
@@ -1380,11 +1382,16 @@ export class EmbeddedMpvNativeService {
         if (reconnect) {
             payload.reconnect = reconnect;
         }
+        if (session.recordingPending) {
+            if (!session.lastRecordingStart || payload.recording?.active || payload.recording?.error)
+                session.recordingPending = false;
+            else payload.recording = {...payload.recording, active:false, pending:true};
+        }
         const decoded = payload.status === 'playing' || payload.status === 'paused';
         if (decoded || reconnect || payload.status === 'loading') {
             streamBudget.playback(sessionId, {
                 url: payload.streamUrl,
-                recording: payload.recording?.active || session.recordingRunningAtLoss ||
+                recording: session.recordingPending || payload.recording?.active || session.recordingRunningAtLoss ||
                     session.restartRecordingAfterReconnect || (!!reconnect && session.lastRecordingActive),
                 frame: decoded && !reconnect ? session.frame : undefined,
             });

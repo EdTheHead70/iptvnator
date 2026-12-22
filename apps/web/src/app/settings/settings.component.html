@@ -107,7 +107,7 @@
                             [isClearingEpgData]="epg.isClearing()"
                             [sourceActionsUnavailable]="!libraryReady()"
                             [canBrowseFiles]="epg.supportsFilePicker"
-                            [showSchedulePresets]="isDesktop"
+                            [showSchedulePresets]="isDesktop && epg.supportsSchedulePresets"
                             [showsXmltvSources]="supportsEpg"
                             [epgViewModeOptions]="epgViewModeOptions"
                             (refreshEpg)="epg.refresh($event)"
