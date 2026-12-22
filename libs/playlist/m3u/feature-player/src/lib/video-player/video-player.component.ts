@@ -25,7 +25,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { StorageMap } from '@ngx-pwa/local-storage';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ResizableDirective } from '@iptvnator/ui/components';
+import { ChannelVisibilityService, ResizableDirective } from '@iptvnator/ui/components';
 import {
     applyChannelNameStrip,
     getM3uArchiveDays,
@@ -344,12 +344,14 @@ export class VideoPlayerComponent
      */
     private guidePickedChannel = false;
     readonly guideDockCollapsed = signal(restoreEpgGuideDockCollapsed());
-    /** Rows the guide may show: everything that keeps the live host mounted. */
+    private readonly visibility = inject(ChannelVisibilityService);
     readonly guideChannels = computed(() =>
-        this.channels().filter(
-            (channel) =>
-                channel.radio !== 'true' && !this.opensMovieDetail(channel)
-        )
+        this.visibility
+            .visible(this.activePlaylistId() || null, this.channels())
+            .filter(
+                (channel) =>
+                    channel.radio !== 'true' && !isLikelyM3uVod(channel)
+            )
     );
     /**
      * Group the sidebar's groups view is showing, mirrored from its
@@ -363,7 +365,7 @@ export class VideoPlayerComponent
             this.supportsEpg &&
             !!channel &&
             channel.radio !== 'true' &&
-            !this.showMovieDetail()
+            !isLikelyM3uVod(channel)
         );
     });
     /**

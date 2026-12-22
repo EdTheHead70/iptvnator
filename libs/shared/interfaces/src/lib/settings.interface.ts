@@ -317,6 +317,8 @@ export interface Settings {
      * exists, XMLTV or a portal's own (`SettingsFormFacade.supportsEpgDisplay`),
      * like `epgViewMode`.
      */
+    scheduleRefreshOnStartup?: boolean;
+    scheduleRefreshHours?: number;
     epgOffsetMinutes?: number;
     /**
      * Prefer the channel icon published by the EPG source over the playlist's

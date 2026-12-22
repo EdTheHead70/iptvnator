@@ -18,7 +18,15 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { EpgViewMode } from '@iptvnator/shared/interfaces';
+import {
+    EpgViewMode,
+    SUPER_SPORTS_PAK,
+    sportsPakProviders,
+    selectedSportsPakProviders,
+    sportsPakUrl,
+    SportsPakProvider,
+    isSuperSportsPak,
+} from '@iptvnator/shared/interfaces';
 import { EpgSourceStatusComponent } from '@iptvnator/ui/epg';
 import { TranslateModule } from '@ngx-translate/core';
 import { EpgViewModeOption } from './settings.models';
@@ -76,7 +84,47 @@ export class SettingsEpgSectionComponent {
     readonly refreshEpg = output<string>();
     readonly browseEpgSource = output<number>();
     readonly removeEpgSource = output<number>();
-    readonly addEpgSource = output<void>();
+    readonly addEpgSource = output<string>();
+    readonly showSchedulePresets = input(false);
+    async openScheduleFolder(): Promise<void> {
+        await window.electron?.openScheduleFolder?.();
+    }
+
+    readonly sportsPak = SUPER_SPORTS_PAK;
+
+    readonly providers = sportsPakProviders;
+
+    get selectedProviders(): SportsPakProvider[] {
+        const index = this.sportsPakIndex;
+        return index < 0
+            ? []
+            : selectedSportsPakProviders(this.epgUrl().at(index).value);
+    }
+
+    toggleProvider(provider: SportsPakProvider): void {
+        const selected = this.selectedProviders;
+        if (!selected.length || this.sourceActionsUnavailable()) return;
+        const next = selected.includes(provider)
+            ? selected.filter((p) => p !== provider)
+            : [...selected, provider];
+        if (!next.length) return;
+        const control = this.epgUrl().at(this.sportsPakIndex);
+        control.setValue(sportsPakUrl(next));
+        control.markAsDirty();
+    }
+
+    get sportsPakIndex(): number {
+        return this.epgUrl().controls.findIndex((control) =>
+            isSuperSportsPak(control.value)
+        );
+    }
+
+    toggleSportsPak(enabled: boolean): void {
+        if (this.sourceActionsUnavailable()) return;
+        const index = this.sportsPakIndex;
+        if (enabled && index < 0) this.addEpgSource.emit(this.sportsPak.url);
+        if (!enabled && index >= 0) this.removeEpgSource.emit(index);
+    }
     readonly refreshAllEpg = output<void>();
     readonly clearEpgData = output<void>();
     readonly selectEpgViewMode = output<EpgViewMode>();

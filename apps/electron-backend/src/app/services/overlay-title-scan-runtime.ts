@@ -40,8 +40,8 @@ export async function createOverlayTitleScanService(): Promise<OverlayTitleScanS
             return combineOverlayTitles(titles);
         },
     };
-    const epg = new SyntheticEpgWriter((sourceUrl, programs) =>
-        epgWorkerService.writeSyntheticPrograms(sourceUrl, programs)
+    const epg = new SyntheticEpgWriter((sourceUrl, programs, signal) =>
+        epgWorkerService.writeSyntheticPrograms(sourceUrl, programs, signal)
     );
     return new OverlayTitleScanService(frames, text, epg);
 }

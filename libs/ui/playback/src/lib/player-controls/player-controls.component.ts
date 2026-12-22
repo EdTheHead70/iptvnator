@@ -85,6 +85,10 @@ export class PlayerControlsComponent implements OnDestroy {
     readonly nativeFullscreenSurface = input<HTMLElement | null>(null);
     readonly showControls = input(true);
     readonly canOpenMultiview = input(false);
+    readonly canStop = input<boolean | null>(null);
+    readonly stopRequested = output<void>();
+    readonly canRestartStream = input(false);
+    readonly restartStreamRequested = output<void>();
     readonly multiviewAddRequested = output<void>();
     readonly multiviewLayoutRequested = output<MultiviewLayout>();
     readonly multiviewMenuOpen = signal(false);
@@ -382,16 +386,12 @@ export class PlayerControlsComponent implements OnDestroy {
     }
     requestPreviousEpisode(): void {
         this.reveal();
-        if (!this.state().canPreviousEpisode) {
-            return;
-        }
+        if (!this.state().canPreviousEpisode) return;
         this.previousEpisodeRequested.emit();
     }
     requestNextEpisode(): void {
         this.reveal();
-        if (!this.state().canNextEpisode) {
-            return;
-        }
+        if (!this.state().canNextEpisode) return;
         this.nextEpisodeRequested.emit();
     }
     toggleMenu(menu: ControlsMenu): void {
@@ -400,9 +400,7 @@ export class PlayerControlsComponent implements OnDestroy {
     }
 
     toggleRecording(): void {
-        if (!this.vm.canRecord()) {
-            return;
-        }
+        if (!this.vm.canRecord()) return;
         this.reveal({ scheduleHide: false });
         this.controller().commands.toggleRecording();
     }

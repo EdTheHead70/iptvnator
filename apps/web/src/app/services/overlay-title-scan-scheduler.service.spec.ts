@@ -1,3 +1,4 @@
+import { ChannelScanPlayback } from '@iptvnator/services';
 import { TestBed } from '@angular/core/testing';
 import { Store } from '@ngrx/store';
 import { LazySnackBar, PlaylistsService, SettingsStore } from '@iptvnator/services';
@@ -38,6 +39,25 @@ describe('One-channel title scan', () => {
     });
 
     afterEach(() => { jest.useRealTimers(); window.electron = original; });
+
+    it('borrows playback only for a context scan and always returns it', async () => {
+        const resume = jest.fn();
+        const interrupt = jest.fn(() => ({sessionId: 'session-1', resume}));
+        TestBed.inject(ChannelScanPlayback).register(interrupt);
+        await scheduler.scanNow();
+        expect(interrupt).not.toHaveBeenCalled();
+        const pending = scheduler.scanChannel(channel);
+        expect(scan).toHaveBeenLastCalledWith(expect.objectContaining({ interruptedSessionId: 'session-1' }));
+        expect(resume).not.toHaveBeenCalled();
+        await scheduler.scanChannel(channel);
+        expect(interrupt).toHaveBeenCalledTimes(1);
+        await pending;
+        expect(resume).toHaveBeenCalledTimes(1);
+        scan.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce({cancelled:true});
+        await scheduler.scanChannel(channel);
+        await scheduler.scanChannel(channel);
+        expect(resume).toHaveBeenCalledTimes(3);
+    });
 
     it('rechecks an automatic scan after playback frees the connection', async () => {
         jest.useFakeTimers();

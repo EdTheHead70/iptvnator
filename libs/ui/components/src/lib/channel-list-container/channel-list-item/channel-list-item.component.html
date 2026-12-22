@@ -33,10 +33,14 @@
         </div>
         <div class="channel-details">
             <div class="channel-name-row">
+                @if (channelHidden()) {
+                    <span class="hidden-by-test" role="img" [attr.aria-label]="'CHANNELS.HIDDEN' | translate"
+                        [matTooltip]="'CHANNELS.HIDDEN' | translate">●</span>
+                }
                 <div
                     class="channel-name"
-                    [matTooltip]="displayName()"
-                    [matTooltipShowDelay]="400"
+                    [matTooltip]="name()"
+                    [matTooltipShowDelay]="250"
                 >
                     {{ displayName() }}
                 </div>

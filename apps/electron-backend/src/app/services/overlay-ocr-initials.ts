@@ -1,3 +1,4 @@
+import { readOverlayPng } from './overlay-ocr-read';
 import { PNG } from 'pngjs';
 import type { PSM, Worker } from 'tesseract.js';
 import type { OcrWord } from './overlay-ocr-runner';
@@ -101,7 +102,7 @@ export async function readDottedInitials(
         let result: OcrWord | undefined;
         for (const level of [threshold, Math.round(peak * 0.74)]) {
             const { png, top, bottom } = initialCrop(image, letters, level);
-            const { data } = await worker.recognize(png);
+            const data = await readOverlayPng(worker, png);
             const text = data.text.trim();
             if (
                 !/^[A-Z]+$/.test(text) ||

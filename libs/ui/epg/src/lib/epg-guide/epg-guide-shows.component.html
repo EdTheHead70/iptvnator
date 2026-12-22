@@ -1,0 +1,124 @@
+@if (loading()) {
+    <div role="status">{{ 'EPG.FETCH_EPG' | translate }} {{ progress() }}</div>
+}
+@if (failed()) {
+    <div role="alert">{{ 'EPG.ERROR' | translate }}</div>
+}
+@if (!loading() && !failed() && !matches().length) {
+    <div role="status">{{ 'EPG.GUIDE.NO_RESULTS' | translate }}</div>
+}
+@if (matches().length) {
+    <table>
+        <thead>
+            <tr>
+                @for (key of columns; track key) {
+                    <th
+                        scope="col"
+                        [attr.aria-sort]="
+                            sort() === key
+                                ? descending()
+                                    ? 'descending'
+                                    : 'ascending'
+                                : 'none'
+                        "
+                    >
+                        <button type="button" (click)="order(key)">
+                            {{
+                                (key === 'title'
+                                    ? 'EPG.GUIDE.SHOW_NAME'
+                                    : 'EPG.GUIDE.START_TIME'
+                                ) | translate
+                            }}
+                            <span aria-hidden="true">{{
+                                sort() === key
+                                    ? descending()
+                                        ? '↓'
+                                        : '↑'
+                                    : '↕'
+                            }}</span>
+                        </button>
+                    </th>
+                }
+                <th scope="col">{{ 'EPG.GUIDE.AVAILABLE' | translate }}</th>
+            </tr>
+        </thead>
+        @for (show of visible(); track show.key) {
+            @let more = expanded() === show.key;
+            <tbody class="show">
+                @for (
+                    slot of more ? show.slots : show.slots.slice(0, 1);
+                    track $index
+                ) {
+                    <tr>
+                        @if ($first) {
+                            <th
+                                scope="rowgroup"
+                                [attr.rowspan]="more ? show.slots.length : 1"
+                            >
+                                <button
+                                    type="button"
+                                    class="name"
+                                    (click)="open(show.airings[0])"
+                                >
+                                    {{ show.title }}
+                                </button>
+                                @if (show.slots.length > 1) {
+                                    <button
+                                        type="button"
+                                        class="more"
+                                        [attr.aria-expanded]="more"
+                                        (click)="
+                                            expanded.set(more ? null : show.key)
+                                        "
+                                    >
+                                        {{ more ? '−' : '+' }}
+                                        {{ show.slots.length - 1 }}
+                                        {{ 'EPG.GUIDE.REPEATS' | translate }}
+                                    </button>
+                                }
+                            </th>
+                        }
+                        <td>
+                            <time>{{
+                                slot.start
+                                    | date
+                                        : (slot.start < start()
+                                              ? 'MMM d HH:mm'
+                                              : 'HH:mm')
+                            }}</time>
+                            @if (slot.live) {
+                                <span class="live">{{
+                                    'EPG.TIMELINE.ON_NOW' | translate
+                                }}</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="channels">
+                                @for (channel of slot.channels; track $index) {
+                                    <button
+                                        type="button"
+                                        class="channel"
+                                        [title]="
+                                            'EPG.TIMELINE.WATCH_LIVE'
+                                                | translate
+                                        "
+                                        (click)="tune.emit(channel)"
+                                    >
+                                        <span aria-hidden="true">▶</span>
+                                        {{ channel.name }}
+                                    </button>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+    @if (matches().length > limit()) {
+        <button type="button" class="more" (click)="limit.set(limit() + 60)">
+            {{ 'SHOW_MORE' | translate }} · {{ visible().length }} /
+            {{ matches().length }}
+        </button>
+    }
+}

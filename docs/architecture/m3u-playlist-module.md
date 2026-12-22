@@ -786,8 +786,21 @@ channel-list-container/
   reachability, not codec support or successful playback. Timeouts and blocked
   requests remain unverified rather than unavailable.
 - Stop and closing the dialog prevent additional checks. Already-started
-  bounded requests may finish; closing discards their UI updates. Results are
-  temporary and never change playlists, selection, favorites or playback.
+  bounded requests may finish. Closing discards late results. Tests share the
+  maximum stream count with embedded MPV and title capture. Playback takes
+  priority and an interrupted check is unverified.
+- **Settings → Playback → Stream testing** can hide failed channels (off by
+  default) after 1–10 failures (default 2). A fresh successful test resets
+  the streak and restores the channel unless automatic recovery is off.
+  Unknown results leave the streak unchanged. Each URL counts once per run.
+  Visibility decisions bypass the probe cache and apply in a batch.
+- Groups and All Channels always show the **Show hidden channels** eye button
+  beside sorting. **Hide channel** works independently of tests. Manually
+  hidden rows stay hidden until **Unhide channel** is selected. Hidden
+  rows have a red dot and context actions to unhide or retest. Tests still
+  include hidden channels. Local history uses playlist and stream URL
+  fingerprints, so unchanged URLs survive refreshes and restarts. The
+  underlying playlist, favorites, selection and playback are unchanged.
 
 ### Group Visibility Management
 

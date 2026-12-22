@@ -11,6 +11,8 @@
  * VOD multi-source can reuse it, and so that file stays inside its line budget.
  */
 
+import { randomUUID } from 'node:crypto';
+import { streamBudget } from '../services/overlay-stream-budget';
 import axios, { AxiosRequestConfig } from 'axios';
 import { ipcMain } from 'electron';
 import {
@@ -53,7 +55,8 @@ export interface StreamProbeResponse {
 }
 
 export async function runStreamProbe(
-    payload: StreamProbePayload
+    payload: StreamProbePayload,
+    signal?: AbortSignal
 ): Promise<StreamProbeResponse> {
     const method = payload.method === 'GET' ? 'GET' : 'HEAD';
     const settings = normalizeStreamTestingSettings({
@@ -64,6 +67,7 @@ export async function runStreamProbe(
         rangeBytes: payload.rangeBytes,
     });
     const config: AxiosRequestConfig = {
+        signal,
         method,
         url: payload.url,
         headers: {
@@ -124,21 +128,71 @@ export async function runStreamProbe(
             return {
                 status: 0,
                 url: payload.url,
-                error: error.message,
+                error: 'blocked',
             };
         }
 
-        return {
-            status: 0,
-            url: payload.url,
-        };
+        const code = (error as NodeJS.ErrnoException | null)?.code;
+        const reason =
+            code === 'ETIMEDOUT' || code === 'ECONNABORTED'
+                ? 'timeout'
+                : code === 'ENOTFOUND' || code === 'EAI_AGAIN'
+                  ? 'dns'
+                  : code === 'ECONNREFUSED'
+                    ? 'refused'
+                    : code === 'ECONNRESET'
+                      ? 'reset'
+                      : code === 'ERR_INVALID_URL'
+                        ? 'blocked'
+                        : 'network';
+        return { status: 0, url: payload.url, error: reason };
     }
 }
 
 export function registerStreamProbeHandlers(): void {
+    const batches = new Map<string, () => void>();
+    ipcMain.handle('STREAM_TEST_BEGIN', async ({ sender }) => {
+        const id = randomUUID();
+        const release = () => {
+            sender.removeListener('destroyed', release);
+            sender.removeListener('did-start-navigation', navigate);
+            batches.delete(id);
+            streamBudget.endTest(id);
+        };
+        function navigate(
+            details: Electron.WebContentsDidStartNavigationEventParams
+        ) {
+            if (details.isMainFrame && !details.isSameDocument) release();
+        }
+        batches.set(id, release);
+        sender.once('destroyed', release);
+        sender.on('did-start-navigation', navigate);
+        await streamBudget.beginTest(id);
+        return id;
+    });
+    ipcMain.handle(
+        'STREAM_TEST_PREPARE',
+        ({ sender }, id: string, maximum: number) =>
+            streamBudget.prepareTest(id, maximum, (sessionId) =>
+                sender.send('STREAM_TEST_STOP_PLAYBACK', sessionId)
+            )
+    );
+    ipcMain.handle('STREAM_TEST_END', (_event, id: string) =>
+        batches.get(id)?.()
+    );
     ipcMain.handle(
         'STREAM_PROBE_URL',
-        async (_event, payload: StreamProbePayload) => runStreamProbe(payload)
+        async (_event, payload: StreamProbePayload) => {
+            if (payload.maxStreams === undefined)
+                return runStreamProbe(payload);
+            const result = await streamBudget.probe(
+                payload.maxStreams,
+                (signal) => runStreamProbe(payload, signal)
+            );
+            return (
+                result ?? { status: 0, url: payload.url, error: 'stream-limit' }
+            );
+        }
     );
 
     // Retained for the Xtream catchup variant probe, which predates this

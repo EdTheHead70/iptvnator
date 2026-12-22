@@ -6,6 +6,7 @@ import {
     ElectronBridgeSecurityErrorCode,
     ElectronBridgeTrustOptions,
 } from '@iptvnator/shared/interfaces';
+import { saveSchedule, type ScheduleSnapshot } from "./schedule-storage";
 import { parentPort, workerData } from 'worker_threads';
 import type { Readable } from 'node:stream';
 import {
@@ -109,7 +110,8 @@ async function fetchAndParseEpgStreaming(
     let stats: ReturnType<StreamingEpgParser['finish']>;
 
     try {
-        decodedStream = await openEpgSourceStream(url, options);
+        let snapshot: ScheduleSnapshot | undefined;
+        decodedStream = await openEpgSourceStream(url, options, value => { snapshot = value; });
         const staged = epgDb.createImport(url);
 
         const parser = new StreamingEpgParser(
@@ -163,7 +165,14 @@ async function fetchAndParseEpgStreaming(
         }
         // Publish all batches, source metadata and freshness together. A SQL
         // failure rolls back the replacement; parsing never changes live rows.
-        staged.commit();
+        staged.commit(snapshot?.replacements);
+        if (snapshot && workerData?.profileRoot) {
+            try {
+                await saveSchedule(workerData.profileRoot, url, snapshot, stats);
+            } catch (error) {
+                epgLogger.error(loggerLabel, 'Could not save schedule snapshot', error);
+            }
+        }
     } catch (error) {
         if ((error as { code?: string })?.code === 'SQLITE_CORRUPT_VTAB') {
             let repairDatabase: EpgDatabase | undefined;

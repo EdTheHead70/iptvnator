@@ -316,6 +316,14 @@ const frameZoomPorts = {
 const electronApi: ElectronBridgeApi = {
     captureOverlayTitleFrame: (request) =>
         ipcRenderer.invoke('OVERLAY_TITLE_CAPTURE_FRAME', request),
+    prepareChannelTest: (id, maximum) => ipcRenderer.invoke('STREAM_TEST_PREPARE', id, maximum),
+    onChannelTestStopPlayback: (callback) => {
+        const handler = (_event: Electron.IpcRendererEvent, id: string) => callback(id);
+        ipcRenderer.on('STREAM_TEST_STOP_PLAYBACK', handler);
+        return () => { ipcRenderer.off('STREAM_TEST_STOP_PLAYBACK', handler); };
+    },
+    beginChannelTest: () => ipcRenderer.invoke('STREAM_TEST_BEGIN'),
+    endChannelTest: (id) => ipcRenderer.invoke('STREAM_TEST_END', id),
     scanOverlayTitles: (payload) => ipcRenderer.invoke(OVERLAY_TITLE_SCAN, payload),
     cancelOverlayTitleScan: (operationId) =>
         ipcRenderer.invoke(OVERLAY_TITLE_SCAN_CANCEL, operationId),
@@ -798,6 +806,7 @@ const electronApi: ElectronBridgeApi = {
         ipcRenderer.invoke('EPG_GET_PROGRAM_COVERAGE', window),
     forceFetchEpg: (url: string, options?: ElectronBridgeTrustOptions) =>
         ipcRenderer.invoke('EPG_FORCE_FETCH', { url, options }),
+    openScheduleFolder: () => ipcRenderer.invoke('EPG_OPEN_SCHEDULE_FOLDER'),
     openEpgFileDialog: () => ipcRenderer.invoke('EPG_OPEN_FILE_DIALOG'),
     clearEpgData: () => ipcRenderer.invoke('EPG_CLEAR_ALL'),
     reconcileEpgSources: (urls: string[], epgEnabled?: boolean) =>

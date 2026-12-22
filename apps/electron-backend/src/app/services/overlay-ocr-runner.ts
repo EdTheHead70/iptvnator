@@ -1,3 +1,4 @@
+import { readOverlayPng } from './overlay-ocr-read';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { app } from 'electron';
@@ -62,12 +63,12 @@ export class OverlayOcrRunner {
     }
 
     private async readFrame(frame: GrayFrame): Promise<OcrWord[]> {
-        if (frame.width < 3 || frame.height < 3 || !hasReadableHorizontalSignal(frame)) return [];
+        if (frame.width < 3 || frame.height < 3 || frame.width * 36 < frame.height * 3 || !hasReadableHorizontalSignal(frame)) return [];
         const worker = await this.acquire();
         const grayscale = toGrayscalePng(frame);
         const variants: Word[][] = [];
         const read = async (png: Buffer) => {
-            const { data } = await worker.recognize(png, {}, { blocks: true });
+            const data = await readOverlayPng(worker, png, true);
             variants.push(wordsOf(data));
         };
         await worker.setParameters({

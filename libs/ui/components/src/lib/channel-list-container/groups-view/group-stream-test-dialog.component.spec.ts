@@ -31,6 +31,7 @@ describe('GroupStreamTestDialogComponent', () => {
         probe = jest.fn();
         data = {
             groupName: 'Group',
+            maxStreams: 2,
             channels,
             playlistHeaders: {
                 userAgent: 'Playlist Agent',
@@ -57,7 +58,7 @@ describe('GroupStreamTestDialogComponent', () => {
         probe
             .mockResolvedValueOnce({ status: 'ok', httpStatus: 200 })
             .mockResolvedValueOnce({ status: 'fail', httpStatus: 404 })
-            .mockResolvedValueOnce({ status: 'unknown' })
+            .mockResolvedValueOnce({ status: 'unknown', reason: 'blocked' })
             .mockRejectedValueOnce(new Error('network'));
         fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
         await flush();
@@ -72,7 +73,8 @@ describe('GroupStreamTestDialogComponent', () => {
                 referer: 'https://example.test',
                 origin: 'https://origin.test',
             },
-            expect.objectContaining({ concurrency: 2, timeoutSeconds: 10 })
+            expect.objectContaining({ concurrency: 2, timeoutSeconds: 10 }),
+            2
         );
         expect(probe).toHaveBeenNthCalledWith(
             2,
@@ -83,17 +85,60 @@ describe('GroupStreamTestDialogComponent', () => {
                 referer: 'https://example.test',
                 origin: 'https://origin.test',
             },
-            expect.objectContaining({ concurrency: 2, timeoutSeconds: 10 })
+            expect.objectContaining({ concurrency: 2, timeoutSeconds: 10 }),
+            2
         );
         expect(component.counts()).toEqual({ ok: 1, fail: 1, unknown: 2 });
         expect(component.checked()).toBe(4);
+        expect(component.httpReason(407)).toBe('CHANNELS.HTTP_PROXY_LOGIN');
+        expect(component.httpReason(401)).toBe('CHANNELS.HTTP_LOGIN');
         expect(component.running()).toBe(false);
         expect(component.rows[3].result().status).toBe('unknown');
+    });
+
+    it('counts proxy authentication as a channel failure without retrying', async () => {
+        data.channels = channels.slice(0, 1);
+        probe.mockResolvedValue({ status: 'unknown', httpStatus: 407 });
+        fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
+        await flush();
+        expect(probe).toHaveBeenCalledTimes(1);
+        expect(fixture.componentInstance.counts().fail).toBe(1);
+        expect(fixture.componentInstance.rows[0].result().httpStatus).toBe(407);
+    });
+
+    it('retries transient errors once and counts only the final verdict', async () => {
+        data.channels = channels.slice(0, 1);
+        probe
+            .mockResolvedValueOnce({ status: 'unknown', reason: 'timeout' })
+            .mockResolvedValue({ status: 'ok' });
+        fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        expect(probe).toHaveBeenCalledTimes(2);
+        expect(fixture.componentInstance.counts()).toEqual({
+            ok: 1,
+            fail: 0,
+            unknown: 0,
+        });
+    });
+
+    it('does not retry after Stop during the retry delay', async () => {
+        data.channels = channels.slice(0, 1);
+        probe.mockResolvedValue({ status: 'unknown', reason: 'reset' });
+        fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
+        await flush();
+        fixture.componentInstance.stop();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        expect(probe).toHaveBeenCalledTimes(1);
+        expect(fixture.componentInstance.rows[0].result().reason).toBe('reset');
+        expect(fixture.componentInstance.counts().fail).toBe(0);
     });
 
     it('honors a saved single-worker GET test configuration', async () => {
         let release!: (value: VodSourceProbeResult) => void;
         data.settings = {
+            hideFailed: false,
+            failureThreshold: 2,
+            restoreRecovered: true,
             concurrency: 1,
             method: 'GET',
             timeoutSeconds: 4,
@@ -114,6 +159,19 @@ describe('GroupStreamTestDialogComponent', () => {
         release({ status: 'ok' });
         await flush();
         expect(probe).toHaveBeenCalledTimes(1);
+    });
+
+    it('limits parallel checks and stops on a connection conflict without failing the channel', async () => {
+        data.maxStreams = 1;
+        data.settings = { hideFailed: true, concurrency: 8 };
+        probe.mockResolvedValue({ status: 'unknown', streamLimited: true });
+        fixture = TestBed.createComponent(GroupStreamTestDialogComponent);
+        await flush();
+        expect(probe).toHaveBeenCalledTimes(1);
+        expect(probe.mock.calls[0][3].cacheSeconds).toBe(0);
+        expect(probe.mock.calls[0][4]).toBe(1);
+        expect(fixture.componentInstance.limited()).toBe(true);
+        expect(fixture.componentInstance.counts().fail).toBe(0);
     });
 
     it('bounds concurrency to two and stops scheduling when Stop is pressed', async () => {

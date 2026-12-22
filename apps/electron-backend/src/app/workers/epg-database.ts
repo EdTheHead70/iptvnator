@@ -236,6 +236,13 @@ export class EpgDatabase {
     }
 
     insertSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): number {
+        if (!programs.length) return 0;
+        // Reserve the writer before touching channel metadata or deleting the
+        // previous schedule. The nested batch transactions become savepoints.
+        return this.db.transaction(() => this.replaceSyntheticPrograms(sourceUrl, programs)).immediate();
+    }
+
+    private replaceSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): number {
         const channelIds = [...new Set(programs.map((program) => program.channel))];
         // Synthetic scans are also the channel-mapping step: a channel that
         // has no XMLTV entry yet must still be visible to the synthetic EPG.

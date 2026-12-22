@@ -44,7 +44,7 @@ export class EpgImportStaging {
         this.stageProgrammes(rows);
     }
 
-    commit(): void {
+    commit(replacements?: ReadonlyMap<string, string>): void {
         this.assertPending();
         this.db.transaction(() => {
             let clear = true;
@@ -61,6 +61,12 @@ export class EpgImportStaging {
                 1000,
                 (rows) => this.applyProgrammes(rows)
             );
+            if (replacements?.size) {
+                const update = this.db.prepare(
+                    'UPDATE epg_channel_mappings SET epg_channel_id = ?, updated_at = CURRENT_TIMESTAMP WHERE epg_channel_id = ?'
+                );
+                for (const [from, to] of replacements) update.run(to, from);
+            }
         })();
         this.committed = true;
         // Closing the owning connection discards all temporary rows, including

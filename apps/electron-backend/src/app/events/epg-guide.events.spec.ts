@@ -198,4 +198,28 @@ describe('EPG guide IPC handlers', () => {
 
         expect(result).toEqual(['a']);
     });
+
+    it('shows manually mapped events outside playlist sources without exposing them to automatic matches', async () => {
+        const mapping = new Map([['sports', 'xmltv.id']]);
+        resolveChannelIds.mockResolvedValue(mapping);
+        resolveChannelIdsStrict.mockResolvedValue(mapping);
+        const request = {
+            channelIds: ['sports', 'xmltv.id'],
+            sourceUrls: ['https://example.org/local.xml'],
+            fromMs: 0,
+            toMs: 1,
+        };
+        getProgramsForChannels.mockImplementation(({ sourceUrls }) => ({
+            'xmltv.id': sourceUrls.length ? [] : [program],
+        }));
+        getProgramCoverage.mockImplementation(({ sourceUrls }) =>
+            sourceUrls.length ? [] : ['xmltv.id']
+        );
+        await expect(
+            invoke('EPG_GET_PROGRAMS_FOR_CHANNELS', request)
+        ).resolves.toEqual({ sports: [program], 'xmltv.id': [] });
+        await expect(
+            invoke('EPG_GET_PROGRAM_COVERAGE', request)
+        ).resolves.toEqual(['sports']);
+    });
 });

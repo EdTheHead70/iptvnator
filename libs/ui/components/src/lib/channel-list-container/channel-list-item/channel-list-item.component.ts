@@ -48,6 +48,7 @@ export class ChannelListItemComponent {
     private readonly settingsStore = inject(SettingsStore);
     readonly epgOffsetMinutes = this.settingsStore.resolvedEpgOffsetMinutes;
 
+    readonly channelHidden = input(false);
     readonly isDraggable = input(false);
     readonly logo = input<string | null | undefined>('');
     /** Playlist logo used when the preferred (EPG) logo fails to load. */

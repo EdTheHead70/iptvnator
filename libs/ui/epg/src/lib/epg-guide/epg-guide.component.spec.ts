@@ -150,6 +150,31 @@ describe('EpgGuideComponent', () => {
         component = fixture.componentInstance;
     });
 
+    it('groups matching shows across channels and plays the selected channel', async () => {
+        covered.add('c');
+        const a = { ...nowProgram('a'), title: 'Mr. Bean' };
+        schedule = [a, a, { ...a, channel: 'c', title: 'MR BEAN' }];
+        await settle(fixture);
+        component.setByShow(true);
+        await settle(fixture);
+        const host: HTMLElement = fixture.nativeElement;
+        expect(host.querySelectorAll('.show')).toHaveLength(1);
+        const buttons = host.querySelectorAll<HTMLButtonElement>('.channel');
+        expect(buttons).toHaveLength(2);
+        buttons[1].click();
+        expect(activate.mock.calls[0][0]).toBe('c');
+        component.period.set('live');
+        fixture.detectChanges();
+        expect(host.querySelectorAll('.channel')).toHaveLength(2);
+        component.period.set('upcoming');
+        fixture.detectChanges();
+        expect(host.querySelector('.show')).toBeNull();
+        component.period.set('all');
+        component.showQuery.set('absent');
+        fixture.detectChanges();
+        expect(host.querySelector('.show')).toBeNull();
+    });
+
     it('offers explicit replay without replaying an active channel on click', async () => {
         await settle(fixture);
         const row = component.rows()[0];

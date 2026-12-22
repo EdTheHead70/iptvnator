@@ -40,6 +40,8 @@ export const SETTINGS_CONTROL_SECTIONS: Readonly<Record<string, string>> = {
     vlcPlayerPath: 'playback',
     vlcPlayerArguments: 'playback',
     vlcReuseInstance: 'playback',
+    scheduleRefreshOnStartup: 'epg',
+    scheduleRefreshHours: 'epg',
     epgEnabled: 'epg',
     epgUrl: 'epg',
     epgViewMode: 'epg',

@@ -261,6 +261,9 @@ describe('SettingsStore dashboard rail settings', () => {
         await store.loadSettings();
         expect(store.getSettings().streamTesting?.concurrency).toBe(2);
         const settings = {
+            hideFailed: false,
+            failureThreshold: 2,
+            restoreRecovered: true,
             concurrency: 1,
             timeoutSeconds: 5,
             method: 'GET' as const,

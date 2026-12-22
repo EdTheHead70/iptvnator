@@ -83,14 +83,42 @@ export class EpgWorkerService {
         if (!this.globalClear) this.fetchedUrls.add(url);
     }
 
+    private activeTitleWrite?: Promise<void>;
+
     async writeSyntheticPrograms(
         sourceUrl: string,
-        programs: readonly EpgProgram[]
+        programs: readonly EpgProgram[],
+        signal?: AbortSignal
     ): Promise<void> {
-        await this.runtime.writeSyntheticPrograms(sourceUrl, programs);
-        // Synthetic title writes share the EPG database but do not go through
-        // the XMLTV fetch queue. Publish the same completion signal so the
-        // renderer invalidates its schedule cache immediately.
+        // Serialize the actual write, not frame capture or OCR. A queued scan
+        // can be cancelled without waiting for a long XMLTV download.
+        const generation = epgSourceGeneration(sourceUrl);
+        await this.fetchQueue.run(async () => {
+            const clears = [...this.inFlightSourceClears.values()];
+            if (this.globalClear) clears.push(this.globalClear);
+            if (clears.length) await Promise.all(clears);
+            let shutdown = this.runtime.drainTerminations();
+            while (shutdown) {
+                await shutdown;
+                shutdown = this.runtime.drainTerminations();
+            }
+            signal?.throwIfAborted();
+            if (generation !== epgSourceGeneration(sourceUrl)) {
+                throw new Error(
+                    'Guide cleared while waiting to save the title.'
+                );
+            }
+            this.activeTitleWrite = this.runtime.writeSyntheticPrograms(
+                sourceUrl,
+                programs
+            );
+            try {
+                await this.activeTitleWrite;
+            } finally {
+                this.activeTitleWrite = undefined;
+            }
+        }, signal);
+        // Invalidate renderer caches only after the worker commits and exits.
         this.sendProgressToRenderer(sourceUrl, 'complete', {
             totalChannels: 0,
             totalPrograms: programs.length,
@@ -311,6 +339,8 @@ export class EpgWorkerService {
             await Promise.all(
                 sourceClears.map((clear) => clear.catch(() => undefined))
             );
+            if (this.activeTitleWrite)
+                await this.activeTitleWrite.catch(() => undefined);
             await this.runtime.stopAllWorkers([]);
             this.inFlightFetches.clear();
             this.workers.clear();
@@ -371,6 +401,8 @@ export class EpgWorkerService {
         if (inFlight) await inFlight.catch(() => undefined);
         this.inFlightFetches.delete(normalizedSourceUrl);
 
+        if (this.activeTitleWrite)
+            await this.activeTitleWrite.catch(() => undefined);
         // A settled fetch/clear can still own a failed shutdown. Recheck after
         // each wait so another termination cannot be overtaken by this writer.
         let shutdown = this.runtime.drainTerminations();

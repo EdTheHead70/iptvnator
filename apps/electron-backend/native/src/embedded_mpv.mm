@@ -2867,7 +2867,10 @@ Napi::Value CaptureVideoFrame(const Napi::CallbackInfo& info)
         session->framePending = mpv_command_async(session->handle, session->frameRequest, args) >= 0;
         return Napi::Number::New(env, session->frameRequest);
     }
-    if (info[1].As<Napi::Number>().Int64Value() != session->frameRequest) return env.Null();
+    const int64_t requestId = info[1].As<Napi::Number>().Int64Value();
+    if (requestId < 0 || static_cast<uint64_t>(requestId) != session->frameRequest) {
+        return env.Null();
+    }
     if (session->framePending) return env.Undefined();
     if (session->framePixels.empty()) return env.Null();
     auto result = Napi::Object::New(env);

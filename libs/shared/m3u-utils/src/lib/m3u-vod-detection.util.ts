@@ -1,4 +1,8 @@
-import { getM3uContentType } from './m3u-content-type.util';
+import {
+    getM3uContentType,
+    readM3uTypeFromRaw,
+    M3uContentType,
+} from './m3u-content-type.util';
 import {
     Channel,
     SEASON_WORD_ALTERNATIVES,
@@ -105,25 +109,45 @@ function pathSegmentsOf(url: string): string[] {
     }
 }
 
+type MediaEntry = Pick<Channel, 'url' | 'radio' | 'type' | 'raw'>;
+
+/** Resolve once per entry without using the display group or programme title. */
+function mediaType(channel: MediaEntry): M3uContentType {
+    const type = channel.type?.trim() || readM3uTypeFromRaw(channel.raw);
+    if (type?.toLowerCase() === 'live') return 'live';
+    const declared = getM3uContentType({ type });
+    if (declared !== 'live') return declared;
+    const url = channel.url;
+    if (!url || channel.radio === 'true' || isDashStreamUrl(url)) return 'live';
+    const segments = pathSegmentsOf(url);
+    if (segments.includes(SERIES_PATH_SEGMENT)) return 'series';
+    return VOD_CONTAINER_EXTENSIONS.has(
+        getPlaybackMediaExtensionFromUrl(url)
+    ) || segments.some((segment) => MOVIE_PATH_SEGMENTS.has(segment))
+        ? 'movie'
+        : 'live';
+}
+
+/** Only use an episode marker after the URL establishes on-demand playback. */
+export function m3uSectionType(channel: Channel): M3uContentType {
+    const kind = mediaType(channel);
+    if (
+        kind === 'movie' &&
+        hasEpisodeMarker(channel.name) &&
+        getM3uContentType(channel) === 'live'
+    )
+        return 'series';
+    return kind;
+}
+
 /** Playback evidence only: independent of titles and TMDB preferences. */
 export function isLikelyM3uVod(
-    channel: Pick<Channel, 'url' | 'radio' | 'type' | 'raw'> | null | undefined
+    channel: MediaEntry | null | undefined
 ): boolean {
-    const url = channel?.url;
-    if (!url || channel.radio === 'true') {
-        return false;
-    }
-
-    if (getM3uContentType(channel) !== 'live') return true;
-    if (isDashStreamUrl(url)) return false;
-
     return (
-        VOD_CONTAINER_EXTENSIONS.has(getPlaybackMediaExtensionFromUrl(url)) ||
-        pathSegmentsOf(url).some(
-            (segment) =>
-                MOVIE_PATH_SEGMENTS.has(segment) ||
-                segment === SERIES_PATH_SEGMENT
-        )
+        !!channel?.url &&
+        channel.radio !== 'true' &&
+        mediaType(channel) !== 'live'
     );
 }
 

@@ -1,3 +1,4 @@
+import { ShowPeriod } from './epg-guide-shows';
 import { DatePipe } from '@angular/common';
 import {
     ChangeDetectionStrategy,
@@ -41,6 +42,10 @@ import { EpgGuideScope } from './epg-guide-source';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EpgGuideToolbarComponent {
+    readonly byShow = input(false);
+    readonly byShowChange = output<boolean>();
+    readonly period = input<ShowPeriod>('all');
+    readonly periodChange = output<ShowPeriod>();
     readonly dayMs = input.required<number>();
     readonly isToday = input(false);
     readonly currentLocale = input('en');

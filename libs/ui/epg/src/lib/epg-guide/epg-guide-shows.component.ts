@@ -1,0 +1,213 @@
+import { DatePipe } from '@angular/common';
+import { EpgGuideViewState } from './epg-guide-view-state';
+import { TimelineRenderBlock } from '../epg-timeline/epg-timeline-render.util';
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    effect,
+    inject,
+    input,
+    signal,
+    output,
+    ElementRef,
+    untracked,
+} from '@angular/core';
+import { EpgProgram, epgProviderClockMs } from '@iptvnator/shared/interfaces';
+import { TranslatePipe } from '@ngx-translate/core';
+import {
+    EPG_GUIDE_LOAD_CHUNK,
+    EpgGuideProgramsService,
+} from './epg-guide-programs.service';
+import { EPG_GUIDE_SOURCE, EpgGuideChannel } from './epg-guide-source';
+import {
+    collectShows,
+    showKey,
+    ShowAiring,
+    groupTimes,
+    ShowPeriod,
+} from './epg-guide-shows';
+
+@Component({
+    selector: 'app-epg-guide-shows',
+    imports: [TranslatePipe, DatePipe],
+    templateUrl: './epg-guide-shows.component.html',
+    styleUrl: './epg-guide-shows.component.scss',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EpgGuideShowsComponent {
+    readonly start = input.required<number>();
+    readonly end = input.required<number>();
+    readonly offset = input.required<number>();
+    readonly now = input.required<number>();
+    readonly locale = input.required<string>();
+    readonly query = input('');
+    readonly period = input<ShowPeriod>('all');
+    readonly view = input.required<EpgGuideViewState>();
+    readonly tune = output<EpgGuideChannel>();
+    readonly details = output<{
+        channel: EpgGuideChannel;
+        block: TimelineRenderBlock;
+    }>();
+    readonly columns = ['title', 'time'] as const;
+    readonly sort = signal<'title' | 'time'>('title');
+    readonly descending = signal(false);
+    readonly limit = signal(60);
+    readonly expanded = signal<string | null>(null);
+    private readonly source = inject(EPG_GUIDE_SOURCE);
+    private readonly cache = inject(EpgGuideProgramsService);
+    private readonly listings = signal<
+        ReadonlyMap<string, readonly EpgProgram[]>
+    >(new Map());
+    readonly loading = signal(true);
+    readonly failed = signal(false);
+    readonly progress = signal('');
+    readonly groups = computed(() =>
+        !this.listings().size
+            ? []
+            : collectShows(
+                  this.source.channels(),
+                  this.listings(),
+                  this.start(),
+                  this.end(),
+                  this.offset(),
+                  this.locale()
+              )
+    );
+    readonly matches = computed(() => {
+        const query = showKey(this.query());
+        const period = this.period(),
+            now = this.now();
+        const groups = this.groups().filter((g) => g.key.includes(query));
+        const results =
+            period === 'all'
+                ? groups
+                : groups
+                      .map((g) => ({
+                          ...g,
+                          airings: g.airings.filter((a) =>
+                              period === 'live'
+                                  ? a.start <= now && a.stop > now
+                                  : a.start > now
+                          ),
+                      }))
+                      .filter((g) => g.airings.length);
+        if (this.sort() === 'time')
+            results.sort((a, b) => a.airings[0].start - b.airings[0].start);
+        return this.descending() ? results.reverse() : results;
+    });
+    readonly visible = computed(() =>
+        this.matches()
+            .slice(0, this.limit())
+            .map((g) => ({ ...g, slots: groupTimes(g.airings, this.now()) }))
+    );
+    order(key: 'time' | 'title') {
+        this.descending.set(this.sort() === key && !this.descending());
+        this.sort.set(key);
+    }
+    open({ channel, program }: ShowAiring) {
+        const catchUp = this.source.catchUp;
+        const block = this.view().blocksFor(
+            [program],
+            this.offset(),
+            catchUp && ((p) => catchUp.canWatch(channel, p))
+        )[0];
+        if (block) this.details.emit({ channel, block });
+    }
+    constructor() {
+        const host = inject(ElementRef<HTMLElement>);
+        effect(() => {
+            this.query();
+            this.period();
+            this.start();
+            this.sort();
+            this.descending();
+            this.source.channels();
+            this.limit.set(60);
+            this.expanded.set(null);
+            host.nativeElement.scrollTop = 0;
+        });
+        effect((cleanup) => {
+            const fromMs = epgProviderClockMs(this.start(), this.offset());
+            const toMs = epgProviderClockMs(this.end(), this.offset());
+            this.source.revision?.();
+            const channels = this.source.channels();
+            const controller = new AbortController();
+            cleanup(() => controller.abort());
+            this.loading.set(true);
+            this.failed.set(false);
+            this.listings.set(new Map());
+            this.progress.set('');
+            // Local XMLTV sources have a cheap, whole-scope coverage index.
+            // Per-stream sources must not run a second full coverage scan.
+            if (
+                !this.source.deferredCoverage &&
+                this.cache.coverageStatus() === 'loading'
+            )
+                return;
+            const eligible = channels.filter(
+                (c) =>
+                    c.epgKey?.trim() &&
+                    (this.source.deferredCoverage ||
+                        this.cache.coverageStatus() === 'error' ||
+                        this.cache.isCovered(c.id))
+            );
+            untracked(
+                () => void this.load(eligible, fromMs, toMs, controller.signal)
+            );
+        });
+    }
+
+    private async load(
+        channels: EpgGuideChannel[],
+        fromMs: number,
+        toMs: number,
+        signal: AbortSignal
+    ) {
+        const listings = new Map<string, readonly EpgProgram[]>();
+        const size = Math.max(
+            1,
+            Math.min(
+                this.source.programBatchSize ?? EPG_GUIDE_LOAD_CHUNK,
+                EPG_GUIDE_LOAD_CHUNK
+            )
+        );
+        let published = performance.now();
+        for (let i = 0; i < channels.length; i += size) {
+            const batch = channels.slice(i, i + size);
+            const pending = batch.filter((channel) => {
+                if (
+                    this.cache.statusFor(channel.id) !== 'loaded' ||
+                    (this.source.programsExpireAt?.(channel.id) ?? Infinity) <=
+                        Date.now()
+                )
+                    return true;
+                listings.set(channel.id, this.cache.programsFor(channel.id));
+                return false;
+            });
+            if (pending.length) {
+                try {
+                    const rows = await this.source.loadPrograms({
+                        channels: pending,
+                        fromMs,
+                        toMs,
+                        signal,
+                    });
+                    if (signal.aborted) return;
+                    for (const [id, programs] of rows)
+                        listings.set(id, programs);
+                } catch {
+                    if (signal.aborted) return;
+                    this.failed.set(true);
+                }
+            }
+            this.progress.set(i + batch.length + ' / ' + channels.length);
+            if (performance.now() - published > 750) {
+                this.listings.set(new Map(listings));
+                published = performance.now();
+            }
+        }
+        this.listings.set(listings);
+        this.loading.set(false);
+    }
+}

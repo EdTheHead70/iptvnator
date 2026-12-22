@@ -236,6 +236,27 @@ test('@epg @electron opens the programme guide with the playlist channels, switc
             timeout: 20000,
         });
 
+        const grouping = guide.locator(
+            '.guide-toolbar__group select:not(.period)'
+        );
+        await grouping.selectOption('show');
+        const bulletin = guide
+            .locator('.show')
+            .filter({ hasText: 'Guide Bulletin Now' });
+        await expect(bulletin).toBeVisible();
+        await expect(guide.locator('.epg-guide__ruler')).toBeHidden();
+        await guide.locator('select.period').selectOption('live');
+        await expect(bulletin.locator('.channel').first()).toContainText(
+            'Guide News'
+        );
+        await guide.locator('thead button').nth(1).click();
+        await expect(guide.locator('thead th').nth(1)).toHaveAttribute(
+            'aria-sort',
+            'ascending'
+        );
+        await grouping.selectOption('channel');
+        await grouping.blur();
+
         // The guide opens on "now", and the Now button and N jump back to it
         // on both axes at once (#1733: the lane stayed at midnight).
         await expect.poll(() => nowLineInLane(app.mainWindow)).toBe(true);

@@ -1,7 +1,15 @@
 @if (items().length > 0) {
     <div class="nav-list" id="portal-categories">
         @for (item of items(); track $index) {
+            @let categoryLabel =
+                item.labelKey
+                    ? (item.labelKey | translate)
+                    : item.category_name ||
+                      $any(item).name ||
+                      ('PORTALS.UNNAMED_CATEGORY' | translate);
             <button
+                [matTooltip]="categoryLabel"
+                [matTooltipShowDelay]="250"
                 type="button"
                 class="nav-item category-item"
                 (keydown)="focusLiveChannels($event)"
@@ -11,17 +19,7 @@
                 [attr.aria-current]="isSelected(item) ? 'true' : null"
                 (click)="categoryClicked.emit(item)"
             >
-                <span class="nav-item-label">
-                    @if (item.labelKey) {
-                        {{ item.labelKey | translate }}
-                    } @else {
-                        {{
-                            item.category_name ||
-                                $any(item).name ||
-                                ('PORTALS.UNNAMED_CATEGORY' | translate)
-                        }}
-                    }
-                </span>
+                <span class="nav-item-label">{{ categoryLabel }}</span>
                 @if (showCounts()) {
                     <div class="item-count app-count-badge">
                         {{ getItemCount(item) }}

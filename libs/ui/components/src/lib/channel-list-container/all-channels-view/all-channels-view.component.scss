@@ -128,3 +128,7 @@
 @media only screen and (max-width: 599px) {
     /* Mobile responsive tweaks if needed */
 }
+
+.showing-hidden {
+    background: var(--app-selection-surface);
+}

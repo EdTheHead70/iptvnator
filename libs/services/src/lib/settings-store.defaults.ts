@@ -59,6 +59,8 @@ export const DEFAULT_SETTINGS = {
     vlcReuseInstance: false,
     remoteControl: false,
     remoteControlPort: 8765,
+    scheduleRefreshOnStartup: true,
+    scheduleRefreshHours: 12,
     epgEnabled: true,
     epgUrl: [],
     downloadFolder: '',

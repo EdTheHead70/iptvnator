@@ -65,6 +65,18 @@ export interface StreamProbeHeaders {
 }
 
 export interface VodSourceProbeResult {
+    streamLimited?: boolean;
+    reason?:
+        | 'timeout'
+        | 'dns'
+        | 'refused'
+        | 'reset'
+        | 'blocked'
+        | 'network'
+        | 'missing'
+        | 'unavailable'
+        | 'internal'
+        | 'limited';
     status: VodSourceProbeStatus;
     /** HTTP status when one was actually received; 0 when none was. */
     httpStatus?: number;

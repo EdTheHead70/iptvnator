@@ -13,6 +13,7 @@ import {
     output,
 } from '@angular/core';
 import { MatListModule } from '@angular/material/list';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WorkspaceContextErrorViewComponent } from './workspace-context-error-view.component';
 
@@ -31,7 +32,12 @@ export interface WorkspaceCategoryViewItem {
 
 @Component({
     selector: 'app-workspace-context-category-view',
-    imports: [MatListModule, TranslatePipe, WorkspaceContextErrorViewComponent],
+    imports: [
+        MatListModule,
+        MatTooltipModule,
+        TranslatePipe,
+        WorkspaceContextErrorViewComponent,
+    ],
     changeDetection: ChangeDetectionStrategy.OnPush,
     templateUrl: './workspace-context-category-view.component.html',
     styleUrl: './workspace-context-category-view.component.scss',

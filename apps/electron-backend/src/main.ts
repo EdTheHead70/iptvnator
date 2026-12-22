@@ -52,6 +52,7 @@ import {
     restoreHostedServer,
     stopHostedServerOnQuit,
 } from './app/services/hosted-server.service';
+import { registerStreamProbeHandlers } from './app/events/stream-probe';
 import { registerOverlayCaptureHandler } from './app/services/overlay-capture-window';
 import { registerOverlayTitleScanIpc } from './app/services/overlay-title-scan-ipc';
 import { createOverlayTitleScanService } from './app/services/overlay-title-scan-runtime';
@@ -65,6 +66,8 @@ for (const stream of [process.stdout, process.stderr]) {
 }
 
 app.setName('iptvnator');
+// Tests and title capture share the stream budget from the first renderer request.
+registerStreamProbeHandlers();
 registerOverlayCaptureHandler();
 let overlayTitleScanServicePromise: ReturnType<typeof createOverlayTitleScanService> | undefined;
 registerOverlayTitleScanIpc(() =>
@@ -76,7 +79,7 @@ registerOverlayTitleScanIpc(() =>
         try {
             const title = await service.readTitle(value.channel, signal, value.profile);
             signal.throwIfAborted();
-            if (title) await service.persistTitle(value.channel, title);
+            if (title) await service.persistTitle(value.channel, title, 24, signal);
             return { supported: true, title: title ?? '' };
         } catch (error) {
             if (!String(error).includes('Object has been destroyed')) throw error;
@@ -85,7 +88,7 @@ registerOverlayTitleScanIpc(() =>
             const recovered = await (overlayTitleScanServicePromise ??= createOverlayTitleScanService());
             const title = await recovered.readTitle(value.channel, signal, value.profile);
             signal.throwIfAborted();
-            if (title) await recovered.persistTitle(value.channel, title);
+            if (title) await recovered.persistTitle(value.channel, title, 24, signal);
             return { supported: true, title: title ?? '' };
         }
     }

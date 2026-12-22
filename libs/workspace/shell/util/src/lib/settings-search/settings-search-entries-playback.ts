@@ -229,4 +229,28 @@ export const PLAYBACK_SETTINGS_SEARCH_ENTRIES: readonly SettingsSearchEntry[] =
             keywords: ['stream testing', 'probe', 'group channels'],
             requires: ['desktop'],
         },
+        {
+            id: 'stream-testing-hideFailed',
+            section: 'playback',
+            labelKey: 'SETTINGS.HIDE_FAILED',
+            descriptionKey: 'SETTINGS.STREAM_TESTING_HELP',
+            keywords: ['stream testing', 'hide', 'failed', 'channels', 'recovery'],
+            requires: ['desktop'],
+        },
+        {
+            id: 'stream-testing-failureThreshold',
+            section: 'playback',
+            labelKey: 'SETTINGS.FAILURE_THRESHOLD',
+            descriptionKey: 'SETTINGS.STREAM_TESTING_HELP',
+            keywords: ['stream testing', 'hide', 'failed', 'channels', 'recovery'],
+            requires: ['desktop'],
+        },
+        {
+            id: 'stream-testing-restoreRecovered',
+            section: 'playback',
+            labelKey: 'SETTINGS.RESTORE_RECOVERED',
+            descriptionKey: 'SETTINGS.STREAM_TESTING_HELP',
+            keywords: ['stream testing', 'hide', 'failed', 'channels', 'recovery'],
+            requires: ['desktop'],
+        },
     ];

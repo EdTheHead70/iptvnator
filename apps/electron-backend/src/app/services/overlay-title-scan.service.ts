@@ -54,7 +54,7 @@ export class OverlayTitleScanService {
                 channel: channel.channelKey,
                 title: moveYearToEnd(title),
                 description: `Captured on-screen title from ${channel.displayName}`,
-            }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))));
+            }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))), signal);
             detected += 1;
         }
         return detected;
@@ -77,12 +77,13 @@ export class OverlayTitleScanService {
         channel: OverlayTitleScanChannel,
         title: string,
         epgHours = 24,
+        signal?: AbortSignal,
     ): Promise<void> {
         await this.epg.writeTitle({
             channel: channel.channelKey,
             title: moveYearToEnd(title),
             description: `Captured on-screen title from ${channel.displayName}`,
-        }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))));
+        }, new Date(), Math.max(1, Math.min(24, Math.round(epgHours))), signal);
     }
 }
 

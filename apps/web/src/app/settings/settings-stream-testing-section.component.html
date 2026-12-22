@@ -71,6 +71,68 @@
                     </mat-form-field>
                 </div>
             </div>
+            <div
+                class="setting-item"
+                data-setting-id="stream-testing-hideFailed"
+            >
+                <div class="setting-item__meta">
+                    <h4 id="stream-testing-hideFailed-label">
+                        {{ 'SETTINGS.HIDE_FAILED' | translate }}
+                    </h4>
+                </div>
+                <div class="setting-item__control">
+                    <mat-slide-toggle
+                        formControlName="hideFailed"
+                        aria-labelledby="stream-testing-hideFailed-label"
+                    />
+                </div>
+            </div>
+            <div
+                class="setting-item"
+                data-setting-id="stream-testing-failureThreshold"
+            >
+                <div class="setting-item__meta">
+                    <h4 id="stream-testing-failureThreshold-label">
+                        {{ 'SETTINGS.FAILURE_THRESHOLD' | translate }}
+                    </h4>
+                </div>
+                <div class="setting-item__control">
+                    <mat-form-field
+                        appearance="outline"
+                        subscriptSizing="dynamic"
+                        class="settings-select"
+                    >
+                        <input
+                            matInput
+                            type="number"
+                            min="1"
+                            max="10"
+                            step="1"
+                            formControlName="failureThreshold"
+                            aria-labelledby="stream-testing-failureThreshold-label"
+                        />
+                        <mat-error>{{
+                            'SETTINGS.STREAM_TESTING_INVALID' | translate
+                        }}</mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div
+                class="setting-item"
+                data-setting-id="stream-testing-restoreRecovered"
+            >
+                <div class="setting-item__meta">
+                    <h4 id="stream-testing-restoreRecovered-label">
+                        {{ 'SETTINGS.RESTORE_RECOVERED' | translate }}
+                    </h4>
+                </div>
+                <div class="setting-item__control">
+                    <mat-slide-toggle
+                        formControlName="restoreRecovered"
+                        aria-labelledby="stream-testing-restoreRecovered-label"
+                    />
+                </div>
+            </div>
         </div>
     </section>
 }

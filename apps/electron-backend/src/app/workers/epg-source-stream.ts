@@ -13,6 +13,8 @@ import {
     shouldGunzipEpgResponse,
 } from './epg-response-utils';
 import { createDecodedEpgStream } from './epg-stream-decoder';
+import { scheduleXmltv } from './json-schedule';
+import { resolveSchedule } from './json-schedule-profile';
 
 const loggerLabel = '[EPG Worker]';
 
@@ -44,7 +46,8 @@ export type EpgWorkerFetchOptions = ElectronBridgeTrustOptions & {
  */
 export async function openEpgSourceStream(
     url: string,
-    options: EpgWorkerFetchOptions = {}
+    options: EpgWorkerFetchOptions = {},
+    capture?: Parameters<typeof scheduleXmltv>[2]
 ): Promise<Readable> {
     const localPath = resolveLocalEpgSourcePath(url);
     if (localPath) {
@@ -53,7 +56,7 @@ export async function openEpgSourceStream(
         }
         return openLocalEpgSource(localPath);
     }
-    return openRemoteEpgSource(url, options);
+    return openRemoteEpgSource(url, options, capture);
 }
 
 async function openLocalEpgSource(filePath: string): Promise<Readable> {
@@ -86,13 +89,17 @@ async function openLocalEpgSource(filePath: string): Promise<Readable> {
 
 async function openRemoteEpgSource(
     url: string,
-    options: ElectronBridgeTrustOptions
+    options: ElectronBridgeTrustOptions,
+    capture?: Parameters<typeof scheduleXmltv>[2]
 ): Promise<Readable> {
     // EPG URLs can originate from an untrusted M3U `url-tvg` attribute.
     // Validate every redirect and require an explicit operator opt-in for
     // private/LAN sources.
+    const schedule = /^https?:\/\//i.test(url.trim())
+        ? resolveSchedule(url.trim())
+        : { url: url.trim(), profile: undefined };
     const response = await requestWithValidatedRedirects<Readable>(
-        url.trim(),
+        schedule.url,
         {
             agentFactory: createPlaylistAgentFactory({
                 trustedInsecureTlsHosts: options.trustedInsecureTlsHosts,
@@ -135,7 +142,14 @@ async function openRemoteEpgSource(
         throw new Error('Response body is null');
     }
 
-    return createDecodedEpgStream(response.data, response.headers, isGzipped);
+    const decoded = createDecodedEpgStream(
+        response.data,
+        response.headers,
+        isGzipped
+    );
+    return schedule.profile
+        ? scheduleXmltv(decoded, schedule.profile, capture)
+        : decoded;
 }
 
 function isTrustedPrivateNetworkEpgSource(

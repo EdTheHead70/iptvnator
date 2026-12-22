@@ -19,6 +19,7 @@ export function registerOverlayTitleScanIpc(
     ipcMain.handle(OVERLAY_TITLE_SCAN, async (_event, request: OverlayTitleScanRequest) => {
         // A hidden capture window is single-use; reject overlapping callers
         // instead of aborting or corrupting the active stream capture.
+        if (streamBudget.testing) return { busy: true, testing: true, detected: 0 };
         if (operations.size > 0) return { busy: true, detected: 0 };
         const operationId = request.operationId || randomUUID();
         const controller = new AbortController();
@@ -34,6 +35,10 @@ export function registerOverlayTitleScanIpc(
         };
         try {
             const singleUrl = request.channels.length === 1 ? request.channels[0].streamUrl : undefined;
+            if (singleUrl && request.interruptedSessionId) {
+                await streamBudget.waitForScanSlot(request.interruptedSessionId, controller.signal);
+                if (streamBudget.testing) return { busy: true, testing: true, detected: 0 };
+            }
             return await streamBudget.run(request.maxStreams, singleUrl, controller, async () => {
                 send('started', { total: request.channels.length });
                 const resolved = typeof service === 'function' ? await service() : await service;
@@ -49,12 +54,14 @@ export function registerOverlayTitleScanIpc(
                     }),
                 );
                 if (controller.signal.reason?.message === streamLimitMessage) throw controller.signal.reason;
-                send(controller.signal.aborted ? 'cancelled' : 'complete', { detected });
+                controller.signal.throwIfAborted();
+                send('complete', { detected });
                 return { operationId, detected, cancelled: controller.signal.aborted };
             });
         } catch (error) {
             if (controller.signal.aborted && controller.signal.reason?.message !== streamLimitMessage) {
                 send('cancelled');
+                if (streamBudget.testing) return { operationId, cancelled: true, busy: true, testing: true };
                 return { operationId, cancelled: true };
             }
             if (controller.signal.reason?.message === streamLimitMessage || (error instanceof Error && error.message === streamLimitMessage)) {

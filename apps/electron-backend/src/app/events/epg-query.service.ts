@@ -76,7 +76,7 @@ export class EpgQueryService {
         try {
             const db = await getDatabase();
             let trimmedChannelId = channelId.trim();
-            const sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
+            let sourceUrls = this.normalizeSourceUrls(options.sourceUrls);
 
             if (!trimmedChannelId) {
                 return [];
@@ -88,6 +88,7 @@ export class EpgQueryService {
             const mapped = await this.getMapping(db, trimmedChannelId);
             if (mapped) {
                 trimmedChannelId = mapped;
+                sourceUrls = [];
             }
 
             const now = this.toAiringInstantIso(options.nowMs);

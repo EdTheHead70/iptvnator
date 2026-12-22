@@ -1381,6 +1381,7 @@ export class EmbeddedMpvNativeService {
         if (decoded || reconnect || payload.status === 'loading') {
             streamBudget.playback(sessionId, {
                 url: payload.streamUrl,
+                recording: payload.recording?.active,
                 frame: decoded && !reconnect ? session.frame : undefined,
             });
         } else {

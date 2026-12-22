@@ -1,3 +1,4 @@
+import { SUPER_SPORTS_PAK } from '@iptvnator/shared/interfaces';
 import {
     Component,
     EventEmitter,
@@ -271,6 +272,34 @@ describe('AppComponent', () => {
     });
 
     const guideUrl = 'https://example.test/epg.xml';
+
+    it.each([true, false])(
+        'honours sports schedule startup refresh (%s)',
+        async (enabled) => {
+            const settings = TestBed.inject(SettingsStore);
+            await settings.loadSettings();
+            const urls = [guideUrl, SUPER_SPORTS_PAK.url];
+            jest.spyOn(settings, 'epgUrl').mockReturnValue(urls);
+            jest.spyOn(settings, 'scheduleRefreshOnStartup').mockReturnValue(
+                enabled
+            );
+            settingsService.getValueFromLocalStorage.mockReturnValue(
+                of({ ...DEFAULT_SETTINGS, epgUrl: urls })
+            );
+            const forceFetchEpg = jest.fn().mockResolvedValue(null);
+            Object.assign(epgBridge, { forceFetchEpg });
+            epgBridge.checkFreshness = jest
+                .fn()
+                .mockResolvedValue({ freshUrls: [guideUrl], staleUrls: [] });
+            component.initSettings();
+            await fixture.whenStable();
+            expect(epgBridge.checkFreshness).toHaveBeenCalledWith(
+                [guideUrl],
+                12
+            );
+            expect(forceFetchEpg).toHaveBeenCalledTimes(enabled ? 1 : 0);
+        }
+    );
 
     it.each([
         { saved: [guideUrl], format: 'an array' },

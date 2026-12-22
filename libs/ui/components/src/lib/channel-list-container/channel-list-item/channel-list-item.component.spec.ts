@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsStore } from '@iptvnator/services';
@@ -397,6 +399,8 @@ describe('ChannelListItemComponent', () => {
                     .querySelector('.channel-name')
                     .textContent.trim()
             ).toBe('CNN');
+            const label = fixture.debugElement.query(By.css('.channel-name'));
+            expect(label.injector.get(MatTooltip).message).toBe('US | CNN');
         });
     });
 });

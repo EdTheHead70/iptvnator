@@ -26,6 +26,23 @@
                 {{ counts().unknown }}</span
             >
         </div>
+        @if (visibleFailures().length; as count) {
+            <p role="status">
+                {{ 'CHANNELS.TEST_VISIBLE_FAILURES' | translate: { count } }}
+                @if (settings.hideFailed) {
+                    {{
+                        'CHANNELS.TEST_HIDE_THRESHOLD'
+                            | translate
+                                : { threshold: settings.failureThreshold }
+                    }}
+                } @else {
+                    {{ 'CHANNELS.TEST_HIDE_OFF' | translate }}
+                }
+            </p>
+        }
+        @if (limited()) {
+            <p role="status">{{ 'CHANNELS.PROBE_LIMIT' | translate }}</p>
+        }
         <cdk-virtual-scroll-viewport
             [itemSize]="52"
             class="group-test__list"
@@ -46,10 +63,23 @@
                 <span
                     class="group-test__status"
                     [attr.data-status]="row.result().status"
+                    [matTooltip]="
+                        row.result().httpStatus
+                            ? 'HTTP ' + row.result().httpStatus
+                            : ''
+                    "
                 >
                     {{ statusKey(row.result()) | translate }}
-                    @if (row.result().httpStatus; as status) {
-                        <small>HTTP {{ status }}</small>
+                    @if (row.result().reason; as reason) {
+                        <small>{{
+                            'CHANNELS.PROBE_' + reason.toUpperCase() | translate
+                        }}</small>
+                    }
+                    @if (
+                        row.result().status !== 'ok' && row.result().httpStatus;
+                        as status
+                    ) {
+                        <small>{{ httpReason(status) | translate }}</small>
                     }
                 </span>
             </div>
@@ -57,12 +87,14 @@
     </div>
     <div appDialogFooter>
         <button mat-button (click)="close()">{{ 'CLOSE' | translate }}</button>
-        <button
-            mat-flat-button
-            (click)="stop()"
-            [disabled]="!running() || stopped()"
-        >
-            {{ 'CHANNELS.GROUP_TEST_STOP' | translate }}
-        </button>
+        @if (running()) {
+            <button mat-flat-button (click)="stop()" [disabled]="stopped()">
+                {{ 'CHANNELS.GROUP_TEST_STOP' | translate }}
+            </button>
+        } @else if (visibleFailures().length) {
+            <button mat-flat-button (click)="hideFailedNow()">
+                {{ 'CHANNELS.TEST_HIDE_NOW' | translate }}
+            </button>
+        }
     </div>
 </app-dialog-shell>

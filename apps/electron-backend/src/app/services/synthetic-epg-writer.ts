@@ -7,6 +7,7 @@ import {
 export type SyntheticEpgPersist = (
     sourceUrl: string,
     programs: readonly EpgProgram[],
+    signal?: AbortSignal,
 ) => Promise<void>;
 
 export class SyntheticEpgWriter {
@@ -19,9 +20,10 @@ export class SyntheticEpgWriter {
         entry: SyntheticTitleEntry,
         now = new Date(),
         hours = 24,
+        signal?: AbortSignal,
     ): Promise<readonly EpgProgram[]> {
         const programs = createSyntheticHourlyPrograms(entry, now, hours);
-        await this.persist(this.sourceUrl, programs);
+        await this.persist(this.sourceUrl, programs, signal);
         return programs;
     }
 }

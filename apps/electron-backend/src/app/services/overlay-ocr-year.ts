@@ -1,3 +1,4 @@
+import { readOverlayPng } from './overlay-ocr-read';
 import { PNG } from 'pngjs';
 import type { Page, PSM, Worker, Word } from 'tesseract.js';
 
@@ -70,7 +71,8 @@ export async function readOverlayYear(worker: Worker, grayscale: Buffer, variant
             const bottom = Math.min(source.height, y1 + padding);
             const span = x1 - x0;
             for (const inset of new Set([Math.round(span * 0.08), Math.round(span * 0.1)])) {
-                const { data } = await worker.recognize(crop(source, x0 + inset, top, span - 2 * inset, bottom - top));
+                if ((span - 2 * inset) * 36 < (bottom - top) * 3) continue;
+                const data = await readOverlayPng(worker, crop(source, x0 + inset, top, span - 2 * inset, bottom - top));
                 reads.push({ text: data.text.trim(), confidence: data.confidence, y0, y1 });
             }
         }
@@ -97,7 +99,7 @@ export async function readOverlayYear(worker: Worker, grayscale: Buffer, variant
         await worker.setParameters({ tessedit_pageseg_mode: '11' as PSM });
         for (let offset = 0; offset < last + step; offset += step) {
             const x = Math.min(last, offset);
-            const { data } = await worker.recognize(crop(source, x, 0, width, height), {}, { blocks: true });
+            const data = await readOverlayPng(worker, crop(source, x, 0, width, height), true);
             const matches = wordsOf(data).filter(word => /^(19|20)\d{2}$/.test(word.text.trim()));
             if (matches.length !== 1) continue;
             const { text, confidence, bbox } = matches[0];

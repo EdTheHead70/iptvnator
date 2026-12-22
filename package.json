@@ -28,6 +28,7 @@
         "build:frontend:pwa": "nx build web --configuration=pwa",
         "build:backend": "nx build electron-backend --configuration=production",
         "build:capture": "node apps/electron-backend/build-capture.js",
+        "epg:json": "tsx --tsconfig tsconfig.base.json tools/epg/json-schedule.ts",
         "ocr:capture-list": "pnpm run build:capture && electron tools/ocr/capture-channel-list.cjs",
         "serve:frontend": "nx serve web --no-tui",
         "serve:frontend:pwa": "nx serve web --configuration=pwa --no-tui",

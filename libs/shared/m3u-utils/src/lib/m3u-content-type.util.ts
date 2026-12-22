@@ -1,33 +1,21 @@
+import { readExtinfFields } from './m3u-extinf.util';
 import type { Channel } from '@iptvnator/shared/interfaces';
 
 export type M3uContentType = 'live' | 'series' | 'movie';
 
 /** Read only the standalone EXTINF attribute, not catchup-type or the title. */
 export function readM3uTypeFromRaw(raw?: string): string | undefined {
-    const header = raw?.match(/^#EXTINF:[^\r\n]*/im)?.[0];
-    if (!header) return undefined;
-    const attributes =
-        /(?:^|\s)([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))/g;
-    let end = 0;
-    let match: RegExpExecArray | null;
-    while ((match = attributes.exec(header)) !== null) {
-        // Commas inside quoted attribute values are consumed by the match.
-        if (header.slice(end, match.index).includes(',')) return undefined;
-        end = match.index + match[0].length;
-        if (match[1].toLowerCase() === 'type') {
-            return (match[2] ?? match[3] ?? match[4]).trim().toLowerCase();
-        }
-    }
-    return undefined;
+    return readExtinfFields(raw)?.type;
 }
 
 /** Older saved entries retain EXTINF in raw, even before type was normalized. */
 export function getM3uContentType(
     channel: Pick<Channel, 'type' | 'raw'>
 ): M3uContentType {
-    const type = (channel.type ?? readM3uTypeFromRaw(channel.raw))
+    const type = (channel.type?.trim() || readM3uTypeFromRaw(channel.raw))
         ?.trim()
         .toLowerCase();
+    if (type === 'vod') return 'movie';
     return type === 'series' || type === 'movie' ? type : 'live';
 }
 

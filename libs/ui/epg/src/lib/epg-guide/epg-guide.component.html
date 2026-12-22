@@ -12,8 +12,14 @@
         [coverageStatus]="coverageStatus()"
         [density]="density()"
         [zoom]="zoom()"
-        [filter]="filter()"
-        [searchEnabled]="searchEnabled"
+        [byShow]="byShow()"
+        (byShowChange)="setByShow($event)"
+        [period]="period()"
+        (periodChange)="
+            period.set($event); $event === 'live' && view.goToToday()
+        "
+        [filter]="byShow() ? showQuery() : filter()"
+        [searchEnabled]="searchEnabled && !byShow()"
         [searchQuery]="searchQuery()"
         [shownCount]="rows().length"
         [totalCount]="totalCount()"
@@ -23,11 +29,11 @@
         (onlyWithEpgChange)="setOnlyWithEpg($event)"
         (densityChange)="setDensity($event)"
         (zoomChange)="setZoom($event)"
-        (filterChange)="setFilter($event)"
+        (filterChange)="byShow() ? showQuery.set($event) : setFilter($event)"
         (searchQueryChange)="onSearchQueryChange($event)"
     />
 
-    @if (searchPanelVisible()) {
+    @if (!byShow() && searchPanelVisible()) {
         <div class="epg-guide__search-results">
             @if (searchStatus() !== 'idle') {
                 <div class="epg-guide__search-empty">
@@ -87,7 +93,22 @@
     }
 </div>
 
+@if (byShow()) {
+    <app-epg-guide-shows
+        [start]="view.axis().startMs"
+        [end]="view.axis().endMs"
+        [offset]="offsetMinutes()"
+        [now]="view.nowMs()"
+        [locale]="currentLocale()"
+        [query]="showQuery()"
+        (tune)="activateRow($event, true)"
+        (details)="openDetails($event.channel, $event.block)"
+        [view]="view"
+        [period]="period()"
+    />
+}
 <div
+    [style.display]="byShow() ? 'none' : null"
     class="epg-guide__grid"
     [style.--epg-guide-channel-col.px]="channelColumnPx"
 >
@@ -160,7 +181,7 @@
             (detailsRequested)="openDetails(channel, $event)"
             (watchRequested)="watch(channel, $event)"
         />
-        @if (rows().length === 0) {
+        @if (!byShow() && rows().length === 0) {
             <div class="epg-guide__no-rows">
                 <mat-icon>search_off</mat-icon>
                 <p>
@@ -188,7 +209,7 @@
     </div>
 </div>
 
-<div class="epg-guide__keys">
+<div [style.display]="byShow() ? 'none' : null" class="epg-guide__keys">
     <span
         ><kbd>&uarr;</kbd><kbd>&darr;</kbd
         >{{ 'EPG.GUIDE.KEYS.CHANNEL' | translate }}</span

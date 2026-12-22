@@ -65,7 +65,7 @@ import {
     GroupManagementDialogGroup,
 } from './group-management-dialog/group-management-dialog.component';
 import { dialogSize } from '../../dialog-shell/dialog-size';
-import { GroupStreamTestDialogComponent } from './group-stream-test-dialog.component';
+import { channelVisibility } from '../channel-visibility';
 import { createGroupsRailReveal } from './groups-rail-reveal';
 import {
     persistLastChannel,
@@ -279,6 +279,11 @@ export class GroupsViewComponent {
     );
     readonly itemSize = computed(() => (this.shouldShowEpg() ? 68 : 52));
     readonly contextMenuChannel = signal<Channel | null>(null);
+    readonly visibility = channelVisibility(
+        this.playlistId,
+        this.probePlaylistHeaders,
+        this.contextMenuChannel
+    );
 
     private previousActiveGroupKey: string | null = null;
     private restoredGroupPlaylistId: string | null = null;
@@ -460,6 +465,15 @@ export class GroupsViewComponent {
         );
     });
 
+    readonly hiddenCounts = computed(() =>
+        new Map(
+            this.filteredGroups().map((group) => [
+                group.key,
+                this.visibility.count(group.channels),
+            ])
+        )
+    );
+
     readonly hasAnyGroups = computed(() => this.allGroups().length > 0);
 
     readonly selectedGroup = computed(() => {
@@ -485,7 +499,7 @@ export class GroupsViewComponent {
         }
 
         return sortPlaylistChannelItems(
-            group.channels,
+            this.visibility.visible(group.channels),
             sortMode,
             (channel) => channel?.name
         );
@@ -620,15 +634,7 @@ export class GroupsViewComponent {
         const key = this.groupLockKey;
         const channels = key === null ? undefined : this.groupedChannels()[key];
         if (!channels?.length) return;
-        this.dialog.open(GroupStreamTestDialogComponent, {
-            ...dialogSize('lg'),
-            data: {
-                groupName: key,
-                channels,
-                settings: this.settingsStore.streamTesting?.(),
-                playlistHeaders: this.probePlaylistHeaders(),
-            },
-        });
+        this.visibility.test(key ?? '', channels);
     }
 
     addGroupToCaptureList(): void {

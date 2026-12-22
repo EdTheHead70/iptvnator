@@ -21,6 +21,7 @@ jest.mock('../util/epg-logger', () => ({
     epgLogger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() },
 }));
 
+import { scheduleProfile, scheduleReference } from './json-schedule-profile';
 import { openEpgSourceStream } from './epg-source-stream';
 
 const LOCAL = { allowLocalFile: true };
@@ -160,5 +161,179 @@ describe('openEpgSourceStream', () => {
     it('never reads a relative path from disk', async () => {
         await expect(openEpgSourceStream('guide.xml')).rejects.toThrow();
         expect(requestWithValidatedRedirects).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('Super Sports Pak schedule import', () => {
+    async function fetchSchedule(
+        schedule: unknown,
+        providers = '#ssp-providers=Rogers',
+        capture?: Parameters<typeof openEpgSourceStream>[2]
+    ) {
+        const url =
+            'https://output.webupdates.tv/api/ssp?provider=rogers&f=schedule';
+        requestWithValidatedRedirects.mockResolvedValue({
+            config: { url },
+            data: Readable.from([gzipSync(JSON.stringify({ schedule }))]),
+            headers: { 'content-encoding': 'gzip' },
+            status: 200,
+        });
+        return readAll(await openEpgSourceStream(url + providers, {}, capture));
+    }
+
+    it('splits paired codes, deduplicates SD and HD and migrates only equal schedules', async () => {
+        const event = {
+            sta_tim_et: '2026-01-01T19:00:00',
+            awa: 'Sample',
+            cog_hd_ch: '105/4105',
+            eas_sd_ch: '105',
+            eas_hd_ch: '105',
+            tel_hd_ch: '201',
+            rog_ott_sdh_ch: '107',
+            rog_atl_hd_ch: '108',
+        };
+        const capture = jest.fn();
+        const xml = await fetchSchedule(
+            [
+                event,
+                {
+                    ...event,
+                    sta_tim_et: '2026-01-02T19:00:00',
+                    rog_atl_hd_ch: 'N/A',
+                },
+            ],
+            '',
+            capture
+        );
+        expect(xml.match(/<channel /g)).toHaveLength(4);
+        expect(xml.match(/<programme /g)).toHaveLength(8);
+        for (const id of [
+            'eastlink.105',
+            'cogeco.105',
+            'cogeco.4105',
+            'telus.201',
+        ])
+            expect(xml).toContain('ssp.' + id);
+        expect(xml).not.toContain('ssp.ottawa');
+        expect(capture.mock.calls[0][0].replacements).toEqual(
+            new Map([['ssp.ottawa.107', 'ssp.eastlink.105']])
+        );
+        const selected = await fetchSchedule([event], '#ssp-providers=Telus');
+        expect(selected.match(/<channel /g)).toHaveLength(1);
+        expect(selected).toContain('ssp.telus.201');
+        expect(
+            requestWithValidatedRedirects.mock.calls.at(-1)?.[0]
+        ).not.toContain('#');
+    });
+
+    it('maps regional feeds, deduplicates listings and caps estimates at the next event', async () => {
+        const event = {
+            sta_tim_et: '2026-01-01T19:00:00',
+            awa: 'A & B',
+            hom: '<C>',
+            spo: 'Sport',
+            rog_gta_swo_hd_ch_nam: 'HD1',
+            rog_ott_sdh_ch: '101',
+            rog_atl_hd_ch: 'NA',
+            rog_gta_swo_sd_ch_nam: 'N/A',
+        };
+        const xml = await fetchSchedule([
+            event,
+            event,
+            {
+                ...event,
+                sta_tim_et: '2026-01-01T20:00:00',
+                hom: '',
+            },
+        ]);
+        expect(xml.match(/<channel /g)).toHaveLength(2);
+        expect(xml.match(/<programme /g)).toHaveLength(4);
+        expect(xml).toContain('Super Sports Pak GTA/SWO HD HD1');
+        expect(xml).toContain('ssp.ottawa.101');
+        expect(xml).toContain(
+            'start="20260102000000 +0000" stop="20260102010000 +0000"'
+        );
+        expect(xml).toContain('<title>A &amp; B at &lt;C&gt;</title>');
+        expect(xml).toContain('<title>A &amp; B</title>');
+    });
+
+    it('applies Eastern daylight time and leaves gaps between distant events', async () => {
+        const xml = await fetchSchedule([
+            {
+                sta_tim_et: '2026-07-01T12:00:00',
+                awa: 'Exhibition',
+                rog_atl_hd_ch: '102',
+            },
+        ]);
+        expect(xml).toContain(
+            'start="20260701160000 +0000" stop="20260701190000 +0000"'
+        );
+    });
+
+    it('rejects unusable responses before publishing a replacement guide', async () => {
+        await expect(fetchSchedule(null)).rejects.toThrow(
+            'Missing JSON schedule'
+        );
+        await expect(fetchSchedule([{}, null])).rejects.toThrow(
+            'No usable schedule listings'
+        );
+    });
+});
+
+describe('reusable JSON EPG profiles', () => {
+    it('keeps mapping local, reads nested paths and respects explicit end times', async () => {
+        const url = 'https://example.org/events?region=south';
+        const ref = scheduleReference(
+            url,
+            scheduleProfile.parse({
+                id: 'sample',
+                rows: 'data.games',
+                timezone: 'UTC',
+                start: 'when.start',
+                end: 'when.end',
+                title: ['name'],
+                description: 'notes',
+                channels: [
+                    { id: 'local', label: 'Local', field: 'network.number' },
+                ],
+            })
+        );
+        const data = {
+            data: {
+                games: [
+                    {
+                        name: 'Final',
+                        notes: 'Live',
+                        network: { number: 7 },
+                        when: {
+                            start: '2026-07-02T10:00:00-04:00',
+                            end: '2026-07-02T14:45:00Z',
+                        },
+                    },
+                ],
+            },
+        };
+        requestWithValidatedRedirects.mockReset().mockResolvedValue({
+            config: { url },
+            data: Readable.from([JSON.stringify(data)]),
+            headers: {},
+            status: 200,
+        });
+        const xml = await readAll(await openEpgSourceStream(ref));
+        expect(requestWithValidatedRedirects.mock.calls[0][0]).toBe(url);
+        expect(xml).toContain(
+            'channel="sample.local.7" start="20260702140000 +0000" stop="20260702144500 +0000"'
+        );
+        expect(xml).toContain('<title>Final</title><desc>Live</desc>');
+    });
+
+    it('rejects broken mappings before sending the request', async () => {
+        requestWithValidatedRedirects.mockReset();
+        await expect(
+            openEpgSourceStream(
+                'https://example.org/feed#iptvnator-json-v1=%7B%7D'
+            )
+        ).rejects.toThrow('Invalid JSON schedule mapping');
+        expect(requestWithValidatedRedirects).not.toHaveBeenCalled();
     });
 });

@@ -81,12 +81,18 @@ for (const theme of ['light', 'dark']) {
             const group = page
                 .locator('.group-nav-item')
                 .filter({ hasText: 'A Very Long Group' });
+            const heading = page.locator(
+                '.groups-content-header .category-title'
+            );
+            const groupTooltip = page
+                .locator('.mat-mdc-tooltip-surface')
+                .filter({ hasText: GROUP });
+            await heading.hover();
+            await expect(groupTooltip).toHaveText(GROUP);
+            await page.mouse.move(0, 0);
+            await expect(groupTooltip).toHaveCount(0);
             await group.hover();
-            await expect(
-                page
-                    .locator('.mat-mdc-tooltip-surface')
-                    .filter({ hasText: GROUP })
-            ).toHaveText(GROUP);
+            await expect(groupTooltip).toHaveText(GROUP);
             await page
                 .locator('.channel-name')
                 .filter({ hasText: CHANNEL })
@@ -110,6 +116,8 @@ for (const theme of ['light', 'dark']) {
             await expect(dialog.locator('[data-status="unknown"]')).toHaveCount(
                 1
             );
+            await expect(dialog.getByText('Stream not found')).toBeVisible();
+            await expect(dialog.getByText('HTTP 404')).toHaveCount(0);
             const calls = await app.electronApp.evaluate(
                 () =>
                     (
@@ -121,7 +129,11 @@ for (const theme of ['light', 'dark']) {
                         }
                     ).groupProbeCalls
             );
-            expect(calls).toHaveLength(3);
+            expect(calls).toHaveLength(4);
+            expect(
+                calls.filter((call) => call.url.endsWith('/unknown'))
+            ).toHaveLength(2);
+            await expect(dialog.getByText('No response')).toBeVisible();
             expect(
                 calls.find((call) => call.url.endsWith('/ok'))?.userAgent
             ).toBe('Group Agent');
@@ -133,11 +145,23 @@ for (const theme of ['light', 'dark']) {
                 animations: 'disabled',
             });
             await dialog
+                .getByRole('button', { name: 'Hide failed now' })
+                .click();
+            await expect(
+                dialog.getByRole('button', { name: 'Hide failed now' })
+            ).toHaveCount(0);
+            await dialog
                 .getByRole('button', { name: 'Close', exact: true })
                 .click();
             await expect(
                 page.locator('.group-nav-item[aria-current="true"]')
             ).toHaveAttribute('data-group-key', selected ?? '');
+            await expect(
+                page.locator('.channel-name').filter({ hasText: 'Missing' })
+            ).toHaveCount(0);
+            await expect(
+                page.locator('.channel-name').filter({ hasText: 'Unverified' })
+            ).toBeVisible();
             await expect(page.locator('app-web-player-view')).toHaveCount(0);
         } finally {
             await closeElectronApp(app);

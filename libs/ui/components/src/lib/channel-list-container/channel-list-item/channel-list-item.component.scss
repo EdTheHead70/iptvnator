@@ -417,3 +417,8 @@
     visibility: hidden;
     pointer-events: none;
 }
+
+.hidden-by-test {
+    color: var(--app-danger-text);
+    margin-inline-end: 4px;
+}

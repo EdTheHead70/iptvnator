@@ -89,6 +89,7 @@ describe('StreamProbeService', () => {
         expect(service.isAvailable).toBe(false);
         await expect(service.probe('http://x/y.mkv')).resolves.toEqual({
             status: 'unknown',
+            reason: 'unavailable',
         });
     });
 
@@ -161,6 +162,18 @@ describe('StreamProbeService', () => {
         await expect(service.probe('http://x/y.mkv')).resolves.toEqual(
             expect.objectContaining({ status: 'fail', httpStatus: 403 })
         );
+    });
+
+    it('keeps a proxy challenge inconclusive and uncached', async () => {
+        const probe = ok(407);
+        const service = withBridge(probe);
+        const url = 'https://example.test/live';
+        await expect(service.probe(url)).resolves.toMatchObject({
+            status: 'unknown',
+            httpStatus: 407,
+        });
+        await service.probe(url);
+        expect(probe).toHaveBeenCalledTimes(2);
     });
 
     it('maps status 0 to unknown — never to unavailable', async () => {

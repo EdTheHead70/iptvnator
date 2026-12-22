@@ -198,6 +198,33 @@ describe('ChannelListContainerComponent', () => {
         fixture = TestBed.createComponent(ChannelListContainerComponent);
     });
 
+    it('routes untyped on-demand entries without hiding live movie channels', () => {
+        const component = fixture.componentInstance;
+        component.channelList = [
+            createChannel('movies-live', 'http://example.test/live/1.ts'),
+            createChannel('file', 'http://example.test/film.mkv'),
+            createChannel('movie', 'http://example.test/movie/123'),
+            createChannel('series', 'http://example.test/series/456'),
+            {
+                ...createChannel('explicit', 'http://example.test/movie/789'),
+                type: 'live',
+            },
+            {
+                ...createChannel('vod', 'http://example.test/42'),
+                raw: '#EXTINF:-1 type="vod",Film',
+            },
+        ];
+        for (const [section, ids] of Object.entries({
+            live: ['movies-live', 'explicit'],
+            vod: ['file', 'movie', 'vod'],
+            series: ['series'],
+        })) {
+            fixture.componentRef.setInput('activeView', section);
+            fixture.detectChanges();
+            expect(component.displayedChannels().map((c) => c.id)).toEqual(ids);
+        }
+    });
+
     it.each([
         ['live', 'live'],
         ['series', 'series'],

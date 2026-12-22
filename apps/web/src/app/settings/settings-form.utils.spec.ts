@@ -346,6 +346,9 @@ describe('stream testing settings form', () => {
         expect(
             createSettingsFromFormValue(form, {} as Settings).streamTesting
         ).toEqual({
+            hideFailed: false,
+            failureThreshold: 2,
+            restoreRecovered: true,
             concurrency: 1,
             timeoutSeconds: 5,
             method: 'GET',

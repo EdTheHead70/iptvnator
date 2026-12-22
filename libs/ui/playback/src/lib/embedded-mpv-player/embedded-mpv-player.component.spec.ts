@@ -525,6 +525,40 @@ describe('EmbeddedMpvPlayerComponent series navigation', () => {
         expect(overlay.query(By.css('button'))).not.toBeNull();
     });
 
+    it('shows stream open failures during and after retries without the URL', () => {
+        controller.session.update((session) =>
+            session
+                ? {
+                      ...session,
+                      status: 'error',
+                      error: 'loading failed',
+                      reconnect: {
+                          attempt: 1,
+                          maxAttempts: 6,
+                          nextAttemptAt: '2026-06-06T12:00:04Z',
+                      },
+                  }
+                : session
+        );
+        fixture.detectChanges();
+        const message = () =>
+            fixture.debugElement
+                .query(By.css('.embedded-mpv-player__stalled p'))
+                .nativeElement.textContent.trim();
+        expect(message()).toBe('EMBEDDED_MPV.PLAYER.OPEN_RETRY');
+        controller.session.update((session) =>
+            session
+                ? {
+                      ...session,
+                      error: 'Failed to open https://example.test/live.',
+                      reconnect: undefined,
+                  }
+                : session
+        );
+        fixture.detectChanges();
+        expect(message()).toBe('EMBEDDED_MPV.PLAYER.OPEN_FAILED');
+    });
+
     it('shows the reconnect attempt instead of the mpv error while the main process retries', () => {
         controller.session.update((session) =>
             session

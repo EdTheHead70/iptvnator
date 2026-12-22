@@ -11,6 +11,21 @@
     class="channel-context-menu-panel"
     backdropClass="channel-context-menu-backdrop"
 >
+    @if (channelHidden()) {
+        <button mat-menu-item type="button" (click)="unhide.emit()">
+            <mat-icon>visibility</mat-icon>
+            <span>{{ 'CHANNELS.UNHIDE' | translate }}</span>
+        </button>
+        <button mat-menu-item type="button" (click)="retest.emit()">
+            <mat-icon>refresh</mat-icon>
+            <span>{{ 'CHANNELS.RETEST' | translate }}</span>
+        </button>
+    } @else if (canHide()) {
+        <button mat-menu-item type="button" (click)="hide.emit()">
+            <mat-icon>visibility_off</mat-icon>
+            <span>{{ 'CHANNELS.HIDE_CHANNEL' | translate }}</span>
+        </button>
+    }
     @if (showMapEpg()) {
         <button mat-menu-item type="button" (click)="mapEpg.emit()">
             <mat-icon>settings_remote</mat-icon>

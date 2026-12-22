@@ -40,6 +40,7 @@ import {
     STORE_KEY,
     Theme,
     createDevLogger,
+    isSuperSportsPak,
     normalizeAppLanguage,
 } from '@iptvnator/shared/interfaces';
 import { AppDateLocaleService } from './app-date-locales';
@@ -112,7 +113,9 @@ export class AppComponent implements OnInit {
     private runtime = inject(RuntimeCapabilitiesService);
     private readonly workspaceShellActions = inject(WORKSPACE_SHELL_ACTIONS);
     private readonly contextDrawer = inject(WorkspaceShellContextDrawerService);
-    private readonly titleScanScheduler = inject(OverlayTitleScanSchedulerService);
+    private readonly titleScanScheduler = inject(
+        OverlayTitleScanSchedulerService
+    );
 
     /** Default language as fallback */
     private readonly DEFAULT_LANG = Language.ENGLISH;
@@ -153,6 +156,20 @@ export class AppComponent implements OnInit {
         });
 
         if (this.runtime.isElectron) {
+            effect((onCleanup) => {
+                const url = this.settingsStore.epgUrl().find(isSuperSportsPak);
+                if (!url || this.settingsStore.epgEnabled?.() === false) return;
+                const hours = this.settingsStore.scheduleRefreshHours?.() ?? 12;
+                const interval =
+                    Number.isInteger(hours) && hours >= 1 && hours <= 168
+                        ? hours
+                        : 12;
+                const timer = setInterval(
+                    () => void this.refreshSportsPak(url),
+                    interval * 3600000
+                );
+                onCleanup(() => clearInterval(timer));
+            });
             document.addEventListener('keydown', (event) => {
                 if (event.ctrlKey || event.metaKey) {
                     // While the phone context drawer is modal, workspace
@@ -192,7 +209,9 @@ export class AppComponent implements OnInit {
                     // Settings are stored in IndexedDB and loaded by the settings store
                     // Only specific Electron settings (MPV/VLC paths) are sent when changed in settings component
 
-                    const resolvedLang = normalizeAppLanguage(settings.language);
+                    const resolvedLang = normalizeAppLanguage(
+                        settings.language
+                    );
                     // The switch re-renders every date with the new locale;
                     // its data is a lazy chunk that must be registered first.
                     void this.dateLocales.use(resolvedLang);
@@ -233,13 +252,44 @@ export class AppComponent implements OnInit {
         this.router.navigateByUrl(route);
     }
 
-    /**
-     * Fetches EPG data only for URLs that have stale or missing data.
-     * Data is considered fresh if updated within the last 12 hours.
-     */
+    private refreshingSportsPak = false;
+
+    private async refreshSportsPak(url: string): Promise<void> {
+        if (this.refreshingSportsPak) return;
+        this.refreshingSportsPak = true;
+        try {
+            await this.epgSources.waitForReconciliation();
+            if (
+                this.settingsStore.epgEnabled?.() !== false &&
+                this.settingsStore.epgUrl().includes(url)
+            ) {
+                await this.epgBridge.forceFetchEpg(
+                    url,
+                    this.settingsStore.getTrustOptions()
+                );
+            }
+        } catch {
+            console.warn('Super Sports Pak refresh failed');
+        } finally {
+            this.refreshingSportsPak = false;
+        }
+    }
+
     private async fetchStaleEpgData(): Promise<void> {
         await this.settingsStore.loadSettings();
-        const urls = this.settingsStore.epgUrl();
+        const sources = this.settingsStore.epgUrl();
+        const sportsPak = this.runtime.isElectron
+            ? sources.find(isSuperSportsPak)
+            : undefined;
+        if (
+            sportsPak &&
+            this.settingsStore.scheduleRefreshOnStartup?.() !== false
+        ) {
+            void this.refreshSportsPak(sportsPak);
+        }
+        const urls = sportsPak
+            ? sources.filter((url) => url !== sportsPak)
+            : sources;
         if (urls.length === 0) return;
 
         const revision = this.epgSources.revision();

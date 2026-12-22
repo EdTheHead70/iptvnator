@@ -22,6 +22,8 @@
     @switch (renderView()) {
         @case ('all') {
             <app-all-channels-view
+                [playlistId]="activePlaylist()?._id ?? null"
+                [probePlaylistHeaders]="activePlaylist()"
                 [channels]="displayedChannels()"
                 [searchTerm]="workspaceSearchTerm()"
                 [showHeader]="!compact()"

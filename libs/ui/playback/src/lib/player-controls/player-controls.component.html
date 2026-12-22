@@ -307,6 +307,24 @@
                             <mat-icon>replay_10</mat-icon>
                         </button>
                     }
+
+                    @if (canStop() !== null) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="player-controls__button"
+                            data-test-id="embedded-mpv-stop"
+                            [disabled]="!canStop()"
+                            (click)="stopRequested.emit()"
+                            [attr.aria-label]="
+                                'EMBEDDED_MPV.PLAYER.STOP' | translate
+                            "
+                            [matTooltip]="'EMBEDDED_MPV.PLAYER.STOP' | translate"
+                            matTooltipPosition="above"
+                        >
+                            <mat-icon>stop</mat-icon>
+                        </button>
+                    }
                 </div>
 
                 <button
@@ -335,6 +353,25 @@
                 </button>
 
                 <div class="player-controls__transport-side">
+                    @if (canRestartStream()) {
+                        <button
+                            mat-icon-button
+                            type="button"
+                            class="player-controls__button"
+                            data-test-id="player-controls-restart-stream"
+                            (click)="restartStreamRequested.emit()"
+                            [attr.aria-label]="
+                                'EMBEDDED_MPV.PLAYER.RESTART_STREAM' | translate
+                            "
+                            [matTooltip]="
+                                'EMBEDDED_MPV.PLAYER.RESTART_STREAM' | translate
+                            "
+                            matTooltipPosition="above"
+                        >
+                            <mat-icon>refresh</mat-icon>
+                        </button>
+                    }
+
                     @if (capabilities().liveEdge) {
                         <button
                             mat-icon-button

@@ -57,6 +57,81 @@ describe('EPG import queue', () => {
     });
     afterEach(() => jest.restoreAllMocks());
 
+    const titleSource = 'synthetic://on-screen-titles';
+    const programs = [
+        {
+            channel: 'sample',
+            title: 'Sample',
+            start: '2099-01-01T00:00:00Z',
+            stop: '2099-01-01T01:00:00Z',
+            category: null,
+            desc: null,
+        },
+    ];
+
+    it('serializes a scanned title between imports through worker shutdown', async () => {
+        const first = service.fetchEpgFromUrl(firstUrl);
+        const title = service.writeSyntheticPrograms(titleSource, programs);
+        const next = service.fetchEpgFromUrl(queuedUrl);
+        expect(mockWorkers).toHaveLength(1);
+        complete(mockWorkers[0]);
+        await first;
+        await flush();
+        expect(mockWorkers).toHaveLength(2);
+        const writer = mockWorkers[1];
+        writer.emit('message', { type: 'READY' });
+        expect(writer.postMessage).toHaveBeenCalledWith({
+            type: 'WRITE_SYNTHETIC',
+            sourceUrl: titleSource,
+            programs,
+        });
+        let finish!: () => void;
+        writer.terminate.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    finish = resolve;
+                })
+        );
+        writer.emit('message', { type: 'EPG_COMPLETE' });
+        await flush();
+        expect(mockWorkers).toHaveLength(2);
+        finish();
+        await title;
+        await flush();
+        complete(mockWorkers[2]);
+        await next;
+    });
+
+    it('cancels a queued title without overtaking the active import', async () => {
+        const first = service.fetchEpgFromUrl(firstUrl);
+        const controller = new AbortController();
+        const title = service.writeSyntheticPrograms(
+            titleSource,
+            programs,
+            controller.signal
+        );
+        controller.abort(new Error('cancel scan'));
+        await expect(title).rejects.toThrow('cancel scan');
+        const next = service.fetchEpgFromUrl(queuedUrl);
+        expect(mockWorkers).toHaveLength(1);
+        complete(mockWorkers[0]);
+        await first;
+        await flush();
+        expect(mockWorkers).toHaveLength(2);
+        complete(mockWorkers[1]);
+        await next;
+    });
+
+    it('releases the writer slot after a title worker exits early', async () => {
+        const title = service.writeSyntheticPrograms(titleSource, programs);
+        const next = service.fetchEpgFromUrl(firstUrl);
+        mockWorkers[0].emit('exit', 1);
+        await expect(title).rejects.toThrow('exited before completion');
+        await flush();
+        complete(mockWorkers[1]);
+        await next;
+    });
+
     it('waits for the previous worker exit and deduplicates a queued forced source with its trust options', async () => {
         const first = service.fetchEpgFromUrl(firstUrl, {}, true);
         const worker = mockWorkers[0];

@@ -70,6 +70,17 @@ export function createSettingsForm(
 ) {
     const form = formBuilder.group({
         streamTesting: formBuilder.group({
+            hideFailed: DEFAULT_STREAM_TESTING_SETTINGS.hideFailed,
+            restoreRecovered: DEFAULT_STREAM_TESTING_SETTINGS.restoreRecovered,
+            failureThreshold: [
+                DEFAULT_STREAM_TESTING_SETTINGS.failureThreshold,
+                [
+                    Validators.required,
+                    Validators.min(1),
+                    Validators.max(10),
+                    Validators.pattern(/^\d+$/),
+                ],
+            ],
             concurrency: [
                 DEFAULT_STREAM_TESTING_SETTINGS.concurrency,
                 [
@@ -172,6 +183,10 @@ export function createSettingsForm(
         // View mode and offset shape every guide, a portal's own included.
         ...(supportsEpgDisplay
             ? {
+                  scheduleRefreshOnStartup: true,
+                  scheduleRefreshHours: new FormControl(12, [
+                      Validators.required, Validators.min(1), Validators.max(168), Validators.pattern(/^\d+$/),
+                  ]),
                   epgEnabled: true,
                   epgViewMode: 'timeline' as EpgViewMode,
                   epgOffsetMinutes: new FormControl<number>(0, [
@@ -307,6 +322,8 @@ export function createSettingsFromFormValue(
         portalConnectivityGuard: value.portalConnectivityGuard !== false,
         coverSize: value.coverSize ?? 'medium',
         showCoverTitles: value.showCoverTitles !== false,
+        scheduleRefreshOnStartup: value.scheduleRefreshOnStartup ?? currentSettings.scheduleRefreshOnStartup ?? true,
+        scheduleRefreshHours: Number(value.scheduleRefreshHours ?? currentSettings.scheduleRefreshHours ?? 12),
         epgEnabled: value.epgEnabled ?? currentSettings.epgEnabled ?? true,
         epgUrl,
         preferUploadedEpgOverXtream:

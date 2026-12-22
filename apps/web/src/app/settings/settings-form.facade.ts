@@ -270,8 +270,9 @@ export class SettingsFormFacade {
     /**
      * Initializes new entry in form array for EPG URL
      */
-    addEpgSource(): void {
-        this.epgUrl.insert(this.epgUrl.length, createEpgUrlControl());
+    addEpgSource(url = ''): void {
+        this.epgUrl.push(createEpgUrlControl(url));
+        if (url) this.epgUrl.markAsDirty();
     }
 
     /**

@@ -184,7 +184,7 @@
                                 mat-flat-button
                                 type="button"
                                 [disabled]="sourceActionsUnavailable()"
-                                (click)="addEpgSource.emit()"
+                                (click)="addEpgSource.emit('')"
                             >
                                 <mat-icon>add</mat-icon>
                                 {{ 'SETTINGS.ADD_EPG_SOURCE' | translate }}
@@ -196,6 +196,49 @@
                     {{ 'SETTINGS.EPG_SOURCE_FORMATS_HINT' | translate }}
                 </p>
                 <div class="settings-card">
+                    @if (showSchedulePresets()) {
+                        <div class="setting-item">
+                            <div class="setting-item__meta">
+                                <h4 id="sports-pak-label">{{ sportsPak.name }}</h4>
+                                @if (sportsPakIndex >= 0) {
+                                    <p>Select at least one provider. Save and refresh the guide to apply changes.</p>
+                                    <div role="group" aria-label="Super Sports Pak providers">
+                                        @for (provider of providers; track provider) {
+                                            <label>
+                                                <input type="checkbox"
+                                                    [checked]="selectedProviders.includes(provider)"
+                                                    [disabled]="sourceActionsUnavailable() || (selectedProviders.length === 1 && selectedProviders.includes(provider))"
+                                                    (change)="toggleProvider(provider)" />
+                                                {{ provider }}
+                                            </label>
+                                        }
+                                    </div>
+                                } @else {
+                                    <p>Eastlink · Cogeco · Telus · Rogers (optional)</p>
+                                }
+                                @if (sportsPakIndex >= 0 && form().get('scheduleRefreshHours')) {
+                                    <p>
+                                        <label><input type="checkbox" formControlName="scheduleRefreshOnStartup" /> Refresh on startup</label>
+                                    </p>
+                                    <label>Refresh every
+                                        <input type="number" min="1" max="168" step="1" formControlName="scheduleRefreshHours" /> hours
+                                    </label>
+                                    <button type="button" mat-button (click)="openScheduleFolder()">
+                                        <mat-icon>folder_open</mat-icon> Open folder
+                                    </button>
+                                }
+                            </div>
+                            <div class="setting-item__control setting-item__toggle">
+                                <mat-slide-toggle
+                                    aria-labelledby="sports-pak-label"
+                                    data-test-id="toggle-super-sports-pak"
+                                    [checked]="sportsPakIndex >= 0"
+                                    [disabled]="sourceActionsUnavailable()"
+                                    (change)="toggleSportsPak($event.checked)"
+                                />
+                            </div>
+                        </div>
+                    }
                     <div
                         class="setting-item setting-item--list"
                         data-setting-id="epg-sources"
@@ -226,7 +269,7 @@
                                         class="settings-primary-button"
                                         type="button"
                                         [disabled]="sourceActionsUnavailable()"
-                                        (click)="addEpgSource.emit()"
+                                        (click)="addEpgSource.emit('')"
                                     >
                                         <mat-icon>add</mat-icon>
                                         {{

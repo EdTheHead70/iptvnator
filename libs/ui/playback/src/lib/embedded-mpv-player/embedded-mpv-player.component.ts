@@ -19,7 +19,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { injectTranslationTick } from '@iptvnator/services';
+import { ChannelScanPlayback, injectTranslationTick } from '@iptvnator/services';
 import {
     EmbeddedMpvAudioTrack,
     RecordingStartMetadata,
@@ -212,6 +212,14 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
     readonly showPlayIcon = computed(() => this.isStopped() || this.isPaused());
     readonly isPlaying = computed(() => this.session()?.status === 'playing');
     readonly isErrored = computed(() => this.session()?.status === 'error');
+    readonly canRestartStream = computed(
+        () =>
+            this.isLivePlayback() &&
+            this.retryEnabled() &&
+            !this.isRecording() &&
+            !this.isReconnecting() &&
+            (this.isPlaying() || this.session()?.status === 'paused')
+    );
     readonly canStop = computed(
         () =>
             this.isSupported() &&
@@ -255,12 +263,26 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
     readonly statusLabel = computed(() => {
         this.translationsTick();
         const session = this.session();
+        // libmpv reports MPV_ERROR_LOADING_FAILED for a stream open failure.
+        // Never echo the native log line, which can include playlist credentials.
+        const openFailed =
+            session?.status === 'error' &&
+            /^(?:loading failed\.?$|failed to open\b)/i.test(
+                session.error?.trim() ?? ''
+            );
         if (session?.reconnect) {
-            return this.translate.instant('EMBEDDED_MPV.PLAYER.RECONNECTING', {
-                attempt: session.reconnect.attempt,
-                maxAttempts: session.reconnect.maxAttempts,
-            });
+            return this.translate.instant(
+                openFailed
+                    ? 'EMBEDDED_MPV.PLAYER.OPEN_RETRY'
+                    : 'EMBEDDED_MPV.PLAYER.RECONNECTING',
+                {
+                    attempt: session.reconnect.attempt,
+                    maxAttempts: session.reconnect.maxAttempts,
+                }
+            );
         }
+        if (openFailed)
+            return this.translate.instant('EMBEDDED_MPV.PLAYER.OPEN_FAILED');
         if (session?.status === 'error') {
             return (
                 session.error ||
@@ -415,6 +437,33 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
             )
         );
     }
+
+    private scanStop?: symbol;
+    private readonly unregisterScanPlayer = inject(ChannelScanPlayback).register(() => {
+        const session = this.session();
+        if (!session || !this.isLivePlayback() || this.isStopped() || this.isRecording() ||
+            (session.status !== 'playing' && session.status !== 'loading' && !session.reconnect)) {
+            return undefined;
+        }
+        const playback = this.playback();
+        const token = Symbol();
+        this.scanStop = token;
+        this.stoppedPlayback.set(playback);
+        return {
+            sessionId: session.id,
+            resume: () => {
+                if (this.scanStop !== token) return;
+                this.scanStop = undefined;
+                if (this.playback() === playback && this.isStopped()) this.resumePlayback();
+            },
+        };
+    });
+
+    private readonly removeTestListener =
+        window.electron?.onChannelTestStopPlayback?.((id) => {
+            if (this.controller.sessionId() === id && !this.isRecording())
+                this.stop();
+        });
 
     constructor() {
         this.legacyInteractions = new EmbeddedMpvLegacyInteractions({
@@ -671,6 +720,9 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
     }
 
     ngOnDestroy(): void {
+        this.scanStop = undefined;
+        this.unregisterScanPlayer();
+        this.removeTestListener?.();
         this.shortcuts.detach();
         this.feedback.dispose();
         if (typeof document !== 'undefined') {
@@ -708,11 +760,13 @@ export class EmbeddedMpvPlayerComponent implements OnDestroy {
 
     /** Stops playback and leaves the player restartable on screen. */
     stop(): void {
+        this.scanStop = undefined;
         this.legacyInteractions.revealControls();
         this.stoppedPlayback.set(this.playback());
     }
 
     resumePlayback(): void {
+        this.scanStop = undefined;
         this.stoppedPlayback.set(null);
     }
 

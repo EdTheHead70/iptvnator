@@ -1,0 +1,104 @@
+@use '../epg-theme' as *;
+:host {
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    color: $text-primary;
+    background: $surface-1;
+    font-size: 13px;
+}
+[role] {
+    padding: 10px 14px;
+    color: $text-secondary;
+}
+table {
+    width: 100%;
+    border-spacing: 0;
+    table-layout: fixed;
+    min-width: 460px;
+    text-align: start;
+}
+th,
+td {
+    text-align: start;
+    padding: 8px 14px;
+    border-bottom: 1px solid $line;
+    overflow-wrap: anywhere;
+}
+thead th {
+    position: sticky;
+    top: 0;
+    background: $surface-2;
+    color: $text-secondary;
+    font-size: 12px;
+    z-index: 1;
+}
+thead th:first-child {
+    width: 32%;
+}
+thead th:nth-child(2) {
+    width: clamp(95px, 16%, 156px);
+}
+tbody:hover {
+    background: $surface-3;
+}
+tbody th {
+    vertical-align: top;
+}
+button {
+    cursor: pointer;
+    background: none;
+    border: none;
+    text-align: start;
+    font: inherit;
+    color: inherit;
+    padding: 4px 0;
+    overflow-wrap: anywhere;
+}
+button:hover {
+    text-decoration: underline;
+}
+button:focus-visible {
+    outline: 2px solid $accent-text;
+}
+.name {
+    display: block;
+}
+.more {
+    color: $accent-text;
+    font-size: 12px;
+    font-weight: 500;
+}
+:host > .more {
+    padding: 14px;
+}
+.channels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.channel {
+    border: 1px solid $line-strong;
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: $surface-1;
+    color: $accent-text;
+}
+.channel span {
+    font-size: 9px;
+}
+time {
+    font: 12px $font-mono;
+}
+.live {
+    display: inline-block;
+    color: $live-text;
+    font-size: 11px;
+    font-weight: 600;
+    margin-inline-start: 6px;
+}
+.live::before {
+    content: '● ';
+    color: $accent-live;
+}

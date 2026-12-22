@@ -1,3 +1,5 @@
+import { EpgGuideShowsComponent } from './epg-guide-shows.component';
+import { ShowPeriod } from './epg-guide-shows';
 import {
     CdkVirtualScrollViewport,
     ScrollingModule,
@@ -17,6 +19,7 @@ import {
     Injector,
     OnDestroy,
     output,
+    signal,
     untracked,
     viewChild,
 } from '@angular/core';
@@ -70,6 +73,7 @@ import { EpgGuideViewportController } from './epg-guide-viewport.controller';
         TranslatePipe,
         EpgGuideRowComponent,
         EpgGuideToolbarComponent,
+        EpgGuideShowsComponent,
     ],
     providers: [EpgGuideProgramsService],
     templateUrl: './epg-guide.component.html',
@@ -99,7 +103,7 @@ export class EpgGuideComponent implements OnDestroy {
         () => this.rows(),
         (id) => {
             this.channelActivated.emit(id);
-            this.revealActivatedRow(id);
+            if (!this.byShow()) this.revealActivatedRow(id);
         },
         () => {
             if (!this.destroyRef.destroyed) this.close.emit();
@@ -154,13 +158,27 @@ export class EpgGuideComponent implements OnDestroy {
     readonly catchUp = this.source.catchUp;
     readonly channelColumnPx = EPG_GUIDE_CHANNEL_COLUMN_PX;
 
+    readonly byShow = signal(false);
+    readonly showQuery = signal('');
+    readonly period = signal<ShowPeriod>('all');
+    setByShow(value: boolean) {
+        this.byShow.set(value);
+        this.search.setQuery('');
+        this.focus.set(null);
+        if (!value)
+            this.afterNextGuideRender(() =>
+                this.viewport()?.checkViewportSize()
+            );
+    }
     readonly totalCount = computed(() => this.source.channels().length);
     readonly rows = computed(() =>
-        this.view.filterRows(
-            this.source.channels(),
-            (channelId) => this.programsService.isCovered(channelId),
-            this.source.numberByDisplayedOrder
-        )
+        this.byShow()
+            ? this.source.channels()
+            : this.view.filterRows(
+                  this.source.channels(),
+                  (channelId) => this.programsService.isCovered(channelId),
+                  this.source.numberByDisplayedOrder
+              )
     );
     readonly activeRowIndex = computed(() => {
         const activeId = this.activeChannelId();
@@ -172,7 +190,7 @@ export class EpgGuideComponent implements OnDestroy {
     private readonly keyboard = new EpgGuideKeyboardController({
         rowCount: () => this.rows().length,
         blockCount: (row) => this.blocksFor(row).length,
-        activeRow: () => this.activeRowIndex(),
+        activeRow: () => (this.byShow() ? -1 : this.activeRowIndex()),
         isBlocked: () => this.dialog.openDialogs.length > 0,
         isOwnedTarget: (target) => this.ownsTarget(target),
         play: (row) => this.commitRow(this.rows()[row]),
@@ -203,8 +221,9 @@ export class EpgGuideComponent implements OnDestroy {
         rowHeightPx: () => this.rowHeightPx(),
         channelColumnPx: () => this.channelColumnPx,
         blocksFor: (row) => this.blocksFor(row),
-        activeRow: () => this.activeRowIndex(),
-        ensureLoaded: (channels) => this.programsService.ensureLoaded(channels),
+        activeRow: () => (this.byShow() ? -1 : this.activeRowIndex()),
+        ensureLoaded: (channels) =>
+            !this.byShow() && this.programsService.ensureLoaded(channels),
         setScrollLeft: (left) => this.view.scrollLeft.set(left),
         afterRender: (callback) => this.afterNextGuideRender(callback),
     });
@@ -307,16 +326,16 @@ export class EpgGuideComponent implements OnDestroy {
      */
     @HostListener('document:keydown', ['$event'])
     onKeydown(event: KeyboardEvent): void {
+        if (this.byShow() && event.key !== 'Escape') return;
         if (!this.keyboard.handle(event)) return;
         event.preventDefault();
         this.viewportController.focusRovingTargetOnRow(this.tabbableRow());
     }
 
-    readonly trackRow = (_index: number, channel: EpgGuideChannel): string =>
+    readonly trackRow = (_index: number, channel: EpgGuideChannel) =>
         this.source.numberByDisplayedOrder
             ? channel.id
             : `${channel.number}:${channel.id}`;
-
     programsFor(channelId: string): readonly EpgProgram[] {
         return this.programsService.programsFor(channelId);
     }
@@ -337,12 +356,17 @@ export class EpgGuideComponent implements OnDestroy {
     }
 
     stepDay(direction: EpgDateNavigationDirection): void {
+        this.period.set('all');
         this.view.stepDay(direction);
         this.focus.set(null);
     }
 
     jumpNow(animate = true): void {
         this.view.goToToday();
+        if (this.byShow()) {
+            this.period.set('live');
+            return;
+        }
         this.viewportController.scrollToNow(this.view.nowLeftPx(), animate);
     }
 

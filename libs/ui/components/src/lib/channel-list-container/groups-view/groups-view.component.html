@@ -163,7 +163,7 @@
                                     group.key ||
                                     ('CHANNELS.UNGROUPED' | translate)
                                 "
-                                [matTooltipShowDelay]="400"
+                                [matTooltipShowDelay]="250"
                                 [class.selected]="
                                     selectedGroupKey() === group.key
                                 "
@@ -186,6 +186,11 @@
                                 </span>
                                 <span class="nav-item-meta">
                                     {{ group.count }}
+                                    @if (hiddenCounts().get(group.key); as hidden) {
+                                        <span [matTooltip]="'CHANNELS.HIDDEN' | translate">
+                                            · {{ hidden }} {{ 'CHANNELS.HIDDEN' | translate }}
+                                        </span>
+                                    }
                                 </span>
                             </button>
                         }
@@ -248,7 +253,11 @@
                 @if (showHeader()) {
                     <header class="sidebar-header groups-content-header">
                         <div class="category-meta category-meta--stacked">
-                            <h2 class="category-title">
+                            <h2
+                                class="category-title"
+                                [matTooltip]="group.key || ('CHANNELS.UNGROUPED' | translate)"
+                                [matTooltipShowDelay]="250"
+                            >
                                 @if (group.key) {
                                     {{ group.key | titlecase }}
                                 } @else {
@@ -264,6 +273,15 @@
                                 }}
                             </span>
                         </div>
+                        @if (playlistId()) {
+                            <button mat-icon-button type="button" (click)="visibility.toggle()"
+                                [class.showing-hidden]="visibility.showing()"
+                                [attr.aria-pressed]="visibility.showing()"
+                                [attr.aria-label]="'CHANNELS.SHOW_HIDDEN' | translate"
+                                [matTooltip]="'CHANNELS.SHOW_HIDDEN' | translate">
+                                <mat-icon>{{ visibility.showing() ? 'visibility' : 'visibility_off' }}</mat-icon>
+                            </button>
+                        }
                         <button
                             mat-icon-button
                             [matMenuTriggerFor]="channelSortMenu"
@@ -342,6 +360,7 @@
                     class="groups-channels-viewport app-scrollbar"
                 >
                     <app-channel-list-item
+                        [channelHidden]="visibility.hidden(channel)"
                         *cdkVirtualFor="
                             let channel of selectedGroupChannels();
                             index as i;
@@ -425,6 +444,11 @@
 }
 
 <app-channel-context-menu
+    [canHide]="!!playlistId() && !!contextMenuChannel()?.url"
+    [channelHidden]="visibility.hidden(contextMenuChannel())"
+    (hide)="visibility.hide()"
+    (unhide)="visibility.unhide()"
+    (retest)="visibility.retest()"
     [showCaptureTitle]="true"
     [captureTitleChannel]="contextMenuChannel()"
     [showMapEpg]="supportsEpgMapping"

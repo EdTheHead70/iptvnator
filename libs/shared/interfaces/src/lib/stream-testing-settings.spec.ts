@@ -20,6 +20,9 @@ describe('stream testing settings normalization', () => {
                 cacheSeconds: -1,
             })
         ).toEqual({
+            hideFailed: false,
+            failureThreshold: 2,
+            restoreRecovered: true,
             concurrency: 8,
             timeoutSeconds: 1,
             method: 'HEAD',

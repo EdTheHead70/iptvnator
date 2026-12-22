@@ -38,6 +38,17 @@ describe('stream probe', () => {
         registerStreamProbeHandlers();
     });
 
+    it('registers the complete test lifecycle together with the probe', () => {
+        for (const channel of [
+            'STREAM_TEST_BEGIN',
+            'STREAM_TEST_PREPARE',
+            'STREAM_TEST_END',
+            'STREAM_PROBE_URL',
+        ]) {
+            expect(registeredHandlers.has(channel)).toBe(true);
+        }
+    });
+
     it('registers both the generic and the legacy Xtream channel', () => {
         expect(registeredHandlers.get('STREAM_PROBE_URL')).toBeDefined();
         // The catchup variant probe still calls the old channel.
@@ -227,7 +238,7 @@ describe('stream probe', () => {
         // A policy rejection carries no latency: it never left the process,
         // and callers must be able to tell it apart from a real timing.
         expect(result).toEqual({
-            error: 'URL points to a private or local network address',
+            error: 'blocked',
             status: 0,
             url: 'http://localhost:3211/streaming/timeshift.php?stream=45',
         });
@@ -256,7 +267,9 @@ describe('stream probe', () => {
 
     it('returns status 0 without latency when no response is obtained', async () => {
         const probeHandler = registeredHandlers.get('STREAM_PROBE_URL');
-        axiosMock.mockRejectedValueOnce(new Error('ETIMEDOUT'));
+        axiosMock.mockRejectedValueOnce(
+            Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' })
+        );
         axiosMock.isAxiosError.mockReturnValue(false);
 
         const result = (await probeHandler?.(
@@ -266,6 +279,7 @@ describe('stream probe', () => {
 
         expect(result).toEqual({
             status: 0,
+            error: 'timeout',
             url: 'http://example.com/movie.mkv',
         });
     });

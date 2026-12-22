@@ -38,3 +38,18 @@ describe('sparse channel name fields', () => {
         ).toEqual({ name: '', tvg: { name: '' } });
     });
 });
+
+it('recovers escaped quotes, commas and the following movie tag on import and saved entries', () => {
+    const raw = String.raw`#EXTINF:-1 tvg-name="He said \"Yes\", again" type="movie" group-title="Cinema",Film, Part 2`;
+    const parsed = parse(
+        '#EXTM3U\n' + raw + '\nhttps://example.test/123'
+    ) as unknown as ParsedPlaylist;
+    const original = parsed.items[0];
+    const imported = createPlaylistObject('Test', parsed).playlist.items[0];
+    for (const item of [trimM3uChannelNames(original), imported]) {
+        expect(item.tvg.name).toBe('He said "Yes", again');
+        expect(item.name).toBe('Film, Part 2');
+        expect(item.raw).toBe(original.raw);
+    }
+    expect(imported.type).toBe('movie');
+});

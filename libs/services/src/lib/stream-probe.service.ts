@@ -100,11 +100,15 @@ export class StreamProbeService {
         url: string,
         method: 'GET' | 'HEAD' = 'HEAD',
         headers?: StreamProbeHeaders,
-        options?: Partial<StreamTestingSettings>
+        options?: Partial<StreamTestingSettings>,
+        maxStreams?: number
     ): Promise<VodSourceProbeResult> {
         if (!this.isAvailable || !url) {
             // Not "offline" — we are simply unable to find out.
-            return { status: 'unknown' };
+            return {
+                status: 'unknown',
+                reason: url ? 'unavailable' : 'missing',
+            };
         }
 
         const key = this.cacheKey(url, method, headers, options);
@@ -118,11 +122,15 @@ export class StreamProbeService {
             return pending;
         }
 
-        const request = this.runProbe(url, method, headers, options).finally(
-            () => {
-                this.inFlight.delete(key);
-            }
-        );
+        const request = this.runProbe(
+            url,
+            method,
+            headers,
+            options,
+            maxStreams
+        ).finally(() => {
+            this.inFlight.delete(key);
+        });
         this.inFlight.set(key, request);
         return request;
     }
@@ -136,12 +144,14 @@ export class StreamProbeService {
         url: string,
         method: 'GET' | 'HEAD',
         headers?: StreamProbeHeaders,
-        options?: Partial<StreamTestingSettings>
+        options?: Partial<StreamTestingSettings>,
+        maxStreams?: number
     ): Promise<VodSourceProbeResult> {
         const settings = normalizeStreamTestingSettings(options);
         const request = (requestMethod: 'HEAD' | 'GET') =>
             options
                 ? window.electron.probeStreamUrl(url, requestMethod, headers, {
+                      ...(maxStreams !== undefined ? { maxStreams } : {}),
                       timeoutMs: settings.timeoutSeconds * 1000,
                       rangeBytes: settings.rangeBytes,
                   })
@@ -164,6 +174,9 @@ export class StreamProbeService {
             }
 
             result = {
+                ...(response.status === 0
+                    ? unknownDetails(response.error)
+                    : {}),
                 status: toProbeStatus(response.status),
                 httpStatus: response.status,
                 latencyMs: response.latencyMs,
@@ -173,7 +186,7 @@ export class StreamProbeService {
             // The probed URL is a stream URL, and Xtream builds those out
             // of the username and password — never log one raw.
             console.warn('Stream probe failed:', redactSensitiveData(error));
-            result = { status: 'unknown' };
+            result = { status: 'unknown', reason: 'internal' };
         }
 
         // Only cache answers. An 'unknown' is a failure to measure, and
@@ -221,11 +234,29 @@ function refusesHeadRequests(httpStatus: number): boolean {
 }
 
 function toProbeStatus(httpStatus: number): VodSourceProbeResult['status'] {
-    if (httpStatus === 0) {
+    // A proxy challenge tells us nothing about the upstream stream.
+    if (httpStatus === 0 || httpStatus === 407) {
         return 'unknown';
     }
     if (httpStatus >= 200 && httpStatus < 400) {
         return 'ok';
     }
     return 'fail';
+}
+
+function unknownDetails(
+    error?: string
+): Pick<VodSourceProbeResult, 'reason' | 'streamLimited'> {
+    switch (error) {
+        case 'stream-limit':
+            return { streamLimited: true, reason: 'limited' };
+        case 'timeout':
+        case 'dns':
+        case 'refused':
+        case 'reset':
+        case 'blocked':
+            return { reason: error };
+        default:
+            return { reason: 'network' };
+    }
 }

@@ -2,6 +2,15 @@
     <header class="all-channels-header">
         <div class="all-channels-header__top">
             <h2>{{ 'CHANNELS.ALL_CHANNELS' | translate }}</h2>
+            @if (playlistId()) {
+                <button mat-icon-button type="button" (click)="visibility.toggle()"
+                    [class.showing-hidden]="visibility.showing()"
+                    [attr.aria-pressed]="visibility.showing()"
+                    [attr.aria-label]="'CHANNELS.SHOW_HIDDEN' | translate"
+                    [matTooltip]="'CHANNELS.SHOW_HIDDEN' | translate">
+                    <mat-icon>{{ visibility.showing() ? 'visibility' : 'visibility_off' }}</mat-icon>
+                </button>
+            }
             <button
                 type="button"
                 mat-icon-button
@@ -79,6 +88,7 @@
             class="scroll-viewport app-scrollbar"
         >
             <app-channel-list-item
+                [channelHidden]="visibility.hidden(channel)"
                 *cdkVirtualFor="
                     let channel of filteredChannels();
                     index as i;
@@ -119,6 +129,11 @@
 </div>
 
 <app-channel-context-menu
+    [canHide]="!!playlistId() && !!contextMenuChannel()?.url"
+    [channelHidden]="visibility.hidden(contextMenuChannel())"
+    (hide)="visibility.hide()"
+    (unhide)="visibility.unhide()"
+    (retest)="visibility.retest()"
     [showMapEpg]="supportsEpgMapping"
     [showDetails]="true"
     [showCaptureTitle]="true"

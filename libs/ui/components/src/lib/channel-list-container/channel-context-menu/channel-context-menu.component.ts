@@ -35,6 +35,11 @@ export type ChannelContextMenuPoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChannelContextMenuComponent {
+    readonly canHide = input(false);
+    readonly channelHidden = input(false);
+    readonly hide = output<void>();
+    readonly unhide = output<void>();
+    readonly retest = output<void>();
     readonly showMapEpg = input(false);
     readonly showDetails = input(false);
     /**

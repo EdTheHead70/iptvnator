@@ -9,7 +9,15 @@
             </div>
         }
         @for (item of items(); track $index) {
+            @let categoryLabel =
+                item.labelKey
+                    ? (item.labelKey | translate)
+                    : item.category_name ||
+                      $any(item).name ||
+                      ('PORTALS.UNNAMED_CATEGORY' | translate);
             <button
+                [matTooltip]="categoryLabel"
+                [matTooltipShowDelay]="250"
                 type="button"
                 class="nav-item category-item"
                 (keydown)="onCategoryKeydown($event)"
@@ -25,17 +33,7 @@
                 (click)="onCategoryClick(item)"
                 (contextmenu)="onCategoryContextMenu(item, $event)"
             >
-                <span class="nav-item-label">
-                    @if (item.labelKey) {
-                        {{ item.labelKey | translate }}
-                    } @else {
-                        {{
-                            item.category_name ||
-                                $any(item).name ||
-                                ('PORTALS.UNNAMED_CATEGORY' | translate)
-                        }}
-                    }
-                </span>
+                <span class="nav-item-label">{{ categoryLabel }}</span>
                 @if (showCounts()) {
                     @if (countDisplayMode() === 'loading') {
                         <div

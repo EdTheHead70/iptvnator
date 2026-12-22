@@ -23,7 +23,7 @@
         class="embedded-mpv-player__viewport"
         (click)="onViewportClick($event)"
     >
-        @if (isFrameCopyEngine()) {
+        @if (isFrameCopyEngine() && !isStopped()) {
             <!-- Frame-copy engine: the preload frame pump paints helper
                  frames onto this canvas. It is ordinary DOM, so controls
                  and dialogs stack above it without native-layer tricks. -->
@@ -115,9 +115,13 @@
         }
     </div>
 
-    @if (isFrameCopyEngine() && isSupported()) {
+    @if (isFrameCopyEngine() && isSupported() && !isStopped()) {
         <app-player-controls
             [controller]="sharedControls"
+            [canStop]="canStop()"
+            (stopRequested)="stop()"
+            [canRestartStream]="canRestartStream()"
+            (restartStreamRequested)="canRestartStream() && retry()"
             [playerSurface]="playerSurface()"
             [fullscreenTarget]="fullscreenTarget()"
             [mediaTitle]="mediaTitle()"

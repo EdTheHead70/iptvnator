@@ -78,6 +78,15 @@ test('macOS embedded playback blocks another stream and supplies its own decoded
                 })
             );
             expect(other).toMatchObject({ limited: true });
+            const probe = await page.evaluate(() =>
+                window.electron.probeStreamUrl(
+                    'https://example.test/other',
+                    'HEAD',
+                    undefined,
+                    { maxStreams: 1 }
+                )
+            );
+            expect(probe).toMatchObject({ status: 0, error: 'stream-limit' });
             await expect
                 .poll(() =>
                     page.evaluate(async (url) => {
@@ -103,6 +112,26 @@ test('macOS embedded playback blocks another stream and supplies its own decoded
                     }, streamUrl)
                 )
                 .toEqual([320, 180]);
+            const capacity = await page.evaluate(async () => {
+                const bridge = window.electron;
+                const batch = await bridge.beginChannelTest?.();
+                if (!batch) throw new Error('Missing channel test session');
+                const stops: string[] = [];
+                const remove = bridge.onChannelTestStopPlayback?.((session) => {
+                    stops.push(session);
+                    void bridge.disposeEmbeddedMpvSession(session);
+                });
+                try {
+                    const spare = await bridge.prepareChannelTest?.(batch, 2);
+                    const before = stops.length;
+                    const single = await bridge.prepareChannelTest?.(batch, 1);
+                    return { spare, before, single, stops };
+                } finally {
+                    remove?.();
+                    await bridge.endChannelTest?.(batch);
+                }
+            });
+            expect(capacity).toEqual({ spare: 1, before: 0, single: 1, stops: [id] });
         } finally {
             await page.evaluate(
                 (session) => window.electron.disposeEmbeddedMpvSession(session),
@@ -182,6 +211,29 @@ test('starting playback closes an in-flight scan connection before it retries', 
     } finally {
         server.closeAllConnections();
         server.close();
+        await closeElectronApp(app);
+    }
+});
+
+test('a channel test excludes title scans even between probes with spare slots', async ({ dataDir }) => {
+    const app = await launchElectronApp(dataDir);
+    try {
+        const results = await app.mainWindow.evaluate(async () => {
+            const bridge = window.electron;
+            const id = await bridge.beginChannelTest?.();
+            if (!id) throw new Error('Channel test failed to start');
+            const scan = () => bridge.scanOverlayTitles?.({ channels: [], maxStreams: 4 });
+            let blocked;
+            try {
+                blocked = await scan();
+            } finally {
+                await bridge.endChannelTest?.(id);
+            }
+            return [blocked, await scan()];
+        });
+        expect(results[0]).toMatchObject({ busy: true, testing: true });
+        expect(results[1]).toMatchObject({ detected: 0, cancelled: false });
+    } finally {
         await closeElectronApp(app);
     }
 });

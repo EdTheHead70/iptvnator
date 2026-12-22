@@ -9,6 +9,7 @@ import type {
 } from '@iptvnator/shared/interfaces';
 import { PlayerControlsComponent } from '../player-controls/player-controls.component';
 import { EmbeddedMpvOverlayVisibilityService } from './embedded-mpv-overlay-visibility.service';
+import { ChannelScanPlayback } from '@iptvnator/services';
 import { EmbeddedMpvPlayerComponent } from './embedded-mpv-player.component';
 import { EmbeddedMpvSessionController } from './embedded-mpv-session-controller';
 
@@ -66,7 +67,10 @@ describe('EmbeddedMpvPlayerComponent shared controls host', () => {
             providers: [
                 {
                     provide: EmbeddedMpvOverlayVisibilityService,
-                    useValue: { overlayActive, hidesNativeVideo: overlayActive },
+                    useValue: {
+                        overlayActive,
+                        hidesNativeVideo: overlayActive,
+                    },
                 },
             ],
         }).compileComponents();
@@ -180,6 +184,58 @@ describe('EmbeddedMpvPlayerComponent shared controls host', () => {
         ).toBe(false);
     });
 
+    it.each([true, false])(
+        'stops and reopens frame-copy playback (live=%s)',
+        (isLive) => {
+            const { fixture, component } = render();
+            fixture.componentRef.setInput('playback', { ...PLAYBACK, isLive });
+            fixture.detectChanges();
+            const button = (selector: string) =>
+                fixture.debugElement.query(By.css(selector))
+                    .nativeElement as HTMLButtonElement;
+            button('[data-test-id="embedded-mpv-stop"]').click();
+            fixture.detectChanges();
+            expect(component.isStopped()).toBe(true);
+            expect(sharedControls(fixture)).toBeNull();
+            expect(
+                fixture.debugElement.query(By.css('[data-embedded-mpv-frame]'))
+            ).toBeNull();
+
+            button('[data-test-id="embedded-mpv-stopped"] button').click();
+            fixture.detectChanges();
+            expect(component.isStopped()).toBe(false);
+            expect(canvas(fixture)).toBeTruthy();
+            expect(sharedControls(fixture)).not.toBeNull();
+        }
+    );
+
+    it('interrupts live playback for a scan and respects later playback choices', () => {
+        const { fixture, component, controller } = render();
+        const scans = TestBed.inject(ChannelScanPlayback);
+        expect(scans.interrupt()).toBeUndefined();
+        fixture.componentRef.setInput('playback', { ...PLAYBACK, isLive: true });
+        fixture.detectChanges();
+        controller.session.set({ ...READY_SESSION, recording: {active: true} });
+        expect(scans.interrupt()).toBeUndefined();
+        controller.session.set({ ...READY_SESSION });
+        const first = scans.interrupt();
+        expect(first?.sessionId).toBe(READY_SESSION.id);
+        expect(component.isStopped()).toBe(true);
+        first?.resume();
+        expect(component.isStopped()).toBe(false);
+        const second = scans.interrupt();
+        component.stop();
+        second?.resume();
+        expect(component.isStopped()).toBe(true);
+        component.resumePlayback();
+        const third = scans.interrupt();
+        fixture.componentRef.setInput('playback', { ...PLAYBACK, isLive: true, streamUrl: 'https://example.test/other' });
+        fixture.detectChanges();
+        const resume = jest.spyOn(component, 'resumePlayback');
+        third?.resume();
+        expect(resume).not.toHaveBeenCalled();
+    });
+
     it('keeps native playback on the legacy dock without shared controls', () => {
         const { fixture } = render('native');
 
@@ -192,6 +248,31 @@ describe('EmbeddedMpvPlayerComponent shared controls host', () => {
                 'embedded-mpv-player--controls-enabled'
             )
         ).toBe(true);
+    });
+
+    it('restarts a frozen live stream from the transport bar but protects recordings', () => {
+        const { fixture, controller } = render();
+        const restart = () =>
+            fixture.debugElement.query(
+                By.css('[data-test-id="player-controls-restart-stream"]')
+            );
+        expect(restart()).toBeNull();
+        fixture.componentRef.setInput('playback', {
+            ...PLAYBACK,
+            isLive: true,
+        });
+        controller.session.set({
+            ...READY_SESSION,
+            recording: { active: true, targetPath: 'test.ts' },
+        });
+        fixture.detectChanges();
+        expect(restart()).toBeNull();
+        controller.session.set({ ...READY_SESSION });
+        fixture.detectChanges();
+        restart().nativeElement.click();
+        fixture.detectChanges();
+        expect(controller.retryToken()).toBe(1);
+        expect(restart()).toBeNull();
     });
 
     it('applies the Live TV subtitle choice on Retry without restarting the current stream', () => {

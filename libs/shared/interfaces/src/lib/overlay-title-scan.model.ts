@@ -62,6 +62,7 @@ export const OVERLAY_TITLE_SCAN_PROGRESS = 'OVERLAY_TITLE_SCAN_PROGRESS';
 export const OVERLAY_TITLE_TEST_READ = 'OVERLAY_TITLE_TEST_READ';
 
 export interface OverlayTitleScanRequest {
+    readonly interruptedSessionId?: string;
     readonly maxStreams?: number;
     readonly channels: readonly OverlayTitleScanChannel[];
     readonly operationId?: string;
@@ -80,7 +81,8 @@ export interface OverlayTitleEpgSink {
     writeTitle(
         entry: OverlayTitleEpgEntry,
         now?: Date,
-        hours?: number
+        hours?: number,
+        signal?: AbortSignal
     ): Promise<unknown>;
 }
 

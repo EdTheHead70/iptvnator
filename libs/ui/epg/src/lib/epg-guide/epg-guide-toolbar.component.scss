@@ -281,3 +281,19 @@
         flex-basis: 160px;
     }
 }
+
+.guide-toolbar__group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+    select {
+        background: var(--app-widget-header-bg);
+        color: inherit;
+        font: inherit;
+        border: 1px solid var(--app-separator);
+        border-radius: 8px;
+        padding: 6px;
+    }
+}

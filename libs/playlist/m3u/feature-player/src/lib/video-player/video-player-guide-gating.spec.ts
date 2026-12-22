@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { StorageMap } from '@ngx-pwa/local-storage';
 import { BehaviorSubject, of } from 'rxjs';
+import { ChannelVisibilityService } from '@iptvnator/ui/components';
 import { EpgService } from '@iptvnator/epg/data-access';
 import { PlaylistContextFacade } from '@iptvnator/playlist/shared/util';
 import { PORTAL_EXTERNAL_PLAYBACK } from '@iptvnator/portal/shared/util';
@@ -178,6 +179,20 @@ describe('VideoPlayerComponent — guide gating', () => {
         document
             .querySelectorAll('.cdk-overlay-container, [role="dialog"]')
             .forEach((element) => element.remove());
+    });
+
+    it('follows the playlist visibility toggle while the guide is open', () => {
+        const visibility = TestBed.inject(ChannelVisibilityService);
+        component.openGuide();
+        expect(component.guideChannels()).toEqual([sampleChannel]);
+        visibility.hide(playlistId(), sampleChannel);
+        expect(component.guideChannels()).toEqual([]);
+        visibility.toggle(playlistId());
+        expect(component.guideChannels()).toEqual([sampleChannel]);
+        visibility.toggle(playlistId());
+        expect(component.guideChannels()).toEqual([]);
+        visibility.unhide(playlistId(), sampleChannel);
+        expect(component.guideChannels()).toEqual([sampleChannel]);
     });
 
     it('leaves the guide closed while the live player owns fullscreen', () => {

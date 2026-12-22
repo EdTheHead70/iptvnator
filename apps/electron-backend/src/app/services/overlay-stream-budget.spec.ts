@@ -8,8 +8,111 @@ describe('title capture stream budget', () => {
     const url = 'https://example.test/live';
     let budget: OverlayStreamBudget;
 
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
     beforeEach(() => {
         budget = new OverlayStreamBudget();
+    });
+
+    it('preempts a test when playback starts and prevents another test using its slot', async () => {
+        const pending = budget.probe(
+            1,
+            (signal) =>
+                new Promise<number>((resolve) => {
+                    signal.addEventListener('abort', () => resolve(404));
+                })
+        );
+        const next = jest.fn().mockResolvedValue(200);
+        const queued = budget.probe(1, next);
+        expect(next).not.toHaveBeenCalled();
+        budget.playback('player', { url });
+        await expect(pending).resolves.toBeUndefined();
+        await expect(queued).resolves.toBeUndefined();
+        expect(next).not.toHaveBeenCalled();
+        await expect(budget.probe(2, next)).resolves.toBe(200);
+    });
+
+    it('drains capture before testing and blocks capture between probes even with spare slots', async () => {
+        const controller = new AbortController();
+        const capture = budget.run(4, undefined, controller, async () => {
+            await expect(
+                budget.probe(4, async () => 200)
+            ).resolves.toBeUndefined();
+        });
+        const started = budget.beginTest('batch');
+        expect(controller.signal.aborted).toBe(true);
+        await Promise.all([capture, started]);
+        expect(budget.signal).toBeUndefined();
+        expect(await budget.probe(4, async () => 200)).toBe(200);
+        const scan = () =>
+            budget.run(4, url, new AbortController(), async () => 1);
+        await expect(scan()).rejects.toThrow('testing');
+        await budget.beginTest('retest');
+        budget.endTest('batch');
+        await expect(scan()).rejects.toThrow('testing');
+        budget.endTest('retest');
+        await expect(scan()).resolves.toBe(1);
+    });
+
+    it('waits for the interrupted player to close and the provider to release its slot', async () => {
+        jest.useFakeTimers();
+        budget.playback('player', { url });
+        const ready = jest.fn();
+        const waiting = budget
+            .waitForScanSlot('player', new AbortController().signal)
+            .then(ready);
+        await jest.advanceTimersByTimeAsync(1000);
+        budget.playback('player');
+        await jest.advanceTimersByTimeAsync(1999);
+        expect(ready).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+        await waiting;
+        expect(ready).toHaveBeenCalledTimes(1);
+    });
+
+    it('uses spare streams and waits for playback to release the last slot', async () => {
+        jest.useFakeTimers();
+        budget.playback('player', { url });
+        await budget.beginTest('test');
+        const stop = jest.fn();
+        expect(await budget.prepareTest('test', 3, stop)).toBe(2);
+        expect(stop).not.toHaveBeenCalled();
+        const waiting = budget.prepareTest('test', 1, stop);
+        expect(stop).toHaveBeenCalledWith('player');
+        budget.playback('player');
+        const ready = jest.fn();
+        void waiting.then(ready);
+        await jest.advanceTimersByTimeAsync(1999);
+        expect(ready).not.toHaveBeenCalled();
+        await jest.advanceTimersByTimeAsync(1);
+        expect(await waiting).toBe(1);
+        expect(await budget.probe(1, async () => 200)).toBe(200);
+    });
+
+    it('waits after interrupted capture and rechecks capacity before probing', async () => {
+        jest.useFakeTimers();
+        const capture = budget.run(
+            1,
+            undefined,
+            new AbortController(),
+            async () => 1
+        );
+        await Promise.all([capture, budget.beginTest('batch')]);
+        const waiting = budget.prepareTest('batch', 1, jest.fn());
+        await jest.advanceTimersByTimeAsync(1500);
+        budget.playback('recording', { url, recording: true });
+        await jest.advanceTimersByTimeAsync(500);
+        expect(await waiting).toBe(0);
+    });
+
+    it('leaves recording sessions alone when all slots are in use', async () => {
+        budget.playback('recording', { url, recording: true });
+        await budget.beginTest('test');
+        const stop = jest.fn();
+        expect(await budget.prepareTest('test', 1, stop)).toBe(0);
+        expect(stop).not.toHaveBeenCalled();
     });
 
     it('defaults to one and releases the connection after playback stops', async () => {

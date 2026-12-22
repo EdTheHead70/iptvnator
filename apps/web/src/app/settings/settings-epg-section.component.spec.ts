@@ -64,6 +64,47 @@ describe('SettingsEpgSectionComponent offset stepper', () => {
         expect(query('[data-setting-id="epg-sources"]')).not.toBeNull();
     });
 
+    it('toggles Super Sports Pak without duplicating or replacing other sources', () => {
+        const form = createForm();
+        const urls = form.get('epgUrl') as FormArray;
+        urls.push(new FormControl('https://example.org/guide.xml'));
+        fixture.componentRef.setInput('showSchedulePresets', true);
+        configure(form);
+        const section = fixture.componentInstance;
+        section.addEpgSource.subscribe((url) =>
+            urls.push(new FormControl(url))
+        );
+        section.removeEpgSource.subscribe((index) => urls.removeAt(index));
+        const toggle = query(
+            '[data-test-id="toggle-super-sports-pak"] button'
+        ) as HTMLButtonElement;
+        toggle.click();
+        fixture.detectChanges();
+        section.toggleSportsPak(true);
+        expect(urls.value).toEqual([
+            'https://example.org/guide.xml',
+            section.sportsPak.url,
+        ]);
+        expect(section.sportsPakIndex).toBe(1);
+        expect(section.selectedProviders).toEqual([
+            'Eastlink',
+            'Cogeco',
+            'Telus',
+        ]);
+        section.toggleProvider('Cogeco');
+        section.toggleProvider('Telus');
+        section.toggleProvider('Eastlink');
+        expect(section.selectedProviders).toEqual(['Eastlink']);
+        expect(urls.at(1).value).toContain('#ssp-providers=Eastlink');
+        section.toggleProvider('Rogers');
+        expect(section.selectedProviders).toEqual(['Eastlink', 'Rogers']);
+        expect(form.dirty).toBe(true);
+        toggle.click();
+        fixture.detectChanges();
+        expect(urls.value).toEqual(['https://example.org/guide.xml']);
+        expect(section.sportsPakIndex).toBe(-1);
+    });
+
     it('moves the offset by one step and stages the change', () => {
         const form = configure(createForm(0));
 

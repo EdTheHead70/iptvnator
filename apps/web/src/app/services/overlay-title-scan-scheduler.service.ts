@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { selectChannels } from '@iptvnator/m3u-state';
-import { LazySnackBar, PlaylistsService, SettingsStore, type ChannelTitleScanner } from '@iptvnator/services';
+import { ChannelScanPlayback, LazySnackBar, PlaylistsService, SettingsStore, type ChannelTitleScanner } from '@iptvnator/services';
 import { firstValueFrom } from 'rxjs';
 import {
     type Channel,
@@ -13,6 +13,7 @@ import {
 
 @Injectable({ providedIn: 'root' })
 export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
+    private readonly playback = inject(ChannelScanPlayback);
     private readonly snackBar = inject(LazySnackBar);
     private readonly store = inject(Store);
     private readonly settings = inject(SettingsStore);
@@ -101,6 +102,12 @@ export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
             return;
         }
         const result = await this.runScan(channels, profileOverride, epgHoursOverride);
+        if (result?.testing) {
+            const message = manual ? 'Wait for channel testing to finish.' :
+                'Channel testing in progress. Automatic scan will retry in 30 seconds.';
+            this.scanLog.update(log => [...log, message]);
+            if (manual) void this.snackBar.open(message, undefined, { duration: 4000 });
+        }
         if (result?.limited) {
             const message = manual ? 'Stream limit reached. Stop playback and try again.' :
                 'Waiting for a free stream. Automatic scan will retry in 30 seconds.';
@@ -125,6 +132,7 @@ export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
         };
         if (this.running) return notify('A title scan is already running.');
         const displayName = channel.name?.trim() || channelKey;
+        const interrupted = this.playback.interrupt();
         notify('Scanning ' + displayName + '…');
         try {
             const result = await this.runScan([{
@@ -132,7 +140,8 @@ export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
                 userAgent: channel.http?.['user-agent'],
                 referer: channel.http?.referrer,
                 origin: channel.http?.origin,
-            }]);
+            }], undefined, undefined, interrupted?.sessionId);
+            if (result?.testing) return notify('Wait for channel testing to finish.');
             if (result?.busy) return notify('A title scan is already running.');
             if (result?.limited) return notify('Stream limit reached. Stop playback and try again.');
             if (result?.cancelled) return notify('Title scan cancelled.');
@@ -141,26 +150,30 @@ export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
                 : 'No title detected for ' + displayName + '.');
         } catch {
             notify('Title scan failed for ' + displayName + '.');
+        } finally {
+            interrupted?.resume();
         }
     }
 
     private async runScan(
         channels: readonly OverlayTitleScanChannel[],
         profileOverride?: unknown,
-        epgHoursOverride?: number
+        epgHoursOverride?: number,
+        interruptedSessionId?: string
     ) {
         const scanOverlayTitles = window.electron?.scanOverlayTitles;
-        if (!scanOverlayTitles || this.running) return { busy: true };
+        if (!scanOverlayTitles || this.running) return { busy: true, testing: false };
         this.running = true;
         this.scanning.set(true);
         this.scanLog.set([]);
         try {
             return await scanOverlayTitles({
                 channels,
+                ...(interruptedSessionId ? { interruptedSessionId } : {}),
                 maxStreams: this.settings.overlayTitleMaxStreams?.() ?? 1,
                 profile: profileOverride ?? this.settings.overlayTitleProfile?.(),
                 epgHours: epgHoursOverride ?? this.settings.overlayTitleEpgHours?.() ?? 24,
-            }) as { limited?: boolean; busy?: boolean; cancelled?: boolean; detected?: number };
+            }) as { testing?: boolean; limited?: boolean; busy?: boolean; cancelled?: boolean; detected?: number };
         } finally {
             this.running = false;
             this.scanning.set(false);

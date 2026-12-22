@@ -59,7 +59,7 @@ import {
 } from '@iptvnator/shared/interfaces';
 import {
     normalizeEpgUrls,
-    getM3uContentType,
+    m3uSectionType,
     m3uContentTypeForSection,
     shouldBrowseM3uVod,
     trimM3uChannelNames,
@@ -427,7 +427,7 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
         const type = m3uContentTypeForSection(this.activeView());
         const channels = this.visibleChannelList();
         const filtered = type
-            ? channels.filter((channel) => getM3uContentType(channel) === type)
+            ? channels.filter((channel) => m3uSectionType(channel) === type)
             : channels;
         return this.hideDuplicateChannels()
             ? dedupeChannelsByUrl(filtered, this.activeChannel())

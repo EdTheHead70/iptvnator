@@ -182,6 +182,7 @@ export class EpgWorkerRuntime {
                 maxYoungGenerationSizeMb: 512,
             },
             workerData: {
+                profileRoot: app.getPath?.('userData'),
                 nativeModuleSearchPaths: bootstrap.nativeModuleSearchPaths,
             },
         });
@@ -190,15 +191,22 @@ export class EpgWorkerRuntime {
     writeSyntheticPrograms(sourceUrl: string, programs: readonly EpgProgram[]): Promise<void> {
         return new Promise((resolve, reject) => {
             const worker = this.createEpgWorker();
+            const timer = setTimeout(() => finish(new Error('Title EPG write timed out')), this.fetchTimeoutMs);
             const finish = (error?: Error) => {
+                clearTimeout(timer);
                 worker.removeAllListeners();
                 void this.terminateWorker(worker, 'synthetic EPG write').finally(() =>
                     error ? reject(error) : resolve()
                 );
             };
+            worker.once('exit', (code) => finish(new Error('Title EPG worker exited before completion (' + code + ')')));
             worker.on('message', (message: { type?: string; error?: string }) => {
                 if (message.type === 'READY') {
-                    worker.postMessage({ type: 'WRITE_SYNTHETIC', sourceUrl, programs });
+                    try {
+                        worker.postMessage({ type: 'WRITE_SYNTHETIC', sourceUrl, programs });
+                    } catch (error) {
+                        finish(error instanceof Error ? error : new Error(String(error)));
+                    }
                 } else if (message.type === 'EPG_COMPLETE') finish();
                 else if (message.type === 'EPG_ERROR') finish(new Error(message.error ?? 'Synthetic EPG write failed'));
             });

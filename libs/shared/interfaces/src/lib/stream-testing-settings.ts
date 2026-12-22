@@ -1,5 +1,8 @@
 /** Settings for explicit group reachability tests, never media playback. */
 export interface StreamTestingSettings {
+    hideFailed: boolean;
+    failureThreshold: number;
+    restoreRecovered: boolean;
     concurrency: number;
     timeoutSeconds: number;
     method: 'HEAD' | 'GET';
@@ -8,11 +11,15 @@ export interface StreamTestingSettings {
     cacheSeconds: number;
 }
 export interface StreamProbeRequestOptions {
+    maxStreams?: number;
     timeoutMs?: number;
     rangeBytes?: number;
 }
 export const DEFAULT_STREAM_TESTING_SETTINGS: Readonly<StreamTestingSettings> =
     {
+        hideFailed: false,
+        failureThreshold: 2,
+        restoreRecovered: true,
         concurrency: 2,
         timeoutSeconds: 10,
         method: 'HEAD',
@@ -38,6 +45,14 @@ export function normalizeStreamTestingSettings(
             : fallback;
     const defaults = DEFAULT_STREAM_TESTING_SETTINGS;
     return {
+        hideFailed: input.hideFailed === true,
+        failureThreshold: integer(
+            input.failureThreshold,
+            defaults.failureThreshold,
+            1,
+            10
+        ),
+        restoreRecovered: input.restoreRecovered !== false,
         concurrency: integer(input.concurrency, defaults.concurrency, 1, 8),
         timeoutSeconds: integer(
             input.timeoutSeconds,

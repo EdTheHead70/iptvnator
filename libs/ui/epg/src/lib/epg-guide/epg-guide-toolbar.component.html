@@ -71,56 +71,101 @@
         }
     </mat-menu>
 
-    <label
-        class="guide-toolbar__toggle"
-        [class.is-on]="onlyWithEpg()"
-        [matTooltip]="'EPG.GUIDE.ONLY_WITH_EPG_HINT' | translate"
+    <label class="guide-toolbar__group"
+        >{{ 'EPG.GUIDE.GROUP_BY' | translate }}
+        <select
+            [value]="byShow() ? 'show' : 'channel'"
+            (change)="byShowChange.emit(groupMode.value === 'show')"
+            #groupMode
+        >
+            <option value="channel">
+                {{ 'EPG.GUIDE.CHANNEL' | translate }}
+            </option>
+            <option value="show">
+                {{ 'EPG.GUIDE.SHOW_NAME' | translate }}
+            </option>
+        </select></label
     >
-        <input
-            type="checkbox"
-            [checked]="onlyWithEpg()"
-            [disabled]="!coverageLoaded()"
-            (change)="onlyWithEpgChange.emit(!onlyWithEpg())"
-        />
-        <i aria-hidden="true"></i>
-        <span>{{ 'EPG.GUIDE.ONLY_WITH_EPG' | translate }}</span>
-    </label>
-    @if (coverageStatus() !== 'idle') {
-        <span class="guide-toolbar__count" role="status">
-            {{
-                (coverageStatus() === 'loading' ? 'EPG.FETCH_EPG' : 'EPG.ERROR')
-                    | translate
-            }}
-        </span>
+    @if (byShow()) {
+        <label class="guide-toolbar__group">
+            <select
+                class="period"
+                [attr.aria-label]="'EPG.GUIDE.START_TIME' | translate"
+                [value]="period()"
+                #periodSelect
+                (change)="
+                    periodChange.emit(
+                        periodSelect.value === 'live'
+                            ? 'live'
+                            : periodSelect.value === 'upcoming'
+                              ? 'upcoming'
+                              : 'all'
+                    )
+                "
+            >
+                <option value="all">
+                    {{ 'EPG.GUIDE.ALL_DAY' | translate }}
+                </option>
+                <option value="live">
+                    {{ 'EPG.TIMELINE.ON_NOW' | translate }}
+                </option>
+                <option value="upcoming">
+                    {{ 'EPG.GUIDE.UPCOMING' | translate }}
+                </option>
+            </select></label
+        >
+    } @else {
+        <label
+            class="guide-toolbar__toggle"
+            [class.is-on]="onlyWithEpg()"
+            [matTooltip]="'EPG.GUIDE.ONLY_WITH_EPG_HINT' | translate"
+        >
+            <input
+                type="checkbox"
+                [checked]="onlyWithEpg()"
+                [disabled]="!coverageLoaded()"
+                (change)="onlyWithEpgChange.emit(!onlyWithEpg())"
+            />
+            <i aria-hidden="true"></i>
+            <span>{{ 'EPG.GUIDE.ONLY_WITH_EPG' | translate }}</span>
+        </label>
+        @if (coverageStatus() !== 'idle') {
+            <span class="guide-toolbar__count" role="status">
+                {{
+                    (coverageStatus() === 'loading'
+                        ? 'EPG.FETCH_EPG'
+                        : 'EPG.ERROR'
+                    ) | translate
+                }}
+            </span>
+        }
+        <button
+            type="button"
+            mat-icon-button
+            class="guide-toolbar__density"
+            (click)="toggleDensity()"
+            [matTooltip]="densityLabelKey() | translate"
+            [attr.aria-label]="densityLabelKey() | translate"
+        >
+            <mat-icon>{{ densityIcon() }}</mat-icon>
+        </button>
+
+        <label
+            class="guide-toolbar__zoom"
+            [matTooltip]="'EPG.GUIDE.ZOOM' | translate"
+        >
+            <mat-icon>zoom_in</mat-icon>
+            <input
+                type="range"
+                [min]="zoomMin"
+                [max]="zoomMax"
+                [step]="zoomStep"
+                [value]="zoom()"
+                (input)="onZoomInput($event)"
+                [attr.aria-label]="'EPG.GUIDE.ZOOM' | translate"
+            />
+        </label>
     }
-
-    <button
-        type="button"
-        mat-icon-button
-        class="guide-toolbar__density"
-        (click)="toggleDensity()"
-        [matTooltip]="densityLabelKey() | translate"
-        [attr.aria-label]="densityLabelKey() | translate"
-    >
-        <mat-icon>{{ densityIcon() }}</mat-icon>
-    </button>
-
-    <label
-        class="guide-toolbar__zoom"
-        [matTooltip]="'EPG.GUIDE.ZOOM' | translate"
-    >
-        <mat-icon>zoom_in</mat-icon>
-        <input
-            type="range"
-            [min]="zoomMin"
-            [max]="zoomMax"
-            [step]="zoomStep"
-            [value]="zoom()"
-            (input)="onZoomInput($event)"
-            [attr.aria-label]="'EPG.GUIDE.ZOOM' | translate"
-        />
-    </label>
-
     <span class="guide-toolbar__spacer"></span>
 
     <label class="guide-toolbar__input">
@@ -130,13 +175,20 @@
             [value]="filter()"
             (input)="onFilterInput($event)"
             (keydown.escape)="onFilterEscape($event)"
-            [placeholder]="'EPG.GUIDE.FILTER_CHANNELS' | translate"
+            [placeholder]="
+                (byShow()
+                    ? 'EPG.GUIDE.FILTER_SHOWS'
+                    : 'EPG.GUIDE.FILTER_CHANNELS'
+                ) | translate
+            "
             autocomplete="off"
         />
         @if (filter()) {
-            <span class="guide-toolbar__count"
-                >{{ shownCount() }} / {{ totalCount() }}</span
-            >
+            @if (!byShow()) {
+                <span class="guide-toolbar__count"
+                    >{{ shownCount() }} / {{ totalCount() }}</span
+                >
+            }
             <button
                 type="button"
                 mat-icon-button

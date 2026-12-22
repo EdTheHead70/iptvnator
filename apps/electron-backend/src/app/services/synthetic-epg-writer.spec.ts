@@ -13,6 +13,7 @@ describe('SyntheticEpgWriter', () => {
         expect(persist).toHaveBeenCalledWith(
             'synthetic://on-screen-titles',
             programs,
+            undefined,
         );
     });
 });

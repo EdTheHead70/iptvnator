@@ -29,7 +29,12 @@ import {
 import { DialogShellComponent } from '../../dialog-shell/dialog-shell.component';
 import { DialogFooterDirective } from '../../dialog-shell/dialog-shell.directives';
 
+import { ChannelVisibilityService } from '../channel-visibility.service';
+
 export interface GroupStreamTestData {
+    playlistId?: string | null;
+    maxStreams?: number;
+    retest?: boolean;
     groupName: string;
     channels: Channel[];
     settings?: Partial<StreamTestingSettings>;
@@ -56,7 +61,11 @@ export class GroupStreamTestDialogComponent {
     private readonly probe = inject(StreamProbeService);
     private readonly ref = inject(MatDialogRef<GroupStreamTestDialogComponent>);
     readonly settings = normalizeStreamTestingSettings(this.data.settings);
+    private readonly visibility = inject(ChannelVisibilityService);
+    private readonly outcomes = new Map<Channel, 'ok' | 'fail'>();
+    readonly limited = signal(false);
     private disposed = false;
+
     private nextIndex = 0;
     readonly stopped = signal(false);
     readonly running = signal(true);
@@ -70,23 +79,67 @@ export class GroupStreamTestDialogComponent {
         result: signal<VodSourceProbeResult>({ status: 'idle' }),
     }));
 
+    readonly visibleFailures = computed(() => {
+        const id = this.data.playlistId;
+        if (!id || this.running()) return [];
+        return this.rows
+            .filter(
+                ({ channel, result }) =>
+                    result().status === 'fail' &&
+                    channel.url &&
+                    !this.visibility.hidden(id, channel)
+            )
+            .map(({ channel }) => channel);
+    });
+
+    hideFailedNow(): void {
+        const id = this.data.playlistId;
+        if (id) this.visibility.hideFailedNow(id, this.visibleFailures());
+    }
+
     constructor() {
         inject(DestroyRef).onDestroy(() => {
             this.disposed = true;
+            this.commitResults();
         });
-        void Promise.all(
-            Array.from(
-                {
-                    length: Math.min(
-                        this.settings.concurrency,
-                        this.rows.length
-                    ),
-                },
-                () => this.worker()
-            )
-        ).finally(() => {
+        void this.runBatch().catch(() => this.stop());
+    }
+
+    private async runBatch(): Promise<void> {
+        const bridge = window.electron;
+        let id: string | undefined;
+        try {
+            if (bridge?.beginChannelTest && bridge.endChannelTest) {
+                id = await bridge.beginChannelTest();
+            }
+            if (this.stopped() || this.disposed || !this.rows.length) return;
+            const maximum = this.data.maxStreams ?? 1;
+            const available =
+                id && bridge?.prepareChannelTest
+                    ? await bridge.prepareChannelTest(id, maximum)
+                    : maximum;
+            if (available <= 0) {
+                this.limited.set(true);
+                this.stop();
+                return;
+            }
+            await Promise.all(
+                Array.from(
+                    {
+                        length: Math.min(
+                            this.settings.concurrency,
+                            available,
+                            this.rows.length
+                        ),
+                    },
+                    () => this.worker()
+                )
+            );
+        } finally {
+            if (id) await bridge?.endChannelTest?.(id).catch(() => undefined);
+            this.commitResults();
             if (!this.disposed) this.running.set(false);
-        });
+        }
     }
     stop(): void {
         this.stopped.set(true);
@@ -103,6 +156,53 @@ export class GroupStreamTestDialogComponent {
         if (result.status === 'fail') return 'PORTALS.MULTI_SOURCE.PROBE_FAIL';
         return 'CHANNELS.GROUP_TEST_UNKNOWN';
     }
+    httpReason(status: number): string {
+        switch (status) {
+            case 400:
+                return 'CHANNELS.HTTP_BAD_REQUEST';
+            case 401:
+                return 'CHANNELS.HTTP_LOGIN';
+            case 403:
+                return 'CHANNELS.HTTP_DENIED';
+            case 404:
+                return 'CHANNELS.HTTP_MISSING';
+            case 405:
+                return 'CHANNELS.HTTP_METHOD';
+            case 407:
+                return 'CHANNELS.HTTP_PROXY_LOGIN';
+            case 408:
+            case 504:
+                return 'CHANNELS.PROBE_TIMEOUT';
+            case 410:
+                return 'CHANNELS.HTTP_GONE';
+            case 416:
+                return 'CHANNELS.HTTP_RANGE';
+            case 429:
+                return 'CHANNELS.HTTP_BUSY';
+            case 451:
+                return 'CHANNELS.HTTP_RESTRICTED';
+            case 502:
+                return 'CHANNELS.HTTP_GATEWAY';
+            case 503:
+                return 'CHANNELS.HTTP_UNAVAILABLE';
+            default:
+                return status >= 500
+                    ? 'CHANNELS.HTTP_SERVER'
+                    : 'CHANNELS.HTTP_REJECTED';
+        }
+    }
+
+    private commitResults() {
+        if (this.data.playlistId && this.outcomes.size) {
+            this.visibility.apply(
+                this.data.playlistId,
+                this.outcomes,
+                this.settings
+            );
+            this.outcomes.clear();
+        }
+    }
+
     private async worker(): Promise<void> {
         while (!this.stopped() && !this.disposed) {
             const row = this.rows[this.nextIndex++];
@@ -112,22 +212,60 @@ export class GroupStreamTestDialogComponent {
                 row.channel,
                 this.data.playlistHeaders
             );
-            let result: VodSourceProbeResult;
-            try {
-                result = await this.probe.probe(
-                    row.channel.url,
-                    this.settings.method,
-                    {
-                        userAgent: headers['user-agent'],
-                        referer: headers.referer,
-                        origin: headers.origin,
-                    },
-                    this.settings
-                );
-            } catch {
-                result = { status: 'unknown' };
+            const check = async (): Promise<VodSourceProbeResult> => {
+                try {
+                    return await this.probe.probe(
+                        row.channel.url,
+                        this.settings.method,
+                        {
+                            userAgent: headers['user-agent'],
+                            referer: headers.referer,
+                            origin: headers.origin,
+                        },
+                        this.data.retest ||
+                            this.settings.hideFailed ||
+                            this.visibility.hidden(
+                                this.data.playlistId ?? null,
+                                row.channel
+                            )
+                            ? { ...this.settings, cacheSeconds: 0 }
+                            : this.settings,
+                        this.data.maxStreams ?? 1
+                    );
+                } catch {
+                    return { status: 'unknown', reason: 'internal' };
+                }
+            };
+            let result = await check();
+            if (
+                !this.stopped() &&
+                !this.disposed &&
+                result.status === 'unknown' &&
+                !result.streamLimited &&
+                !result.httpStatus &&
+                ['timeout', 'dns', 'refused', 'reset', 'network'].includes(
+                    result.reason ?? 'network'
+                )
+            ) {
+                await new Promise<void>((resolve) => setTimeout(resolve, 500));
+                if (this.disposed) return;
+                if (!this.stopped()) result = await check();
             }
             if (this.disposed) return;
+            // Treat proxy challenges as failures only for channel testing.
+            if (result.httpStatus === 407) {
+                result = { ...result, status: 'fail' };
+            }
+            if (result.streamLimited) {
+                this.limited.set(true);
+                this.stop();
+            }
+            if (
+                !this.stopped() &&
+                (result.status === 'ok' || result.status === 'fail')
+            ) {
+                this.outcomes.set(row.channel, result.status);
+            }
             row.result.set(result);
             const status =
                 result.status === 'ok' || result.status === 'fail'

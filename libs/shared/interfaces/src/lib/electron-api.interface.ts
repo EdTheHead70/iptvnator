@@ -984,6 +984,7 @@ export interface ElectronBridgeApi {
         options?: ElectronBridgeTrustOptions
     ) => Promise<ElectronBridgeEpgFetchResult>;
     /** Native picker for a local XMLTV file; resolves null when cancelled. */
+    openScheduleFolder?: () => Promise<void>;
     openEpgFileDialog: () => Promise<string | null>;
     clearEpgData: () => Promise<ElectronBridgeResult>;
     reconcileEpgSources: (
@@ -1343,6 +1344,10 @@ export interface ElectronBridgeApi {
         callback: (data: ElectronBridgeEpgProgress) => void
     ) => void;
     onOverlayTitleScanProgress?: (callback: (progress: unknown) => void) => () => void;
+    prepareChannelTest?: (id: string, maximum: number) => Promise<number>;
+    onChannelTestStopPlayback?: (callback: (id: string) => void) => () => void;
+    beginChannelTest?: () => Promise<string>;
+    endChannelTest?: (id: string) => Promise<void>;
     scanOverlayTitles?: (payload: unknown) => Promise<unknown>;
     cancelOverlayTitleScan?: (operationId?: string) => Promise<unknown>;
     testReadOverlayTitle?: (request: unknown) => Promise<unknown>;

@@ -75,7 +75,11 @@
                         (change)="toggleGroup(group)"
                     >
                     </mat-checkbox>
-                    <span class="group-name">
+                    <span
+                        class="group-name"
+                        [matTooltip]="group.key || ('CHANNELS.UNGROUPED' | translate)"
+                        [matTooltipShowDelay]="250"
+                    >
                         @if (group.key) {
                             {{ group.key | titlecase }}
                         } @else {

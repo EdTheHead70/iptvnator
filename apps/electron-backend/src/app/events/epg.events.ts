@@ -1,5 +1,13 @@
+import { guideBatches } from './epg-guide-batches';
+import {
+    EPG_GUIDE_MAX_CHANNELS_PER_REQUEST,
+    EPG_GUIDE_MAX_COVERAGE_KEYS_PER_REQUEST,
+} from './epg-guide-window.util';
 import { reconcileEpgSources } from './epg-source-settings.service';
-import { dialog, ipcMain } from 'electron';
+import { mkdir } from 'node:fs/promises';
+import { scheduleFolder } from '../workers/schedule-storage';
+import { SUPER_SPORTS_PAK } from '@iptvnator/shared/interfaces';
+import { app, shell, dialog, ipcMain } from 'electron';
 import { store, TRUSTED_LOCAL_EPG_SOURCES } from '../services/store.service';
 import {
     PersistedEpgLocalSourceAuthorizer,
@@ -154,6 +162,12 @@ export default class EpgEvents {
                 promptForLocalEpgSource
             );
 
+        ipcMain.handle('EPG_OPEN_SCHEDULE_FOLDER', async () => {
+            const folder = scheduleFolder(app.getPath('userData'), SUPER_SPORTS_PAK.url);
+            await mkdir(folder, { recursive: true });
+            const error = await shell.openPath(folder);
+            if (error) throw new Error(error);
+        });
         ipcMain.handle('EPG_OPEN_FILE_DIALOG', async () => {
             const filePath = await this.pickEpgSourceFile();
             if (filePath) {
@@ -336,18 +350,15 @@ export default class EpgEvents {
             ? args.channelIds
             : [];
         const mapping = await resolveChannelIds(requested);
-        const resolvedIds = requested.map((id) => mapping.get(id) ?? id);
-        const programs = await epgGuideQueryService.getProgramsForChannels({
-            ...args,
-            channelIds: resolvedIds,
-        });
         const answer: Record<string, EpgProgram[]> = Object.create(null);
-        for (const id of requested) {
-            const key = this.resolvedGuideKey(mapping, id);
-            if (Object.prototype.hasOwnProperty.call(programs, key)) {
-                // Copy so two requested ids resolving to one target never
-                // share an array reference.
-                answer[String(id)] = [...programs[key]];
+        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_CHANNELS_PER_REQUEST);
+        for (const batch of batches) {
+            const programs = await epgGuideQueryService.getProgramsForChannels(batch.window);
+            for (const id of batch.keys) {
+                const key = this.resolvedGuideKey(mapping, id);
+                if (Object.prototype.hasOwnProperty.call(programs, key)) {
+                    answer[String(id)] = [...programs[key]];
+                }
             }
         }
         return answer;
@@ -363,25 +374,15 @@ export default class EpgEvents {
         // Strict on purpose: a mapping lookup failure must reject (coverage
         // unknown), not report mapped channels as unmapped and uncovered.
         const mapping = await resolveChannelIdsStrict(requested);
-        const resolvedIds = requested.map((id) => mapping.get(id) ?? id);
-        const covered = new Set(
-            await epgGuideQueryService.getProgramCoverage({
-                ...args,
-                channelIds: resolvedIds,
-            })
-        );
-        const seen = new Set<string>();
-        const answer: string[] = [];
-        for (const id of requested) {
-            if (seen.has(id)) {
-                continue;
-            }
-            seen.add(id);
-            if (covered.has(this.resolvedGuideKey(mapping, id))) {
-                answer.push(id);
+        const batches = guideBatches(args, requested, mapping, EPG_GUIDE_MAX_COVERAGE_KEYS_PER_REQUEST);
+        const matched = new Set<string>();
+        for (const batch of batches) {
+            const covered = new Set(await epgGuideQueryService.getProgramCoverage(batch.window));
+            for (const id of batch.keys) {
+                if (covered.has(this.resolvedGuideKey(mapping, id))) matched.add(id);
             }
         }
-        return answer;
+        return [...new Set(requested)].filter(id => matched.has(id));
     }
 
     static async clearEpgData(): Promise<void> {

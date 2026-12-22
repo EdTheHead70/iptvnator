@@ -19,7 +19,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EpgRuntimeBridgeService } from '@iptvnator/epg/data-access';
 import { EpgPreferencesService, SettingsStore } from '@iptvnator/services';
-import { resolveChannelEpgLookupKey } from '@iptvnator/m3u-state';
+import { channelVisibility } from '../channel-visibility';
+import { type ExternalPlayerHeaderFallback, resolveChannelEpgLookupKey } from '@iptvnator/m3u-state';
 import {
     foldSearchText,
     Channel,
@@ -88,6 +89,8 @@ export class AllChannelsViewComponent {
 
     /** All channels (will be filtered by search) */
     readonly channels = input.required<Channel[]>();
+    readonly playlistId = input<string | null>(null);
+    readonly probePlaylistHeaders = input<ExternalPlayerHeaderFallback | null>(null);
     readonly searchTerm = input('');
     /**
      * The title / sort / collapse header. Off inside the fullscreen channel
@@ -132,6 +135,11 @@ export class AllChannelsViewComponent {
     readonly sidebarToggleRequested = output<void>();
 
     readonly contextMenuChannel = signal<Channel | null>(null);
+    readonly visibility = channelVisibility(
+        this.playlistId,
+        this.probePlaylistHeaders,
+        this.contextMenuChannel
+    );
     readonly allChannelsSortMode = signal<PlaylistChannelSortMode>(
         restorePlaylistChannelSortMode(ALL_CHANNELS_SORT_STORAGE_KEY)
     );
@@ -145,7 +153,7 @@ export class AllChannelsViewComponent {
      */
     readonly filteredChannels = computed(() => {
         const term = foldSearchText(this.searchTerm().trim());
-        const channels = this.channels();
+        const channels = this.visibility.visible(this.channels());
         const filteredChannels = term
             ? channels.filter((ch) =>
                   foldSearchText(ch.name ?? '').includes(term)
