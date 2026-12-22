@@ -37,12 +37,12 @@ describe('StreamProbeService', () => {
         const service = withBridge(bridge);
         const url = 'https://example.test/channel';
         const options = { cacheSeconds: 30 };
-        await service.probe(url, 'HEAD', undefined, options);
-        expect(service.peek(url, 'HEAD', undefined, options)?.status).toBe(
+        await service.probe(url, 'GET', undefined, options);
+        expect(service.peek(url, 'GET', undefined, options)?.status).toBe(
             'fail'
         );
-        await service.probe(url, 'HEAD', undefined, { cacheSeconds: 0 });
-        expect(service.peek(url, 'HEAD', undefined, options)).toBeNull();
+        await service.probe(url, 'GET', undefined, { cacheSeconds: 0 });
+        expect(service.peek(url, 'GET', undefined, options)).toBeNull();
     });
 
     it('forwards custom timeout/range settings and can disable HEAD fallback and caching', async () => {
