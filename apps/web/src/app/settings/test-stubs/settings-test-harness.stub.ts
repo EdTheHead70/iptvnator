@@ -85,6 +85,8 @@ export const DEFAULT_DASHBOARD_RAILS = {
 };
 
 export const DEFAULT_SETTINGS = {
+    scheduleRefreshOnStartup: true,
+    scheduleRefreshHours: 12,
     streamTesting: { ...DEFAULT_STREAM_TESTING_SETTINGS },
     player: VideoPlayer.VideoJs,
     webPlayerSharedControls: true,
