@@ -106,11 +106,13 @@ export class EpgGuideShowsComponent {
     }
     open({ channel, program }: ShowAiring) {
         const catchUp = this.source.catchUp;
-        const block = this.view().blocksFor(
-            [program],
-            this.offset(),
-            catchUp && ((p) => catchUp.canWatch(channel, p))
-        )[0];
+        const block = this.view()
+            .blocksFor(
+                this.listings().get(channel.id) ?? [],
+                this.offset(),
+                catchUp && ((p) => catchUp.canWatch(channel, p))
+            )
+            .find((item) => item.block.program === program);
         if (block) this.details.emit({ channel, block });
     }
     constructor() {
@@ -232,13 +234,15 @@ export class EpgGuideShowsComponent {
         this.listings.set(listings);
         this.loading.set(false);
         if (refresh || !expires || !channels.length || signal.aborted) return;
-        // Bound each pass to one batch and yield between passes even on failures.
+        // Rotate through expired rows at the guide coverage budget of 12/min.
+        // Provider batch size controls concurrency, not the refresh interval.
+        const budget = 12;
         let cursor = 0;
         const tick = async () => {
             const due: EpgGuideChannel[] = [];
             for (
                 let checked = 0;
-                checked < channels.length && due.length < size;
+                checked < channels.length && due.length < budget;
                 checked++
             ) {
                 const c = channels[cursor];
@@ -253,10 +257,9 @@ export class EpgGuideShowsComponent {
                         Math.max(expires(c.id) ?? 0, Date.now() + 60000)
                     );
             }
-            if (!signal.aborted)
-                timer = setTimeout(tick, due.length === size ? 0 : 5000);
+            if (!signal.aborted) timer = setTimeout(tick, 60000);
         };
-        let timer = setTimeout(tick, 5000);
+        let timer = setTimeout(tick, 60000);
         signal.addEventListener('abort', () => clearTimeout(timer), {
             once: true,
         });

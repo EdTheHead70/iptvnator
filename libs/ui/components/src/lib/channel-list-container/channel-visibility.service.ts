@@ -1,3 +1,4 @@
+import { resolveExternalPlayerHttpHeaders } from '@iptvnator/m3u-state';
 import { Injectable, signal } from '@angular/core';
 import type {
     Channel,
@@ -40,11 +41,18 @@ export class ChannelVisibilityService {
         this.revealed.set(this.showing(id) ? null : id);
     }
 
-    private key(channel: Channel) {
+    // Playlist defaults are shared by the entire playlist. Include each
+    // channel's overrides so a broken variant cannot hide a working copy.
+    key(channel: Channel) {
         const url = channel.url.trim();
         const cached = this.keys.get(channel);
         if (cached?.url === url) return cached.key;
-        const key = fingerprint(url);
+        const headers = resolveExternalPlayerHttpHeaders(channel);
+        const key = fingerprint(
+            Object.values(headers).some(Boolean)
+                ? JSON.stringify([url, headers])
+                : url
+        );
         this.keys.set(channel, { url, key });
         return key;
     }
@@ -114,7 +122,11 @@ export class ChannelVisibilityService {
     hide(id: string | null, channel: Channel | null) {
         if (!id || !channel?.url) return;
         const entries = this.state(id);
-        entries.set(this.key(channel), { failures: 0, hidden: true, manual: true });
+        entries.set(this.key(channel), {
+            failures: 0,
+            hidden: true,
+            manual: true,
+        });
         this.save(id, entries);
     }
 

@@ -325,7 +325,7 @@ export class ChannelListContainerComponent implements OnInit, OnDestroy {
     @Input()
     set channelList(value: Channel[]) {
         const safeValue = (value ?? []).map((channel) =>
-            trimM3uChannelNames(channel)
+            trimM3uChannelNames(channel,true)
         );
         this._channelList = safeValue;
         this.channelListSignal.set(safeValue);

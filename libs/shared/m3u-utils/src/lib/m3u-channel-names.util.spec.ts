@@ -45,6 +45,9 @@ it('recovers escaped quotes, commas and the following movie tag on import and sa
         '#EXTM3U\n' + raw + '\nhttps://example.test/123'
     ) as unknown as ParsedPlaylist;
     const original = parsed.items[0];
+    expect(trimM3uChannelNames(original, true).tvg.name).toBe(
+        original.tvg.name
+    );
     const imported = createPlaylistObject('Test', parsed).playlist.items[0];
     for (const item of [trimM3uChannelNames(original), imported]) {
         expect(item.tvg.name).toBe('He said "Yes", again');

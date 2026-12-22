@@ -1,6 +1,9 @@
 import { readExtinfFields } from './m3u-extinf.util';
 /** Trim imported display names without changing source text or EPG IDs. */
-export function trimM3uChannelNames<T extends object>(item: T): T {
+export function trimM3uChannelNames<T extends object>(
+    item: T,
+    preserveIdentity = false
+): T {
     const fields = item as { name?: unknown; tvg?: unknown; raw?: string };
     const rawTvg = fields.tvg;
     const rawTvgName =
@@ -13,12 +16,15 @@ export function trimM3uChannelNames<T extends object>(item: T): T {
         typeof fields.raw === 'string' && fields.raw.includes(String.raw`\"`)
             ? readExtinfFields(fields.raw)
             : undefined;
+    // Saved manual mappings fall back to tvg.name and then display name.
+    // Repair imports before saving; retain existing fallback keys on load.
+    const preserve = preserveIdentity && !!recovered;
     const name =
-        typeof fields.name === 'string'
+        typeof fields.name === 'string' && !(preserve && !rawTvgName)
             ? (recovered?.display ?? fields.name).trim()
             : fields.name;
     const tvgName =
-        typeof rawTvgName === 'string'
+        typeof rawTvgName === 'string' && !preserve
             ? (recovered?.tvgName ?? rawTvgName).trim()
             : rawTvgName;
     const nameChanged = name !== fields.name;

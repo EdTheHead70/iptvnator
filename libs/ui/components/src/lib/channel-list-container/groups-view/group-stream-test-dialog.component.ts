@@ -85,14 +85,14 @@ export class GroupStreamTestDialogComponent {
         const passed = new Set<string>();
         const failed = new Map<string, Channel>();
         for (const { channel, result } of this.rows) {
-            const url = channel.url.trim();
+            const url = this.visibility.key(channel);
             if (!url) continue;
             if (result().status === 'ok') passed.add(url);
             if (result().status === 'fail') failed.set(url, channel);
         }
         return [...failed.values()].filter(
             (channel) =>
-                !passed.has(channel.url.trim()) &&
+                !passed.has(this.visibility.key(channel)) &&
                 !this.visibility.hidden(id, channel)
         );
     });
@@ -105,6 +105,7 @@ export class GroupStreamTestDialogComponent {
     constructor() {
         inject(DestroyRef).onDestroy(() => {
             this.disposed = true;
+            this.stop();
             this.commitResults();
         });
         void this.runBatch().catch(() => this.stop());
@@ -131,6 +132,7 @@ export class GroupStreamTestDialogComponent {
         };
     }
 
+    private releaseBatch?: () => Promise<void>;
     private async runBatch(): Promise<void> {
         const bridge = window.electron;
         let id: string | undefined;
@@ -161,7 +163,16 @@ export class GroupStreamTestDialogComponent {
                 return;
             }
             if (bridge?.beginChannelTest && bridge.endChannelTest) {
-                id = await bridge.beginChannelTest();
+                const token = await bridge.beginChannelTest();
+                id = token;
+                let release: Promise<void> | undefined;
+                this.releaseBatch = () =>
+                    (release ??= Promise.resolve(
+                        bridge.endChannelTest?.(token)
+                    ).then(
+                        () => undefined,
+                        () => undefined
+                    ));
             }
             if (this.stopped() || this.disposed || !this.rows.length) return;
             const maximum = this.data.maxStreams ?? 1;
@@ -169,6 +180,7 @@ export class GroupStreamTestDialogComponent {
                 id && bridge?.prepareChannelTest
                     ? await bridge.prepareChannelTest(id, maximum)
                     : maximum;
+            if (this.stopped() || this.disposed) return;
             if (available <= 0) {
                 this.limited.set(true);
                 this.stop();
@@ -187,13 +199,14 @@ export class GroupStreamTestDialogComponent {
                 )
             );
         } finally {
-            if (id) await bridge?.endChannelTest?.(id).catch(() => undefined);
+            await this.releaseBatch?.();
             this.commitResults();
             if (!this.disposed) this.running.set(false);
         }
     }
     stop(): void {
         this.stopped.set(true);
+        void this.releaseBatch?.();
     }
     close(): void {
         this.stop();

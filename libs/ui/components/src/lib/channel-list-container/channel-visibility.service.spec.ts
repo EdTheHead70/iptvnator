@@ -15,6 +15,19 @@ describe('M3U channel test history', () => {
     });
     afterEach(() => localStorage.clear());
 
+    it('isolates automatic failures for entries with different request headers', () => {
+        const variant = {
+            ...channel,
+            http: { ...channel.http, origin: 'https://example.test' },
+        };
+        store.apply('one', new Map([[variant, 'fail']]), {
+            ...config,
+            failureThreshold: 1,
+        });
+        expect(store.hidden('one', variant)).toBe(true);
+        expect(store.hidden('one', channel)).toBe(false);
+    });
+
     it('hides immediately without another failure and restores on a successful retest', () => {
         store.apply('one', new Map([[channel, 'fail']]), config);
         expect(store.hidden('one', channel)).toBe(false);
