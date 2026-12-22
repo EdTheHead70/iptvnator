@@ -32,11 +32,14 @@ export async function materializePendingXtreamFavorites(
         getXtreamPendingRestoreStorageKey('')
     );
     let ids: string[];
+    let storage: Storage;
     try {
+        storage = window.localStorage;
+        if (!storage) throw new Error('Storage unavailable');
         ids = playlistId
             ? [playlistId]
-            : Array.from({ length: localStorage.length }, (_, index) =>
-                  localStorage.key(index)
+            : Array.from({ length: storage.length }, (_, index) =>
+                  storage.key(index)
               )
                   .filter(
                       (key): key is string =>
@@ -50,7 +53,7 @@ export async function materializePendingXtreamFavorites(
     }
     for (const id of ids) {
         try {
-            const raw = localStorage.getItem(`${prefix}${id}`);
+            const raw = storage.getItem(`${prefix}${id}`);
             if (!raw) continue;
             let parsed: unknown;
             try {
