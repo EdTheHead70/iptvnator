@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, Injector, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { TranslateService } from '@ngx-translate/core';
@@ -27,6 +27,7 @@ import { SettingsSnackbarService } from './settings-snackbar.service';
 
 @Injectable()
 export class SettingsPlaylistResetFacade {
+    private readonly injector = inject(Injector);
     private readonly databaseService = inject(DatabaseService);
     private readonly parentalLock = inject(ParentalLockService);
     private readonly matDialog = inject(MatDialog);
@@ -104,6 +105,7 @@ export class SettingsPlaylistResetFacade {
         this.isRemovingAllPlaylists.set(true);
         this.removeAllProgress.set(null);
 
+        const playlistIds = this.playlists().map(playlist => playlist._id);
         await waitForUiFeedbackFrame();
 
         try {
@@ -124,6 +126,11 @@ export class SettingsPlaylistResetFacade {
                 console.warn('Clearing the parental locks failed.');
             }
 
+            if (this.playlistBackend.kind() !== 'server') {
+                const { ChannelVisibilityService } = await import('@iptvnator/ui/components');
+                const visibility = this.injector.get(ChannelVisibilityService);
+                for (const id of playlistIds) visibility.clearPlaylist(id);
+            }
             this.store.dispatch(PlaylistActions.removeAllPlaylists());
             this.settingsSnackbar.open(
                 this.translate.instant('SETTINGS.PLAYLISTS_REMOVED')

@@ -96,7 +96,7 @@ export class OverlayTitleScanSchedulerService implements ChannelTitleScanner {
         const channels = candidates
             .filter((channel): channel is { name?: string; url: string; tvg?: { id?: string; name?: string } } => typeof (channel as { url?: unknown }).url === 'string' && targets.includes((channel as { url: string }).url))
             .filter((channel, index, all) => all.findIndex((other) => other.url === channel.url) === index)
-            .map((channel) => ({ channelKey: channel.tvg?.id || channel.tvg?.name || channel.name || channel.url, displayName: channel.name || channel.url, streamUrl: channel.url }));
+            .map((channel) => ({ channelKey: resolveChannelEpgLookupKey(channel as Channel) || channel.url, displayName: channel.name || channel.url, streamUrl: channel.url }));
         if (channels.length === 0) {
             if (manual) this.scanLog.set([`[${new Date().toLocaleTimeString()}] No enabled capture channels are available`]);
             return;

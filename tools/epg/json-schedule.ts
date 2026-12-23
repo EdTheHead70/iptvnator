@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { readFile, rename, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { isSuperSportsPak } from '@iptvnator/shared/interfaces';
 import { parseArgs } from 'node:util';
 import { scheduleXmltv } from '../../apps/electron-backend/src/app/workers/json-schedule';
 import {
@@ -32,7 +33,7 @@ async function main() {
     }
     const profile =
         values.profile === 'ssp'
-            ? superSportsPakProfile
+            ? sportsPakImportProfile(['Eastlink', 'Cogeco', 'Telus'])
             : scheduleProfile.parse(
                   JSON.parse(await readFile(values.profile, 'utf8'))
               );
@@ -48,9 +49,7 @@ async function main() {
             throw new Error('Choose a separate output file');
         const stream = await scheduleXmltv(
             createReadStream(values.input),
-            values.profile === 'ssp'
-                ? sportsPakImportProfile(['Eastlink', 'Cogeco', 'Telus'])
-                : profile
+            profile
         );
         const temp = output + '.' + process.pid + '.tmp';
         try {
@@ -61,7 +60,16 @@ async function main() {
         }
         console.log('Saved', output);
     }
-    if (values.url) console.log(scheduleReference(values.url, profile));
+    if (values.url) {
+        if (values.profile === 'ssp') {
+            if (!isSuperSportsPak(values.url)) {
+                throw new Error('Use the Super Sports Pak schedule endpoint for the ssp preset');
+            }
+            console.log(values.url.split('#')[0]);
+        } else {
+            console.log(scheduleReference(values.url, profile));
+        }
+    }
 }
 main().catch((error) => {
     console.error(error.message);

@@ -40,6 +40,8 @@ describe('isLikelyM3uVod', () => {
     it.each([
         'http://host/live.m3u8',
         'http://host/live.ts',
+        'http://host/live/series/password/123.ts',
+        'http://host/live/user/movie/123.ts',
         'http://host/live.m4s',
         'http://host/live',
         'http://host/audio.mp3',

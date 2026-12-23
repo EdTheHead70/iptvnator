@@ -119,11 +119,12 @@ function mediaType(channel: MediaEntry): M3uContentType {
     if (declared !== 'live') return declared;
     const url = channel.url;
     if (!url || channel.radio === 'true' || isDashStreamUrl(url)) return 'live';
-    const segments = pathSegmentsOf(url);
-    if (segments.includes(SERIES_PATH_SEGMENT)) return 'series';
+    const route = pathSegmentsOf(url)[0];
+    if (route === 'live') return 'live';
+    if (route === SERIES_PATH_SEGMENT) return 'series';
     return VOD_CONTAINER_EXTENSIONS.has(
         getPlaybackMediaExtensionFromUrl(url)
-    ) || segments.some((segment) => MOVIE_PATH_SEGMENTS.has(segment))
+    ) || MOVIE_PATH_SEGMENTS.has(route)
         ? 'movie'
         : 'live';
 }
@@ -163,7 +164,7 @@ export function isLikelyM3uMovie(
         isLikelyM3uVod(channel) &&
         getM3uContentType(channel) !== 'series' &&
         !hasEpisodeMarker(channel.name) &&
-        !pathSegmentsOf(channel.url).includes(SERIES_PATH_SEGMENT)
+        pathSegmentsOf(channel.url)[0] !== SERIES_PATH_SEGMENT
     );
 }
 
